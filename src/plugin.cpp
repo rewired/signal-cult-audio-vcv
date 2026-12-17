@@ -22,7 +22,7 @@ struct Voice {
  Line line;
  double phase=0,edgePhase=0;
  int lastRate=-1;
- int pending=-1,count=0;
+ int pending=-1,count=0,chordWait=0;
  float pitch=0,start=0,current=0,end=0,next=0;
  Line::Event ev{};
  bool tieIn=false,eos=false,started=false;
@@ -70,15 +70,15 @@ struct Drift : Module {
   configButton(Reset,"Restart");configButton(Roll,"New seed at next loop");configButton(All,"Reseed all");
   integer(Bpm,20,300,120,"Tempo");configSwitch(Root,0,11,0,"Key",{keys,keys+12});
   configSwitch(Scale,0,13,0,"Scale",{modes,modes+14});
-  integer(Weight,0,100,0,"Chord weight %");integer(Selected,0,7,0,"Edit track")->displayOffset=1;
+  integer(Weight,0,100,0,"WT - Chord weight %");integer(Selected,0,7,0,"Edit track")->displayOffset=1;
   integer(Solo,0,8,0,"Solo");integer(Target,0,8,1,"CV track (0 = poly)");
   configSwitch(Poly,0,3,3,"Output grouping",{"Mono","Pairs","Groups of four","All on 8"});
   configSwitch(Color,0,5,4,"Accent color",{"Red","Yellow","Green","Blue","Turquoise","Purple"})->randomizeEnabled=false;
   configSwitch(Bipolar,0,1,0,"Drift range",{"0 to 10 V","-5 to 5 V"});
   configSwitch(StopClock,0,1,0,"Clock during freeze",{"Run","Stop"});
-  const char* names[]={"CLK IN (external clock)","Reset","Reseed all","Freeze","Seed for edited track"};
+  const char* names[]={"CLK IN - Clock input (one pulse per beat)","RST - Reset on next beat","ALL - Reseed all unlocked tracks","HOLD - Freeze playback while high","SEED - Melody seed (0 to 10 V, edited track)"};
   for(int i=0;i<5;i++)configInput(i,names[i]);
-  configOutput(32,"CLK OUT (beat clock)");
+  configOutput(32,"CLK OUT - Clock output (one pulse per beat)");
   for(int t=0;t<8;t++){
    std::string prefix=std::to_string(t+1)+" / ";
    configInput(5+t,controlName(t)+" CV");
@@ -89,7 +89,7 @@ struct Drift : Module {
     else integer(pid(t,c),s.lo,s.hi,c==Seed?73+107*t:s.initial,name);
     if(c<8)integer(pid(t,Count+c),-100,100,100,name+" CV depth %");
    }
-   const char* out[]={"Pitch","Gate","Drift","End of sequence"};
+   const char* out[]={"V/OCT - Pitch (volts per octave)","Gate","Drift","EOS - End of sequence"};
    for(int c=0;c<4;c++)configOutput(t*4+c,prefix+out[c]);
   }
  }
@@ -184,6 +184,7 @@ struct Drift : Module {
    for(int i=0;i<InputCount;i++)if(inputs[i].isConnected())mask|=1u<<i;
    inputMask.store(mask,std::memory_order_relaxed);
    readMap();
+   readChord();
    for(int t=0;t<8;t++)readControls(t);
    if(!commands.empty()){
     perform(commands.shift());
@@ -221,6 +222,22 @@ struct Drift : Module {
     x.start=x.current;x.end=(mix(l.p[Seed]*101+l.head+17)%10001)*.001f;
    }
   }
+  // External sequencers see the same clock through a cable. Allow up to 1 ms
+  // for their pitch to settle, then latch it once, before raising the gate.
+  bool sampled=false;
+  for(int t=0;t<8;t++){
+   auto& x=v[t];
+   if(due[t]){
+    x.chordWait=0;
+    if(inputs[ChordIn].isConnected()&&val(RoleAt+t)&&!Cell::unpack(pattern[t].cell[x.line.head]).pitch){
+     x.chordWait=int(std::min(.001*a.sampleRate,.1/(delta*rates[x.line.p[Rate]])));
+     if(x.chordWait)due[t]=false;
+    }
+   }else if(motion&&x.chordWait&&!--x.chordWait)due[t]=true;
+   if(due[t]&&!sampled&&(chord.count||inputs[ChordIn].isConnected())){
+    readChord();sampled=true;
+   }
+  }
   const int masterSwing=val(GlobalSwing);
   int group=1<<val(Poly);
   int solo=val(Solo);
@@ -255,12 +272,12 @@ struct Drift : Module {
    float f=std::min(1.,x.phase);
    if(motion){
     x.current=x.start+(x.end-x.start)*f*f*(3-2*f);
-    if(audible&&x.ev.hit&&f>=x.ev.delay){x.pitch=x.next;x.vel=x.velocity*.1f;}
+    if(!x.chordWait&&audible&&x.ev.hit&&f>=x.ev.delay){x.pitch=x.next;x.vel=x.velocity*.1f;}
    }
    float local=(f-x.ev.delay)/std::max(.01f,1.f-x.ev.delay)*x.rat;
    float part=local-std::floor(local);
    bool high=local<0?x.tieIn:(x.ev.tied||(local<x.rat&&part<std::min(.999f,l.p[Gate]*.01f)));
-   bool gate=run&&audible&&(freeze||(x.ev.hit&&x.started&&high));
+   bool gate=run&&audible&&(freeze||(x.chordWait?(x.ev.hit&&x.ev.tied):(x.ev.hit&&x.started&&high)));
    if(ext&&(!locked||elapsed>=period)&&!freeze)gate=false;
    if(ui.gate.load()!=gate)ui.gate=gate;
    float data[]={x.pitch,gate?float(l.p[drift::Level]):0.f,x.current-driftOffset,run&&!freeze&&x.eos&&f<.5f?10.f:0.f,x.vel};

@@ -205,10 +205,16 @@ struct KeyButton:app::Switch {
   label(g,10,29,name,ink(),headerLabelSize);
  }
 };
-constexpr float inputX(int i){return i<4?107.f+29*i:228.f+27*(i-4);}
-constexpr float transportX(int i){return 366.f+25*i;}
-constexpr float outputX(int i){return 535.f+32*i;}
-constexpr float clockOutX=500.f;
+// Keep physical grouping independent of port IDs for patch compatibility.
+struct InputPlace {int id;float x,y;const char* label;};
+constexpr InputPlace inputPlaces[]={
+ {0,21,82,"CLK IN"},{1,51,82,"RST"},{3,21,125,"HOLD"},{2,51,125,"ALL"},
+ {RootIn,21,198,"ROOT"},{ChordIn,51,198,"CHRD"},
+ {4,21,271,"SEED"},{WeightIn,51,271,"WT"},{OctaveIn,21,314,"OCT"},{HumanizeIn,51,314,"HMNZ"}
+};
+constexpr float transportX(int i){return 247.f+39*i;}
+constexpr float outputX(int i){return 595.f+32*i;}
+constexpr float clockOutX=560.f;
 struct Print:widget::TransparentWidget {
  std::shared_ptr<window::Svg> light=window::Svg::load(asset::plugin(pluginInstance,"res/brand/signal-cult-light.svg"));
  std::shared_ptr<window::Svg> dark=window::Svg::load(asset::plugin(pluginInstance,"res/brand/signal-cult-dark.svg"));
@@ -221,18 +227,18 @@ struct Print:widget::TransparentWidget {
    mark->draw(g);nvgRestore(g);
   };
   nvgSave(g);
-  logo(16,21,30);
+  logo(76,21,30);
   auto font=APP->window->loadFont(asset::plugin(pluginInstance,"res/brand/Oxanium-SemiBold.ttf"));
   nvgFontFaceId(g,(font?font:APP->window->uiFont)->handle);
   nvgFontSize(g,12.2f);nvgTextLetterSpacing(g,.8f);
   nvgTextAlign(g,NVG_ALIGN_LEFT|NVG_ALIGN_BASELINE);nvgFillColor(g,color);
-  nvgText(g,51,25.3f,"drift",nullptr);
-  logo(529,368,16);
+  nvgText(g,111,25.3f,"drift",nullptr);
+  logo(589,368,16);
   font=APP->window->loadFont(asset::system("res/fonts/Nunito-Bold.ttf"));
   nvgFontFaceId(g,(font?font:APP->window->uiFont)->handle);
   nvgFontSize(g,8);nvgTextLetterSpacing(g,1.1f);
   nvgTextAlign(g,NVG_ALIGN_LEFT|NVG_ALIGN_MIDDLE);nvgFillColor(g,ink());
-  nvgText(g,547,368,"SIGNAL CULT AUDIO",nullptr);
+  nvgText(g,607,368,"SIGNAL CULT AUDIO",nullptr);
   nvgRestore(g);
  }
  Drift* m=nullptr;
@@ -246,14 +252,17 @@ struct Print:widget::TransparentWidget {
   }
   auto color=accent(m);
   drawBrand(g,color);
-  const char* names[]={"CLK IN","RST","ALL","HOLD","SEED","ROOT","WT","OCT","HMNZ"};
-  for(int i=0;i<9;i++)label(g,inputX(i),34,names[i],ink(),headerLabelSize);
+  label(g,36,23,"INPUTS",ink(),headerLabelSize);
+  label(g,36,57,"SYNC",ink(),headerLabelSize);
+  label(g,36,173,"KEY",ink(),headerLabelSize);
+  label(g,36,246,"CV",ink(),headerLabelSize);
+  for(auto p:inputPlaces)label(g,p.x,p.y+19,p.label,ink(),headerLabelSize);
   auto outInk=rgb(settings::preferDarkPanels?0x252525:0xefefed);
   label(g,clockOutX,34,"CLK OUT",outInk,headerLabelSize);
-  rect(g,518,9,.65,336,nvgTransRGBA(outInk,55));
+  rect(g,578,9,.65,336,nvgTransRGBA(outInk,55));
   for(int t=0;t<8;t++){
    label(g,clockOutX,66+38*t,string::f("%02d",t+1),outInk,11,NVG_ALIGN_CENTER,true);
-   rect(g,487,47+38*t,190,.6,nvgTransRGBA(outInk,40));
+   rect(g,547,47+38*t,190,.6,nvgTransRGBA(outInk,40));
   }
   const char* outs[]={"V/OCT","GATE","DRIFT","EOS","VEL"};
   for(int i=0;i<5;i++){
@@ -263,7 +272,7 @@ struct Print:widget::TransparentWidget {
    label(g,0,0,outs[i],outInk,headerLabelSize,NVG_ALIGN_LEFT);
    nvgRestore(g);
   }
-  label(g,599,10,m&&m->val(Poly)?"OUTPUTS  /  x"+std::to_string(1<<m->val(Poly)):"OUTPUTS  /  MONO",outInk,headerLabelSize);
+  label(g,659,10,m&&m->val(Poly)?"OUTPUTS  /  x"+std::to_string(1<<m->val(Poly)):"OUTPUTS  /  MONO",outInk,headerLabelSize);
 
 
  }
@@ -273,30 +282,29 @@ struct DriftWidget:ModuleWidget {
  DriftWidget(Drift* m){
   setModule(m);setPanel(createPanel(asset::plugin(pluginInstance,"res/Drift.svg"),asset::plugin(pluginInstance,"res/Drift-dark.svg")));
   auto print=new panel::Print;print->m=m;print->box.size=box.size;addChild(print);
+  for(auto p:panel::inputPlaces)addInput(createInputCentered<PJ301MPort>({p.x,p.y},m,p.id));
   for(int i=0;i<5;i++){
-   addInput(createInputCentered<PJ301MPort>({panel::inputX(i),15},m,i));
    auto b=createParamCentered<panel::KeyButton>({panel::transportX(i),15},m,i);
    b->box=Rect(panel::transportX(i)-10,5,20,20);b->momentary=i>=Reset;
    const char* names[]={"RUN","HOLD","RST","ROLL","ALL"};b->name=names[i];addParam(b);
   }
-  for(int i=0;i<4;i++)addInput(createInputCentered<PJ301MPort>({panel::inputX(i+5),15},m,RootIn+i));
   addOutput(createOutputCentered<PJ301MPort>({panel::clockOutX,17},m,32));
   for(int t=0;t<8;t++){
    float y=66+38*t;
-   addInput(createInputCentered<PJ301MPort>({31,y},m,5+t));
-   auto dial=createParamCentered<panel::Dial>({62,y},m,pid(0,t));dial->c=t;addParam(dial);
-   auto lane=new panel::Lane;lane->m=m;lane->t=t;lane->box=Rect(147,y-19,237,38);addChild(lane);
-   auto field=createParam<panel::Field>({389,y-18},m,pid(0,Seed+t));
+   addInput(createInputCentered<PJ301MPort>({91,y},m,5+t));
+   auto dial=createParamCentered<panel::Dial>({122,y},m,pid(0,t));dial->c=t;addParam(dial);
+   auto lane=new panel::Lane;lane->m=m;lane->t=t;lane->box=Rect(207,y-19,237,38);addChild(lane);
+   auto field=createParam<panel::Field>({449,y-18},m,pid(0,Seed+t));
    field->box.size={86,36};field->control=Seed+t;field->title=panelNames[Seed+t];addParam(field);
    for(int c=0;c<5;c++)addOutput(createOutputCentered<PJ301MPort>({panel::outputX(c),y},m,c==4?VelOut+t:t*4+c));
   }
   auto field=[&](int i,float x,float w,std::string title){
-   auto f=createParam<panel::Field>({x,358},m,i);f->title=title;f->box.size={w,20};addParam(f);
+   auto f=createParam<panel::Field>({x+60,358},m,i);f->title=title;f->box.size={w,20};addParam(f);
   };
   field(Target,17,60,"CV ");field(Bpm,81,66,"BPM ");field(Root,151,28,"");
   field(Scale,183,83,"");field(Weight,270,53,"WT ");
-  auto tabs=new panel::Tabs;tabs->m=m;tabs->box=Rect(328,358,192,20);addChild(tabs);
-  auto editor=new panel::Editor;editor->m=m;editor->box=Rect(147,47,237,304);editor->setVisible(false);addChild(editor);
+  auto tabs=new panel::Tabs;tabs->m=m;tabs->box=Rect(388,358,192,20);addChild(tabs);
+  auto editor=new panel::Editor;editor->m=m;editor->box=Rect(207,47,237,304);editor->setVisible(false);addChild(editor);
  }
  void appendContextMenu(Menu* menu) override {
   auto m=static_cast<Drift*>(module);if(!m)return;

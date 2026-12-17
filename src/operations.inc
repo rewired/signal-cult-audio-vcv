@@ -2,6 +2,14 @@
  PatternData pattern[8];
  SceneSlot bank[8];
  ScaleMap map;
+ InputChord chord;
+ std::atomic<unsigned> chordDisplay{0};
+ void readChord(){
+  chord.read(inputs[ChordIn]);
+  unsigned display=chord.count;
+  for(int i=0;i<std::min(chord.count,6);i++)display|=unsigned(wrap(chord.note[i],12))<<(5+4*i);
+  chordDisplay.store(display,std::memory_order_relaxed);
+ }
  int clipboard[perTrack+3]{};
  std::atomic<int> copied{-1},requested{-1},activeScene{-1},liveRoot{0},liveWeight{0};
  dsp::RingBuffer<int,32> commands;
@@ -33,8 +41,9 @@
   elapsed=0;period=.5;seedCV=seedTrack=-1;
  }
  void configureExtras(){
-  configInput(RootIn,"Root (1 V/oct)");configInput(WeightIn,"Weight (0 to 10 V)");
-  configInput(OctaveIn,"Track octave (+/-5 V)");configInput(HumanizeIn,"HMNZ (Humanize) CV (0 to 10 V)");
+  configInput(ChordIn,"CHRD - Chord in (polyphonic 1 V/oct, assign roles on FORM)");
+  configInput(RootIn,"ROOT - Root note (1 V/oct, global)");configInput(WeightIn,"WT - Weight - favor chord tones (0 to 10 V, global)");
+  configInput(OctaveIn,"OCT - Octave (+/-5 V, CV target)");configInput(HumanizeIn,"HMNZ - Humanize - delay note starts (0 to 10 V, CV target)");
   auto number=[&](int i,int lo,int hi,int def,std::string name){
    auto q=configParam(i,lo,hi,def,name);q->snapEnabled=true;return q;
   };
@@ -57,7 +66,7 @@
   configSwitch(Quant,0,1,1,"Scene launch",{"Beat","Bar (4 beats)"})->randomizeEnabled=false;
   for(int t=0;t<8;t++){
    auto prefix=std::to_string(t+1)+" / ";
-   configOutput(VelOut+t,prefix+"Velocity (0 to 10 V)");
+   configOutput(VelOut+t,prefix+"VEL - Velocity (0 to 10 V)");
    for(int c=0;c<ExtraCount;c++){
     auto s=extraSpec[c];
     auto q=number(extra(t,c),s.lo,s.hi,s.initial,prefix+s.name);
@@ -143,7 +152,8 @@
    }
   }
   int degree=chordDegree.load(),role=val(RoleAt+t);
-  if(degree&&role)ev.semi=voiceChord(notes,map.root,ev.semi,degree-1,role);
+  if(chord.count&&role)ev.semi=chord.voice(ev.semi,role,l.p[Octave]);
+  else if(degree&&role)ev.semi=voiceChord(notes,map.root,ev.semi,degree-1,role);
   auto cell=Cell::unpack(d.cell[j].load());
   if(cell.pitch){
    ev.hit=cell.pitch!=1;

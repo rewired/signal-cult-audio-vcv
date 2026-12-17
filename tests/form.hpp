@@ -1,5 +1,43 @@
 #pragma once
+static void chordTests(){
+ static_assert(ChordIn==17&&InputCount==18);
+ Drift m;
+ for(auto& o:m.outputs)o.channels=1;
+ auto& in=m.inputs[ChordIn];
+ m.put(Scale,2);m.put(pid(0,Chance),100);m.put(RoleAt,2);
+ in.channels=4;
+ int pitches[]={5,0,-15,9};
+ for(int i=0;i<4;i++)in.setVoltage(pitches[i]/12.f,i);
+ m.readMap();m.readControls(0);m.readChord();
+ auto pitch=[&](){return m.sound(0,0,m.source(0)).event.semi;};
+ assert(pitch()==-15);
+ m.put(RoleAt,3);assert(pitch()==0);
+ m.put(RoleAt,4);assert(pitch()==5);
+ m.put(RoleAt,0);int freePitch=pitch();
+ m.chordDegree=5;assert(pitch()==freePitch);
+ m.put(RoleAt,1);assert(m.chord.voice(8,1,0)==9);
+ m.pattern[0].cell[0]=Cell{132}.pack();assert(pitch()==4);
+ m.pattern[0].cell[0]=0;m.put(RoleAt,2);
+ in.channels=1;in.setVoltage(-.5f);m.readChord();
+ assert(pitch()==-6&&m.chord.voice(0,4,0)==-6);
+ in.channels=0;m.readChord();assert(wrap(pitch(),12)==7);
+ in.channels=16;for(int i=0;i<16;i++)in.setVoltage((15-i)/12.f,i);
+ m.readChord();assert(m.chord.count==16&&m.chord.note[0]==0&&m.chord.note[15]==15);
+ m.storeScene(0);
+ // A chord arriving several samples after the downbeat must still win.
+ for(int i=0;i<100;i++){
+  if(i==6){in.channels=1;in.setVoltage(-1.25f);}
+  m.process({48000,1.f/48000,i});
+  if(i<6)assert(!m.outputs[1].getVoltage());
+ }
+ assert(m.outputs[1].getVoltage()==10&&m.outputs[0].getVoltage()==-1.25f);
+ in.setVoltage(1.f);for(int i=100;i<500;i++)m.process({48000,1.f/48000,i});
+ assert(m.outputs[0].getVoltage()==-1.25f);
+ m.launch(0);assert(m.val(RoleAt)==2&&m.val(pid(0,Octave))==0);
+ puts("CHORD inversion, roles, pins, 16 channels, clock settling, latch and fallback OK");
+}
 static void formTests(){
+ chordTests();
  static_assert(Page==307&&FormOn==308&&RoleAt==334&&PhraseAt==350);
  Drift m;
  for(auto& o:m.outputs)o.channels=1;

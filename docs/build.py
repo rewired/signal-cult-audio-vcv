@@ -28,6 +28,8 @@ manifest=json.loads(read(root/'plugin.json'))
 song='Drift - Blacker Vespers'
 tech='Drift - Druckkammer'
 assets={
+    'MERCYAUDIO':uri(media/'Drift - Mercy Circuit.flac','audio/flac'),
+    'MERCYPATCH':js(json.loads(read(examples/'Drift - Mercy Circuit.vcv'))),
     'TECHAUDIO':uri(media/f'{tech}.flac','audio/flac'),
     'TECHCUT':uri(media/f'{tech} - 16 Bars.flac','audio/flac'),
     'TECHIMAGE':uri(media/f'{tech}.svg','image/svg+xml'),
@@ -48,7 +50,7 @@ assets={
     'RACKS':js([uri(media/f'{slug}.png') for slug in ['four-scenes','stereo-canon','call-and-response']]),
     'LABPATCH':js(json.loads(read(docs/'lab-template.vcv'))),
     'PATCHES':js([json.loads(read(examples/f'Drift - {name}.vcv')) for name in ['Four Scenes','Stereo Canon','Call and Response','Black Vespers']]),
-    'CONTENT':read(docs/'content.js'),'LAB':read(docs/'examples.js')+'\n'+read(docs/'vespers.js')+'\n'+read(docs/'blacker.js')+'\n'+read(docs/'druckkammer.js')+'\n'+read(docs/'lab.js')+'\n'+read(docs/'app.js')
+    'CONTENT':read(docs/'content.js'),'LAB':read(docs/'examples.js')+'\n'+read(docs/'vespers.js')+'\n'+read(docs/'blacker.js')+'\n'+read(docs/'druckkammer.js')+'\n'+read(docs/'mercy.js')+'\n'+read(docs/'lab.js')+'\n'+read(docs/'app.js')
 }
 assert manifest['version']=='2.'+manifest['internalVersion']
 html=read(docs/'guide.in.html')

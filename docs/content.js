@@ -23,15 +23,15 @@ const points=[
  ["Degrees","−7 to +7","Transposes the generated melody in steps of the current scale.","For a second voice in thirds, choose a seven-note scale and set DEGREES to +2."],
  ["Rotate","−63 to +63","Shifts the generated material around the loop. Negative values delay the phrase relative to its source.","PLAY → ROTATE adds a separate shift to the Euclidean rhythm."],
  ["Octave","−3 to +3","Transposes generated notes by whole octaves. Patch OCT to change the register with CV.","Try FOLLOW set to TRACK 1 and OCTAVE at −2 for a low accompaniment."],
- ["TIE % and HUMANIZE","0–100%","Tie joins adjacent hits. Humanize pushes the onset back by up to half a step in a repeatable pattern.","The HMNZ jack adds CV to the HUMANIZE setting. Ratchets take priority over Tie."],
- ["Transport","RUN · HOLD · RST","RUN starts or pauses playback. HOLD stops the playheads and raises the audible gates. RST restarts on the next beat.","Right-click the panel and choose Clock during freeze to decide whether the clock output keeps running during HOLD."],
+ ["TIE % and HUMANIZE","0–100%","Tie joins adjacent hits. Humanize pushes the onset back by up to half a step in a repeatable pattern.","The HMNZ (Humanize) jack adds CV to the HUMANIZE setting. Ratchets take priority over Tie."],
+ ["Transport","RUN · HOLD · RST (Reset)","RUN starts or pauses playback. HOLD stops the playheads and raises the audible gates. RST (Reset) restarts on the next beat.","Right-click the panel and choose Clock during freeze to decide whether the clock output keeps running during HOLD."],
  ["New seeds","ROLL · ALL","ROLL changes the selected track. ALL changes all unlocked tracks. Drunk, Random, Clusters and Scatter apply the new seed on the next step.","TRACK LOCK protects a track from ALL. You can still use ROLL on it directly."],
- ["Clock and triggers","CLK IN · RST · ALL · HOLD","A cable in CLK IN selects the external clock. RST and ALL respond to rising edges. HOLD stays active while the gate is high.","CLK OUT sits above the track numbers in the contrasting output section. It sends a 10 V pulse for half of each beat."],
- ["Pitch and gate","V/OCT · GATE","Connect V/OCT to an oscillator’s pitch input. Use GATE to trigger an envelope for the VCA. Drift generates control voltages.","Use the module menu to adjust gate voltage, pitch gain and pitch offset for the selected track."],
- ["Other outputs","DRIFT · EOS · VEL","DRIFT produces smooth motion. EOS sends 10 V for half a step after each track length. VEL holds the strength of the last hit.","Try DRIFT for filter movement, EOS to cue a new section and VEL to control a second VCA."],
- ["CV target","CV 1–8 · Poly","This field selects the destination of the eight left CV inputs plus OCT and HMNZ. Editing another track leaves the CV destination unchanged.","Poly distributes channels across the eight tracks. A mono signal in Poly mode affects all eight."],
- ["Tempo and key","20–300 BPM","Drag BPM to set the internal tempo. EXT indicates an external clock. Click the root or scale to open a list. WT favors chord tones.","Open KEY to build your own scale. A cable in ROOT takes priority over the selected root."],
- ["More CV inputs","SEED · ROOT · WT · OCT · HMNZ","SEED addresses the track being edited. ROOT and WT are global. OCT and HMNZ follow the CV target in the footer.","See CV & outputs for voltage ranges."],
+ ["CLK IN · Clock input", "Clock pulse · 1 V threshold", "Each time the signal rises from low to 1 V, Drift counts one beat. The display changes from BPM (beats per minute) to EXT (external clock).", "Connect CLK OUT (Clock output) from another Drift. At Rate ×2, the track plays two steps per incoming beat."],
+ ["V/OCT · Volts per octave","Pitch output · 1 V per octave","This voltage tells an oscillator which note to play. A rise of one volt means one octave higher at the default gain.","Connect V/OCT to the oscillator’s pitch input. Use GATE on the same row to start each note."],
+ ["DRIFT · Smooth modulation","0–10 V or −5 to +5 V","The voltage glides from one value to another as the pattern advances. Choose its range in the right-click menu.","Connect DRIFT to a filter’s cutoff input. Start with a low modulation depth and listen for a gradual change in brightness."],
+ ["CV target","CV (Control voltage) · 1–8 or Polyphonic","This field selects the destination of the eight inputs beside the knobs plus OCT (Octave) and HMNZ (Humanize). Editing another track leaves the CV destination unchanged.","Poly distributes channels across the eight tracks. A mono signal in Poly mode affects all eight."],
+ ["Tempo and key","20–300 BPM (beats per minute)","Drag BPM to set the internal tempo. EXT means external clock. Click the root or scale to open a list. WT (Weight) favors the root, third and fifth of the selected scale when available.","Open KEY to build your own scale. A cable in ROOT takes priority over the selected root."],
+ ["SEED · Melody seed", "0–10 V · Edited track", "The seed is a number that gives the melody a repeatable starting point. This input follows the track you are editing, even if the CV field names another track.", "Send 5 V to queue seed 500. In Forward mode it takes effect at the next loop. Return to the same voltage to recall the same starting pattern."],
  ["CV ring","−100 to +100%","Drag the center of the knob to set the base value. Drag its outer ring to set modulation depth. Negative depth reverses the response.","With CV connected, the arc shows the modulation range and the bright dot shows the live value."],
  ["Switch tracks","‹  TRACK  ›","Use the arrows to switch tracks without leaving EDIT, PLAY, BANK or KEY. Click X to return to the overview.","The selected track and CV target are independent."],
  ["Change pages","16 steps per page","Use the arrows beside the step range to move through a longer sequence. Dimmed arrows indicate that there is no further page in that direction.","A 64-step loop has four pages."],
@@ -39,7 +39,7 @@ const points=[
  ["Draw a note","Click or drag","Click a cell or drag across the grid to draw several notes. Drift snaps them to the scale. White notes are pinned.","Right-click a cell to release the pitch of that step."],
  ["Select a step","Step number","Click the number below a column to edit the step without changing its pitch.","The strip below the grid shows the selected step, note or rest, and whether it is pinned or automatic. An underline marks a pinned step."],
  ["Pin a step","LOCK · REST · CLEAR STEP","LOCK protects the current note or rest from reseeding and mutation. UNLOCK releases it. REST inserts a rest. CLEAR STEP removes the pitch or rest override and returns hits and velocity to the track settings.","Pinned notes still follow the root and scale. The module menu can clear all step edits on the selected track."],
- ["Edit a hit","HITS · VELOCITY","Set the pulse count and velocity for one step. Left-click to cycle forward and right-click to go back.","AUTO uses the track settings. HITS goes up to 8. VELOCITY changes in increments of 10% up to 100%."],
+ ["Edit a hit","HITS · VELOCITY","Set the pulse count and velocity for one step. Left-click to cycle forward and right-click to go back.","AUTO (Automatic) uses the track settings. HITS goes up to 8. VELOCITY changes in increments of 10% up to 100%."],
  ["Protect a track","TRACK LOCK","Protects the track from global reseeding, paste and scene recall. Click again to unlock.","Global key, tempo and solo still apply. You can also make deliberate changes to the track."],
  ["Swing","MAIN SWING · SWING","The master and track amounts add up to a maximum of ±45%. Positive values delay every other step. Negative values delay the opposite steps.","Drag PLAY values up or right to increase them. Right-click to reset a value."],
  ["Euclidean rhythm","EUCLID · ROTATE","Spread a fixed number of hits evenly across the track. ROTATE shifts the rhythm. Set EUCLID to OFF to let Chance choose the rests again.","Try 5 hits over 13 steps or 3 over 8. CYC CHANCE can still mute a full cycle."],
@@ -60,13 +60,47 @@ const points=[
  ["Root note","C–B","Click a white or black key on the keyboard to set the root for all tracks. The interval buttons above are relative to this note.","With ROOT / EXTERNAL, the highlighted key follows the cable. LOCAL shows the root that takes over when you unplug it."],
  ["Rhythm preview","PLAY → EDIT","Each bar represents a step. Height shows velocity, short gray marks indicate rests and split bars show repeats where space allows. The white underline follows playback.","Click a bar to open that step in EDIT. Drift brings the note into view without changing it."],
  ["Start the chain","CHAIN ON · LOOP / ONCE","Turn on the chain to start on the next four-beat bar. LOOP wraps to the first used part. ONCE ends the chain after the final part and leaves the sequencer running.","RST returns to the start. HOLD and pause suspend progress. Save the Rack patch to keep FORM settings. They apply across scenes."],
- ["Scene order","SCN · 1–8","Each column is a part. Set SCN to a stored BANK slot. A dash keeps the current pattern and ! means the slot is empty. A column with neither a valid scene nor a degree is skipped.","Repeat a scene number to relaunch it. Use a longer BARS value instead to let the same material continue. A manual launch wins on the same beat."],
+ ["Scene order","SCN (Scene) · 1–8","Each column is a part. P2 B3 means part 2, bar 3. EXT means external chords. Set SCN to a stored BANK slot. A dash keeps the current pattern and ! means the slot is empty. A column with neither a valid scene nor a degree is skipped.","Repeat a scene number to relaunch it. Use a longer BARS value instead to let the same material continue. A manual launch wins on the same beat."],
  ["Part duration","BARS · 1–16","One bar lasts four beats of the internal or external clock. Each column lasts its chosen number of bars. The active column lights up.","The BANK launch grid controls manual scene changes. FORM always advances on bar boundaries."],
  ["Chord progression","DEGREE · 1–12","Pick the chord root by scale degree. For C major, enter 1, 6, 4, 5 to get C, Am, F, G. Each triad uses every other scale note. Degrees wrap through the current scale.","A dash leaves pitch unconstrained in that part. A column with DEGREE alone changes harmony without recalling a scene. Assign a ROLE to hear it."],
- ["Track harmony","ROLE · Free / Triad / Root / Third / Fifth","Free keeps the melody. Triad moves each pitch to the nearest chord tone. Root, Third and Fifth each select one chord member in a nearby octave. Chord changes affect new notes.","Choose Root for a bass track and Triad for a melody. Pinned notes and rests keep priority. Track lock protects against scene recall but does not bypass FORM."],
+ ["Track harmony","ROLE · Free / Triad / Root / Third / Fifth","Free keeps the melody. Triad moves each pitch to the nearest chord tone. Root, Third and Fifth each select one chord member in a nearby octave. Chord changes affect new notes.","With CHORD connected, use Bass for the lowest voice and Nearest for a melody. Pinned notes and rests keep priority. Track lock protects against scene recall but does not bypass FORM."],
  ["Call length","STEPS · 2 / 4 / 8 / 16","The first block of steps is the call. The next block is the reply. The blocks alternate across the track. Use LENGTH of at least twice STEPS to hear a full pair.","Choose 4 with LENGTH 16 to make two pairs. The graph shows the first call in white and its answer in the accent color."],
  ["Motif reply","REPLY · per track","Echo repeats pitches. Rise and Fall shift them by two scale steps. Mirror reflects pitches around the opening note and Reverse reads the call backwards. Each answer keeps its own rhythm.","Replies work with the chain off. Pinned pitches in the call shape the answer. Rest positions use the underlying melody. Morph and chord roles can further shape the result. Choose Off to restore normal generation."]
 ];
+points.push(
+ ["CHORD IN","CHRD (Chord input) · 1 V per octave","Send up to 16 pitches through one cable. On FORM choose Bass for the lowest note or Nearest to steer the melody toward the chord. Free leaves the track alone.","Patch Atomic SEQ to CHRD. With F/A, Bass follows A. Unplug the cable to use the internal progression again."],
+ ["RST · Reset","Reset pulse · 1 V threshold","When the signal rises to 1 V, Drift waits for the next beat, then restarts all tracks and FORM. Your notes and seeds stay intact.","Send the same reset pulse to Drift and your external sequencer before the first beat."],
+ ["HOLD · Freeze playback","Gate at 1 V or higher · Global","Pauses the playheads and holds the gates of audible tracks high while Drift runs. Release the gate to continue.","Hold a note through a break. In the right-click menu, Clock during freeze controls whether CLK OUT keeps ticking."],
+ ["ALL · Reseed all tracks","Trigger at 1 V · Unlocked tracks","Queues a different seed for each unlocked track. A pulse triggers once as it rises to 1 V. Most directions switch seeds at the next loop.","Turn on TRACK LOCK for your bass, then send a pulse to ALL. The other tracks get fresh patterns while the bass keeps its seed."],
+ ["ROOT · Root note","1 volt per octave · Global","Sets the home note of the scale for all tracks. Drift rounds the pitch to a semitone and ignores the octave. Unplug to restore the root chosen in the footer.","Send 0 V for C, 0.25 V for E♭ or 1 V for C again. Use OCT to change register."],
+ ["WT · Weight","0–10 V · All tracks","Weight makes generated melodies favor certain notes. In C major, raising WT pulls more notes toward C, E and G. The rhythm stays the same.","Start with WT at 0% in the footer. A 5 V signal adds 50 percentage points. At 10 V the example below uses only C, E and G."],
+ ["OCT · Octave","±5 V · CV target","Moves generated notes up or down by whole octaves. The CV field at the bottom selects the track. The final setting stays between −3 and +3 octaves.","Set Octave to 0 and choose CV 2. Send +5 V for three octaves up on track 2, or −5 V for three down."],
+ ["HMNZ · Humanize","0–10 V · CV target","Humanize makes notes start a little late by different amounts. It keeps the pitches and tempo intact. The same seed repeats the same timing pattern.","Select CV 1 and set Humanize to 0%. Add 2 V for a subtle 20% push. At 10 V, notes can start up to half a step late. Listen against the steady click."],
+ ["CLK OUT · Clock output","0 or 10 V · One pulse per beat","Sends the master beat even when tracks run at different rates. Each pulse stays high for half a beat.","Patch CLK OUT to CLK IN on a second Drift to share the tempo. Use a shared reset to align the first beat."]
+);
+const jackMap=[
+ [19,'CLK IN',21,82],[60,'RST',51,82],[61,'HOLD',21,125],[62,'ALL',51,125],
+ [63,'ROOT',21,198],[59,'CHRD',51,198],[24,'SEED',21,271],[64,'WT',51,271],
+ [65,'OCT',21,314],[66,'HMNZ',51,314]
+];
+const knobCV=[
+ ['Chance','0–10 V','Decides how often generated steps sound.','Set Chance to 25% and add 5 V to reach 75%.'],
+ ['Variation','±5 V','Moves individual notes up or down the scale.','Start at 0 and add −2 V for downward variation at −40%.'],
+ ['Octave jump','±5 V','Adds occasional leaps while leaving other notes in place.','Start at 0 and add 1 V for 20% upward jumps.'],
+ ['Gate length','0–10 V','Changes how long each gate stays high.','Start at 5% and add 5 V to reach about 53%.'],
+ ['Mutation','0–10 V','Changes part of the pattern each time it repeats.','Start at 0% and add 1 V to mutate about 10% per pass.'],
+ ['Cycle chance','0–10 V','Sets how often the track skips a whole loop.','Start at 0% and add 5 V for a 50% chance of silence each loop.'],
+ ['Degrees','±5 V','Shifts the melody by steps of the chosen scale.','Start at 0 and add 5 V for seven scale steps up.'],
+ ['Rotate','±5 V','Moves the generated pattern around the loop.','Start at 0 and add 1 V to shift the pattern by 13 steps.']
+];
+for(const [name,range,what,example] of knobCV)
+ points.push([name+' CV',range+' · CV target',what+' The outer ring sets the strength and direction of the incoming voltage.', 'At full positive depth, try this. '+example]);
+points.push(
+ ["GATE · Note on/off","1–10 V when high","A high gate starts a note. Its duration depends on Gate length and the number of repeated hits.","Connect GATE to an envelope’s gate input. Use the envelope to control the volume of your oscillator."],
+ ["EOS · End of sequence","10 V for half a step","Marks the last step of each track-length count. A 16-step track sends a pulse on step 16, then again 16 steps later.","Patch EOS to a second sequencer’s clock input to advance it once per phrase."],
+ ["VEL · Velocity","0–10 V · Last hit","Velocity is the strength of a note. Drift holds the last hit’s voltage until another hit arrives. A silent step does not reset it.","Set two hits to 30% and 80% velocity. Patch VEL to a filter’s cutoff input to hear the difference between 3 V and 8 V."]
+);
+const outputIds=[20,76,21,77,78];
 const tour=[
  [[0,149,48,114,36],[1,173,88,160,29],[2,341,54,39,23],[3,389,47,86,38],[4,389,85,86,76],[5,389,161,86,38],[6,389,237,86,38]],
  [[26,152,50,126,24],[27,152,77,114,21],[28,273,77,106,21],[29,171,104,210,156],[30,151,260,229,34],[31,152,296,227,22],[32,152,322,227,24],[33,276,51,73,21]],
@@ -86,15 +120,15 @@ const common=[
  [14,50,315,90,34],
  [15,389,199,86,38],
  [16,389,275,86,76],
- [17,354,3,75,37],
- [18,429,3,50,37],
- [19,90,2,119,38],
- [24,214,2,139,38],
- [20,519,16,64,69],
- [21,583,16,96,69],
+ [17,229,3,114,37],
+ [18,345,3,76,37],
+ ...jackMap.map(([id,,x,y])=>[id,x-15,y-14,30,39]),
+ [67,541,3,37,43],
+ ...outputIds.map((id,i)=>[id,519+32*i,16,32,69]),
  [22,17,358,60,20],
  [23,81,358,242,20],
- [25,10,49,39,300]
+ [25,46,49,4,34],
+ ...knobCV.map((_,i)=>[68+i,16,50+38*i,30,32])
 ];
 const walks=[
  ["Forward","Move through the loop in order."],

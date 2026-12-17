@@ -400,11 +400,20 @@ struct Editor:widget::OpaqueWidget {
      }
     }
    }
-   txt(118,164,status,col,11);
+   unsigned display=m->chordDisplay.load(std::memory_order_relaxed);
+   int voices=display&31;
+   if(voices){
+    status=pos>=0?string::f("P%d B%d  EXT",pos+1,m->formBar.load()):"CHORD IN";
+    for(int i=0;i<std::min(voices,6);i++){
+     status+=" ";status+=keys[(display>>(5+4*i))&15];
+    }
+    if(voices>6)status+=" +"+std::to_string(voices-6);
+   }
+   txt(118,164,status,col,voices?10:11);
    rect(g,6,177,225,1,rgb(0x39393b));
    txt(41,189,"ROLE",muted,10);txt(118,189,"STEPS",muted,10);txt(195,189,"REPLY",muted,10);
    int role=m->val(RoleAt+t),reply=m->val(ReplyAt+t),span=phraseSteps[m->val(PhraseAt+t)];
-   control(formOption(0),roles[role],role!=0);
+   control(formOption(0),voices?externalRoles[role]:roles[role],role!=0);
    control(formOption(1),std::to_string(span));
    control(formOption(2),replies[reply],reply!=0);
    int count=std::min(n,2*span);

@@ -11,7 +11,7 @@ struct UIProbe:widget::Widget {
   auto click=[&](float x,float y){
    widget::Widget::ButtonEvent e{};widget::EventContext ctx;
    e.context=&ctx;e.button=GLFW_MOUSE_BUTTON_LEFT;e.action=GLFW_PRESS;e.mods=0;
-   e.pos=math::Vec(x,y);panel->onButton(e);
+   e.pos=math::Vec(x+60,y);panel->onButton(e);
   };
   auto check=[&](const char* name,bool ok){fprintf(stderr,"verify %s %s\n",name,ok?"PASS":"failed");};
   auto screenshot=[&](const char* f){APP->window->screenshot(asset::user(std::string(f)+".png"));};

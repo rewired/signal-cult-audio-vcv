@@ -1,6 +1,6 @@
 # Verification
 
-Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built DriftLab folder, Fundamental, Valley and VultModulesFree under its plugins/ directory. The test host uses Rack developer mode.
+Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built DriftLab folder, Fundamental, Valley, Atomic and VultModulesFree under its plugins/ directory. The test host uses Rack developer mode.
 
 ```sh
 mkdir -p build/profile/plugins

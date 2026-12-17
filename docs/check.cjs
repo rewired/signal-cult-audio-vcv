@@ -42,7 +42,7 @@ try {
  await p.waitForURL('**#form/58');
  const formDownload=p.waitForEvent('download');await p.locator('.try button').first().click();
  assert.equal((await formDownload).suggestedFilename(),'Drift - Call and Response.vcv');
- await p.locator('.try button').last().click();await p.waitForURL('**#lab');await p.waitForSelector('#listen');
+ await p.getByRole('button',{name:/Try FORM in the lab/}).click();await p.waitForURL('**#lab');await p.waitForSelector('#listen');
  await p.fill('#search','morph');await p.locator('#results button').first().click();await p.waitForSelector('.guide');
  await go('lab');await p.click('#listen');await p.waitForTimeout(330);assert(await p.evaluate(()=>seq>=2));await p.click('#listen');
  await p.locator('.step').nth(3).click();await p.click('#roll');
@@ -183,11 +183,40 @@ try {
   if(sel==='#techPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
   else assert(got.equals(original));
  }
+ await go('patch');await p.click('a.fullSong[href="#mercy"]');
+ await p.click('#mcParts button:nth-child(2)');await p.click('#mcChords button:nth-child(3)');
+ await p.waitForFunction(()=>document.querySelector('#mcBar').textContent.includes('Bar 11 ')&&document.querySelector('#mcNotes').textContent.includes('Bass A1')&&!document.querySelector('audio').paused);
+ await p.click('#mcA');await p.click('#mcF');
+ assert(await p.evaluate(()=>document.querySelector('audio').paused&&ctx.state!=='closed'));
+ await p.screenshot({path:'build/mercy-guide.png'});
+ for(const sel of ['#mercyPatch','#mercyFile']){
+  const event=p.waitForEvent('download');await p.click(sel);
+  const file=await event,fs=require('node:fs');
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(sel==='#mercyPatch'?'examples':'docs/media',file.suggestedFilename()));
+  if(sel==='#mercyPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
+  else assert(got.equals(original));
+ }
+ await go('all/59');assert.equal(await p.innerText('.guide h2'),'CHORD IN');
+ for(const id of [19,60,61,62,63,59,24,64,65,66,68,69,70,71,72,73,74,75]){
+  await p.click('.hot[data-id="'+id+'"]');
+  assert.equal(await p.innerText('.guide h2'),await p.evaluate(k=>points[k][0],id));
+  if(id===64||id===66){
+   assert((await p.innerText('.guide h2')).includes(id===64?'Weight':'Humanize'));
+   for(const button of await p.locator('.jackListen button').all()){
+    await button.click();await p.waitForFunction(()=>ctx&&ctx.state==='running');
+   }
+   await p.screenshot({path:'build/input-'+id+'.png'});
+  }
+ }
+ for(const [id,title] of [[19,'Clock input'],[60,'Reset'],[67,'Clock output'],[20,'Volts per octave'],[77,'End of sequence'],[78,'Velocity']]){
+  await p.locator('.hot[data-id="'+id+'"]').first().click();
+  assert((await p.innerText('.guide h2')).includes(title));
+ }
  await go('walk');for(let b of await p.locator('.pills button').all()){await b.click();assert.equal(await p.locator('.walk span').count(),16)}
  await go('cv');await p.locator('input[type=range]').first().press('ArrowRight');
- await go('ref');assert.equal(await p.locator('details.entry').count(),69);
+ await go('ref');assert.equal(await p.locator('details.entry').count(),89);
  await p.setViewportSize({width:390,height:844});
- for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','walk','cv','ref','all']){
+ for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','mercy','walk','cv','ref','all']){
   await go(key);
   let w=await p.evaluate(()=>document.documentElement.scrollWidth);if(w>390)errors.push([key,w]);
  }

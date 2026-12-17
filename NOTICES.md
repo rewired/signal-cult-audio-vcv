@@ -6,7 +6,7 @@ Copyright © 2026 rewired-vfx and contributors. The Drift plugin source, manual 
 
 ## Music and recordings
 
-Music, arrangements, composed patterns, musical sequences, MIDI performances and sound recordings © 2026 Signal Cult. All rights reserved. These works are excluded from the software license, including musical data in the example patches, scene banks, lab template, transcriptions, FLAC files, bass MIDI, tutorials and both editions of the manual. This covers Four Scenes, Stereo Canon, Call and Response, Black Vespers, Blacker Vespers and Druckkammer.
+Music, arrangements, composed patterns, musical sequences, MIDI performances and sound recordings © 2026 Signal Cult. All rights reserved. These works are excluded from the software license, including musical data in the example patches, scene banks, lab template, transcriptions, FLAC files, bass MIDI, tutorials and both editions of the manual. This covers Four Scenes, Stereo Canon, Call and Response, Black Vespers, Blacker Vespers, Druckkammer and Mercy Circuit.
 
 You may download, play and study the examples and share the unmodified examples with their notices as part of this collection or its manual. No license to sample, publish or redistribute the music separately is granted here. This reservation concerns the supplied works. It does not claim ownership of music you create with Drift.
 

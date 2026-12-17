@@ -7,7 +7,7 @@ constexpr Spec extraSpec[]={
  {"Swing %",-45,45,0},{"Ratchets",1,8,1},{"Euclid hits",0,64,0},{"Euclid shift",-63,63,0},
  {"Velocity %",1,100,80},{"Velocity spread %",0,100,20},{"A/B morph %",0,100,0},{"Track lock",0,1,0}
 };
-enum {RootIn=13,WeightIn,OctaveIn,HumanizeIn,InputCount};
+enum {RootIn=13,WeightIn,OctaveIn,HumanizeIn,ChordIn,InputCount};
 constexpr int VelOut=33;
 constexpr int customMode=13;
 constexpr int Page=extra(8,0);
@@ -15,6 +15,35 @@ constexpr int Page=extra(8,0);
 enum FormParam {FormOn=Page+1,FormLoop,SceneAt,BarsAt=SceneAt+8,ChordAt=BarsAt+8,
  RoleAt=ChordAt+8,ReplyAt=RoleAt+8,PhraseAt=ReplyAt+8,paramCount=PhraseAt+8};
 inline constexpr const char* roles[]={"Free","Triad","Root","Third","Fifth"};
+inline constexpr const char* externalRoles[]={"Free","Nearest","Bass","Voice 2","Voice 3"};
+
+// Preserve the played inversion, including doubled voices. No heap work in process().
+struct InputChord {
+ int note[16]{},count=0;
+ void read(const engine::Input& port){
+  count=0;
+  for(int i=0;i<port.channels&&i<16;i++){
+   float volts=port.voltages[i];
+   if(!std::isfinite(volts))continue;
+   int n=int(std::round(std::clamp(volts,-10.f,10.f)*12));
+   int j=count++;
+   while(j&&note[j-1]>n){note[j]=note[j-1];--j;}
+   note[j]=n;
+  }
+ }
+ int voice(int pitch,int role,int octave) const {
+  if(!count||!role)return pitch;
+  if(role>=2)return std::clamp(note[(role-2)%count]+12*octave,-120,120);
+  int best=pitch,distance=100;
+  for(int i=0;i<count;i++){
+   int delta=wrap(note[i]-pitch+6,12)-6;
+   if(pitch+delta>120)delta-=12;
+   if(pitch+delta< -120)delta+=12;
+   if(std::abs(delta)<distance){distance=std::abs(delta);best=pitch+delta;}
+  }
+  return best;
+ }
+};
 inline constexpr const char* replies[]={"Off","Echo","Rise","Fall","Mirror","Reverse"};
 inline constexpr int phraseSteps[]={2,4,8,16};
 constexpr int perTrack=trackParamCount+ExtraCount+128;

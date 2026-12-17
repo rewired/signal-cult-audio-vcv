@@ -1,14 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="690" height="380" viewBox="0 0 690 380">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="380" viewBox="0 0 750 380">
 <defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFEFEE"/><stop offset="1" stop-color="#E0E0DF"/></linearGradient></defs>
-<rect width="690" height="380" fill="url(#face)"/>
-<path d="M0 0H690V41H0Z M0 356H690V380H0Z" fill="#E9E9E8"/>
-<path d="M0 41.5H481 M0 355.5H690" stroke="#CCCCCC" stroke-width=".75"/>
-<rect x="7" y="47" width="135" height="304" rx="5" fill="#E1E1E0"/>
-<rect x="12" y="50" width="37" height="298" rx="5" fill="#E7E7E6"/>
-<rect x="147" y="47" width="237" height="304" rx="5" fill="#10100E"/>
-<rect x="389" y="47" width="86" height="304" rx="5" fill="#E1E1E0"/>
-<rect x="90" y="2" width="119" height="38" rx="5" fill="#E7E7E6"/>
-<rect x="214" y="2" width="139" height="38" rx="5" fill="#E7E7E6"/>
-<path d="M486 3H669Q674 3 674 8V37Q674 42 679 42Q683 42 683 47V346Q683 351 678 351H486Q481 351 481 346V8Q481 3 486 3Z" fill="#242425"/>
-<path d="M50 85h87 M394 85h76 M50 123h87 M394 123h76 M50 161h87 M394 161h76 M50 199h87 M394 199h76 M50 237h87 M394 237h76 M50 275h87 M394 275h76 M50 313h87 M394 313h76" fill="none" stroke="#CCCCCC" stroke-width=".6"/>
+<rect width="750" height="380" fill="url(#face)"/>
+<path d="M0 0H750V41H0Z M0 356H750V380H0Z" fill="#E9E9E8"/>
+<path d="M0 41.5H541 M0 355.5H750" stroke="#CCCCCC" stroke-width=".75"/>
+<rect x="67" y="47" width="135" height="304" rx="5" fill="#E1E1E0"/>
+<rect x="72" y="50" width="37" height="298" rx="5" fill="#E7E7E6"/>
+<rect x="207" y="47" width="237" height="304" rx="5" fill="#10100E"/>
+<rect x="449" y="47" width="86" height="304" rx="5" fill="#E1E1E0"/>
+<rect x="5" y="47" width="60" height="109" rx="5" fill="#E1E1E0"/>
+<rect x="5" y="163" width="60" height="66" rx="5" fill="#E1E1E0"/>
+<rect x="5" y="236" width="60" height="115" rx="5" fill="#E1E1E0"/>
+<path d="M546 3H729Q734 3 734 8V37Q734 42 739 42Q743 42 743 47V346Q743 351 738 351H546Q541 351 541 346V8Q541 3 546 3Z" fill="#242425"/>
+<path d="M110 85h87 M454 85h76 M110 123h87 M454 123h76 M110 161h87 M454 161h76 M110 199h87 M454 199h76 M110 237h87 M454 237h76 M110 275h87 M454 275h76 M110 313h87 M454 313h76" fill="none" stroke="#CCCCCC" stroke-width=".6"/>
 </svg>
