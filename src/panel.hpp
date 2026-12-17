@@ -100,6 +100,24 @@ struct Field:app::Knob {
   }
  }
 };
+struct RegisterField:app::Knob {
+ bool upper=false;
+ RegisterField(){smooth=false;forceLinear=true;}
+ void step() override {
+  if(module)paramId=(upper?RangeHigh:RangeLow)+static_cast<Drift*>(module)->val(Selected);
+  Knob::step();
+ }
+ void draw(const DrawArgs& args) override {
+  auto m=static_cast<Drift*>(module);auto g=args.vg;
+  int t=m?m->val(Selected):0;
+  int lo=m?m->val(RangeLow+t):-120,hi=m?m->val(RangeHigh+t):120;
+  bool open=upper?hi==120:lo==-120;
+  label(g,21,9,upper?"HIGH":"LOW",ink(),headerLabelSize);
+  rect(g,0,16,42,19,rgb(0x10100e),3);
+  auto color=lo>hi?rgb(0xff5b53):open?rgb(0xb9b9ba):accent(m,true);
+  label(g,21,25,open?"Open":registerName(upper?hi:lo),color,12,NVG_ALIGN_CENTER,true);
+ }
+};
 struct Dial:app::Knob {
  int c=0;bool depth=false;
  Dial(){smooth=false;box.size={32,32};}
@@ -198,6 +216,7 @@ struct KeyButton:app::Switch {
  void draw(const DrawArgs& args) override {
   auto m=static_cast<Drift*>(module);auto g=args.vg;
   bool on=m?m->val(paramId):paramId==Run;
+  if(m&&paramId==FillButton)on=m->filling;
   if(m&&paramId==Hold)on=m->frozen;
   if(m&&paramId==Roll)on=m->view[m->val(Selected)].pending>=0;
   circle(g,10,10,10,rgb(0x080808));circle(g,10,10,8.5,on?accent(m,true):rgb(0x48484a));
@@ -208,7 +227,7 @@ struct KeyButton:app::Switch {
 // Keep physical grouping independent of port IDs for patch compatibility.
 struct InputPlace {int id;float x,y;const char* label;};
 constexpr InputPlace inputPlaces[]={
- {0,21,82,"CLK IN"},{1,51,82,"RST"},{3,21,125,"HOLD"},{2,51,125,"ALL"},
+ {FillIn,169,15,"FILL IN"},{0,21,82,"CLK IN"},{1,51,82,"RST"},{3,21,125,"HOLD"},{2,51,125,"ALL"},
  {RootIn,21,198,"ROOT"},{ChordIn,51,198,"CHRD"},
  {4,21,271,"SEED"},{WeightIn,51,271,"WT"},{OctaveIn,21,314,"OCT"},{HumanizeIn,51,314,"HMNZ"}
 };
@@ -282,7 +301,13 @@ struct DriftWidget:ModuleWidget {
  DriftWidget(Drift* m){
   setModule(m);setPanel(createPanel(asset::plugin(pluginInstance,"res/Drift.svg"),asset::plugin(pluginInstance,"res/Drift-dark.svg")));
   auto print=new panel::Print;print->m=m;print->box.size=box.size;addChild(print);
+  for(int i=0;i<2;i++){
+   auto bound=createParam<panel::RegisterField>({449.f+44*i,2},m,i?RangeHigh:RangeLow);
+   bound->upper=i;bound->box.size={42,37};addParam(bound);
+  }
   for(auto p:panel::inputPlaces)addInput(createInputCentered<PJ301MPort>({p.x,p.y},m,p.id));
+  auto fill=createParamCentered<panel::KeyButton>({208,15},m,FillButton);
+  fill->box=Rect(198,5,20,20);fill->momentary=true;fill->name="FILL";addParam(fill);
   for(int i=0;i<5;i++){
    auto b=createParamCentered<panel::KeyButton>({panel::transportX(i),15},m,i);
    b->box=Rect(panel::transportX(i)-10,5,20,20);b->momentary=i>=Reset;
@@ -325,6 +350,8 @@ struct DriftWidget:ModuleWidget {
   choice(Poly,"Output grouping",{"Mono","Pairs","Groups of four","All on 8"});
   choice(Bipolar,"Drift range",{"0 to 10 V","-5 to 5 V"});
   choice(StopClock,"Clock during freeze",{"Run","Stop"});
+  choice(VoiceLeading,"Chord voice leading",{"Direct","Smooth"});
+  choice(ChordTiming,"Chord input timing",{"Note","Beat","Bar"});
   choice(Scale,"Scale",{modes,modes+14});
   int t=m->val(Selected);
   menu->addChild(createMenuLabel("Track "+std::to_string(t+1)));

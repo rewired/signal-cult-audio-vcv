@@ -69,12 +69,54 @@ details.entry{border-bottom:1px solid var(--line);padding:14px 2px}summary{curso
 .jackStrip{position:absolute;inset:0;width:100%;pointer-events:none;--face:#252527;--well:#19191a;--type:#eee}
 .day .jackStrip{--face:#e9e9e8;--well:#e1e1e0;--type:#222}
 #mcA{margin-right:8px}
+#rangeGrid button:disabled,#leadingGrid button:disabled,#timingGrid button:disabled{opacity:1;cursor:default}
+#rangePlay .playing,#leadingPlay .playing,#timingPlay .playing{background:var(--a);color:#08231e}
 @media(min-width:881px){.cards.mcPairs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #mcNotes{font-family:var(--mono);line-height:1.75;color:var(--a)}
 #mcChords button{font-size:clamp(11px,1vw,15px)}
 .jackListen{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .jackListen .playing{background:var(--a);color:#08231e}
 .guide .row a{font-size:12px}
+.feelLab{margin:24px 0;padding:clamp(14px,2vw,26px);border:1px solid #404047;border-radius:12px;background:#19191d}
+.feelLab h3{font-size:25px;margin:6px 0}.feelLab p{color:#d2d2da;margin:6px 0 14px;max-width:70ch}
+.feelDeck{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;align-items:start}
+.feelDeck section{background:#242429;border:1px solid #45454e;border-radius:9px;padding:16px;min-width:0}
+.feelDeck .focusCard{border-color:var(--a)}
+.feelDeck h4{margin:0 0 14px;font-size:18px}.feelDeck .pills{display:grid;gap:9px;margin:0}
+.feelDeck .pills{grid-auto-rows:minmax(36px,auto)}.feelDeck select{width:120px}.feelDeck label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;min-height:36px}
+.feelDeck label:has(input){justify-content:start}.feelDeck input{accent-color:var(--a);width:18px;height:18px}
+.feelDeck select{background:#111115;border:1px solid #73737d;min-height:36px;max-width:60%;padding:5px;border-radius:5px;color:white;font-size:14px}
+.feelDeck summary{color:var(--a);font-weight:600;padding-top:12px;border-top:1px solid #48484e;margin-top:12px}
+.feelDeck details p{font-size:15px;line-height:1.55}.feelDeck #artReadout{font:13px var(--mono);display:flex;align-items:center;margin:9px 0 0;min-height:36px}
+.feelTransport{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;padding:14px;background:#0d0e11;border-radius:8px}
+.feelTransport button{padding:10px 18px;font-weight:700;font-size:16px;min-height:46px;color:#101117;background:#f3f3ef;border:2px solid transparent}
+.feelTransport #changed{background:var(--a)}.feelTransport #feelStop{color:#ffb6b9;border-color:#ef868e;background:#301c22}
+.feelTransport button:is(:hover,:focus-visible,[aria-pressed=true]){outline:2px solid white;outline-offset:3px}
+.feelTransport output{color:#e0e0e4;font:14px/1.5 var(--mono);flex:1 1 200px;overflow-wrap:anywhere}
+@media(max-width:540px){.feelTransport{padding:10px;display:grid;grid-template-columns:1fr 1fr}.feelTransport button{font-size:14px;padding:8px 3px}.feelTransport output,.feelTransport #feelStop{grid-column:1/-1}}
+#phrasing{border:1px solid #45454e;border-radius:8px;padding:12px 16px;margin-top:12px;background:#242429}
+#phrasing summary{color:var(--a);font-weight:600}#phrasing details{margin-top:12px}
+.phraseFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:12px 0}
+.phraseFields label{display:grid;gap:6px;align-content:end}.phraseFields label:has(input){display:flex;align-items:center}
+.phraseFields select{background:#111115;color:white;border:1px solid #73737d;border-radius:5px;min-height:36px}
+#hitPreview{color:#e0e0e4;font:14px var(--mono)}
+.try.formExercise{background:#19191d;color:var(--ink);border:1px solid #404047;border-radius:12px;padding:clamp(14px,2vw,26px)}
+.formExercise h3{margin:6px 0 16px;font-size:25px}
+.formSteps{display:grid;grid-template-columns:minmax(230px,1fr) 1.65fr;gap:clamp(16px,3vw,44px);align-items:center}
+.formSteps>div{display:grid;gap:10px}.formSteps>div>div{display:grid;grid-template-columns:78px 1fr;align-items:center}
+.formSteps .cap{font-size:12px;letter-spacing:1px;margin:0}
+.chordRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.chordRow b{display:grid;place-items:center;min-height:44px;background:#232e30;color:var(--a);font:18px var(--mono);border:1px solid #365754;border-radius:5px}
+.formSteps ol{list-style:none;padding:0;margin:0;counter-reset:listen;display:grid;gap:10px}
+.formSteps li{position:relative;padding-left:34px;counter-increment:listen;color:#dfdfe5;margin:0}
+.formSteps li:before{content:counter(listen);position:absolute;left:0;top:0;background:#37373d;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font:14px var(--mono);color:var(--ink)}
+.formActions{border-top:1px solid #414149;padding-top:18px;margin-top:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.formActions button{min-height:48px;font-weight:600;line-height:1.3;padding:10px;border:1px solid #888893;color:var(--ink);background:#292930}
+#openFormLab{color:#101117;background:var(--a);border-color:var(--a)}#responseFile{background:#f3f3ef;color:#101117;border-color:#f3f3ef}
+.formActions button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:3px}
+.phraseFields label:has(input){align-self:end;min-height:39px}
+@media(max-width:1050px){.formSteps,.formActions{grid-template-columns:1fr}}
+@media(max-width:440px){.formSteps>div>div{grid-template-columns:65px 1fr}.formSteps .cap{font-size:10px}}
 </style></head>
 <body>
 <aside id="side"><button class="close" aria-label="Close menu">×</button>

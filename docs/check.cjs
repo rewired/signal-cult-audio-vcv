@@ -189,6 +189,20 @@ try {
  await p.click('#mcA');await p.click('#mcF');
  assert(await p.evaluate(()=>document.querySelector('audio').paused&&ctx.state!=='closed'));
  await p.screenshot({path:'build/mercy-guide.png'});
+ for(let i=0;i<3;i++){
+  await p.locator('#timingPlay button').nth(i).click();
+  await p.waitForSelector('#timingGrid .selected');
+  const chords=await p.locator('#timingGrid button').evaluateAll(bs=>bs.map(b=>b.lastChild.textContent));
+  assert.equal(chords.length,8);
+  assert.equal(chords.filter((v,k)=>!k||chords[k-1]!==v).length,[8,4,1][i]);
+ }
+ await p.screenshot({path:'build/timing.png'});
+ for(let i=0;i<2;i++){
+  await p.locator('#leadingPlay button').nth(i).click();
+  await p.waitForSelector('#leadingGrid .selected');
+  assert((await p.innerText('#motionTotal')).includes(i?'11 semitones':'23 semitones'));
+ }
+ await p.screenshot({path:'build/leading.png'});
  for(const sel of ['#mercyPatch','#mercyFile']){
   const event=p.waitForEvent('download');await p.click(sel);
   const file=await event,fs=require('node:fs');
@@ -197,7 +211,7 @@ try {
   else assert(got.equals(original));
  }
  await go('all/59');assert.equal(await p.innerText('.guide h2'),'CHORD IN');
- for(const id of [19,60,61,62,63,59,24,64,65,66,68,69,70,71,72,73,74,75]){
+ for(const id of [19,60,61,62,63,59,24,64,65,66,82,68,69,70,71,72,73,74,75]){
   await p.click('.hot[data-id="'+id+'"]');
   assert.equal(await p.innerText('.guide h2'),await p.evaluate(k=>points[k][0],id));
   if(id===64||id===66){
@@ -212,9 +226,57 @@ try {
   await p.locator('.hot[data-id="'+id+'"]').first().click();
   assert((await p.innerText('.guide h2')).includes(title));
  }
+ await p.click('.hot[data-id="79"]');
+ await p.click('.guide a[href="#range"]');
+ await p.waitForSelector('#rangeGrid');
+ await p.waitForFunction(()=>{const r=document.getElementById('range').getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight});
+ assert.match(await p.innerText('#rangeStatus'),/8 of 8/);
+ await p.selectOption('#regHigh','-17');
+ await p.locator('#rangePlay button').last().click();
+ await p.waitForSelector('#rangeGrid .selected');
+ assert.match(await p.innerText('#rangeGrid'),/Rest/);
+ await p.selectOption('#regLow','0');
+ assert.match(await p.innerText('#rangeStatus'),/above HIGH/);
+ await go('edit/81');await p.waitForSelector('#changed');
+ for(const width of [1440,390]){
+  await p.setViewportSize({width,height:940});
+  if(width===1440)await p.evaluate(()=>{
+   const cards=[...document.querySelectorAll('.feelDeck section')];
+   for(const selector of ['h4','label:first-child','label:nth-child(2)','label:nth-child(3),#artReadout','summary']){
+    const y=cards.map(c=>c.querySelector(selector).getBoundingClientRect().top);
+    if(Math.max(...y)-Math.min(...y)>1)throw Error(selector+' misaligned '+y);
+   }
+  });
+  await p.locator('.feelLab').screenshot({path:'build/feel-'+width+'.png'});
+  assert.equal(await p.locator('.feelLab details[open]').count(),0);
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ await p.setViewportSize({width:1440,height:940});
+ await p.selectOption('#feel0','0');await p.click('#changed');
+ assert.match(await p.innerText('#feelResult'),/rest · rest · rest · rest/);
+ await p.click('#straight');assert.match(await p.innerText('#feelResult'),/hit · hit · hit · hit/);
+ await p.selectOption('#feel0','100');
+ for(const [rule,sequence] of [['FIRST','1000'],['LAST','0001'],['EVERY 2','0101'],['PREV','1111'],['FILL','0000']]){
+  await p.selectOption('#rule',rule);await p.click('#changed');
+  assert((await p.innerText('#feelResult')).endsWith([...sequence].map(n=>n==='1'?'hit':'rest').join(' · ')));
+ }
+ await p.check('#fillGate');await p.click('#changed');assert.match(await p.innerText('#feelResult'),/rest · rest · rest · hit/);
+ await p.click('#feelStop');
+ await go('edit/85');await p.selectOption('#feel0','100');
+ await p.selectOption('#dynamics','2');await p.selectOption('#flam','30');
+ await p.click('#changed');assert.match(await p.innerText('#artReadout'),/3.60 V → 30 ms → 9.0 V/);
+ await p.selectOption('#dynamics','5');await p.click('#changed');
+ assert.match(await p.innerText('#artReadout'),/1.12 V → 30 ms → 2.8 V/);
+ await p.click('#feelStop');
+ await go('edit/86');await p.waitForSelector('#phrasing[open]');
+ await p.selectOption('#feel0','100');await p.selectOption('#count0','3');
+ assert.match(await p.innerText('#hitPreview'),/3 · 3 · 3 · 3/);
+ await p.selectOption('#count1','6');await p.selectOption('#spacing','Faster');
+ await p.selectOption('#glide','100');await p.check('#legato');await p.click('#changed');
+ await p.waitForFunction(()=>ctx&&ctx.state==='running');await p.click('#feelStop');
  await go('walk');for(let b of await p.locator('.pills button').all()){await b.click();assert.equal(await p.locator('.walk span').count(),16)}
  await go('cv');await p.locator('input[type=range]').first().press('ArrowRight');
- await go('ref');assert.equal(await p.locator('details.entry').count(),89);
+ await go('ref');assert.equal(await p.locator('details.entry').count(),97);
  await p.setViewportSize({width:390,height:844});
  for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','mercy','walk','cv','ref','all']){
   await go(key);

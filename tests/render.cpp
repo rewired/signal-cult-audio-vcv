@@ -80,7 +80,7 @@ int main(int argc,char** argv){
   if(m->model->slug!="Drift")continue;
   count++;
   assert(m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/#all");
-  assert(m->getNumInputs()==18&&m->getNumOutputs()==41&&m->getNumParams()==358);
+  assert(m->getNumInputs()==19&&m->getNumOutputs()==41&&m->getNumParams()==377);
   ui::Menu menu;
   ctx->scene->rack->getModule(id)->appendContextMenu(&menu);
   assert(menu.children.size()>=14);

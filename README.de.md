@@ -8,7 +8,11 @@
 
 [![Drift · Signal Cult Audio · VCV Rack](docs/captures/page0.png)](https://rewired.github.io/signal-cult-audio-vcv/#all)
 
-## Download v0.0.5
+## Drift 0.0.6 · DriftLab 2.0.0.6
+
+Drift braucht jetzt 50 HP. Der neue CHRD-Eingang verarbeitet polyphone Akkorde. Das mitgelieferte Handbuch erklärt die Verkabelung im Stück Mercy Circuit.
+
+## Bisheriger Download · v0.0.5
 
 **Windows x64 · VCV Rack Free 2.6.6 · DriftLab 2.0.0.5**
 
@@ -34,7 +38,7 @@ Mit EDIT zeichnest du Noten und Pausen. PLAY verteilt Anschläge im Raster, setz
 
 [Four Scenes](https://rewired.github.io/signal-cult-audio-vcv/#scenes) zeigt Szenenwechsel, [Call and Response](https://rewired.github.io/signal-cult-audio-vcv/#response) die Antwortfunktion und [Black Vespers](https://rewired.github.io/signal-cult-audio-vcv/#vespers) das Zusammenspiel aus festen Noten und erzeugten Quinten. In [Blacker Vespers](https://rewired.github.io/signal-cult-audio-vcv/#blacker) und [Druckkammer](https://rewired.github.io/signal-cult-audio-vcv/#druckkammer) kannst du Bass und Schlagzeug taktweise verfolgen.
 
-Die sechs Beispielpatches benötigen [VCV Free](https://library.vcvrack.com/Fundamental) und [Valley Plateau](https://library.vcvrack.com/Valley/Plateau). Für die zwei vollständigen Stücke brauchst du zusätzlich [Vult Modules Free](https://library.vcvrack.com/VultModulesFree). Wähle in AUDIO dein Gerät. Im Browser kannst du die FLAC-Dateien auch ohne Rack abspielen.
+Die sieben Beispielpatches benötigen [VCV Free](https://library.vcvrack.com/Fundamental) und [Valley Plateau](https://library.vcvrack.com/Valley/Plateau). Für die drei vollständigen Stücke brauchst du zusätzlich [Vult Modules Free](https://library.vcvrack.com/VultModulesFree). Für Mercy Circuit brauchst du außerdem [Atomic](https://library.vcvrack.com/Atomic). Wähle in AUDIO dein Gerät. Im Browser kannst du die FLAC-Dateien auch ohne Rack abspielen.
 
 ## Selbst kompilieren
 

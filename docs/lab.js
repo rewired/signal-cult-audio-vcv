@@ -82,6 +82,7 @@ function labPatch(state){
 }
 let ctx=null,timer=null,seq=0;
 function stopAudio(){
+ $$('.feelTransport [aria-pressed]').forEach(b=>b.removeAttribute('aria-pressed'));
  clearTimeout(timer);timer=null;
  if(ctx){ctx.close().catch(()=>{});ctx=null}
  if($('#listen'))$('#listen').textContent='▶ Listen';

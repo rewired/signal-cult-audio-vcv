@@ -3,7 +3,10 @@ static void performanceTests(){
  Drift m;
  static_assert(Mutation==4&&CycleChance==5&&Humanize==15&&HumanizeIn==16);
  assert(m.getInputInfo(10)->name.find("CYC CHANCE (Cycle Chance")!=std::string::npos);
- assert(m.getInputInfo(HumanizeIn)->name.find("HMNZ (Humanize)")!=std::string::npos);
+ const auto& humanizeLabel=m.getInputInfo(HumanizeIn)->name;
+ assert(humanizeLabel.find("HMNZ")!=std::string::npos&&humanizeLabel.find("Humanize")!=std::string::npos);
+ const auto& weightLabel=m.getInputInfo(WeightIn)->name;
+ assert(weightLabel.find("WT")!=std::string::npos&&weightLabel.find("Weight")!=std::string::npos);
  for(int c:{Mutation,CycleChance,Humanize})
   assert(m.getParamQuantity(pid(0,c))->name.find(controlName(c))!=std::string::npos);
  for(auto& o:m.outputs)o.channels=1;

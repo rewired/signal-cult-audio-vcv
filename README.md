@@ -8,7 +8,11 @@
 
 [![Drift · Signal Cult Audio · VCV Rack](docs/captures/page0.png)](https://rewired.github.io/signal-cult-audio-vcv/#all)
 
-## Download v0.0.5
+## Drift 0.0.6 · DriftLab 2.0.0.6
+
+Drift now occupies 50 HP. The new CHRD input accepts polyphonic chords. The bundled manual walks through the wiring in Mercy Circuit.
+
+## Previous download · v0.0.5
 
 **Windows x64 · VCV Rack Free 2.6.6 · DriftLab 2.0.0.5**
 
@@ -34,7 +38,7 @@ Draw notes and rests in EDIT. Use PLAY to distribute hits across a cycle, add ra
 
 Explore scene changes in [Four Scenes](https://rewired.github.io/signal-cult-audio-vcv/#scenes), rising answers in [Call and Response](https://rewired.github.io/signal-cult-audio-vcv/#response) and a generated fifth over written parts in [Black Vespers](https://rewired.github.io/signal-cult-audio-vcv/#vespers). Follow the bass and drums bar by bar in [Blacker Vespers](https://rewired.github.io/signal-cult-audio-vcv/#blacker) and [Druckkammer](https://rewired.github.io/signal-cult-audio-vcv/#druckkammer).
 
-The six patches use [VCV Free](https://library.vcvrack.com/Fundamental) and [Valley Plateau](https://library.vcvrack.com/Valley/Plateau). The two full tracks also use [Vult Modules Free](https://library.vcvrack.com/VultModulesFree). Choose your device in AUDIO. The FLAC recordings play in your browser without Rack.
+The seven patches use [VCV Free](https://library.vcvrack.com/Fundamental) and [Valley Plateau](https://library.vcvrack.com/Valley/Plateau). The three full tracks also use [Vult Modules Free](https://library.vcvrack.com/VultModulesFree). Mercy Circuit also requires [Atomic](https://library.vcvrack.com/Atomic). Choose your device in AUDIO. The FLAC recordings play in your browser without Rack.
 
 ## Build from source
 

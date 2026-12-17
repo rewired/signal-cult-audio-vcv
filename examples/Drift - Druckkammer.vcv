@@ -10,7 +10,7 @@
       "id": 1,
       "model": "Drift",
       "plugin": "DriftLab",
-      "version": "2.0.0.5",
+      "version": "2.0.0.6",
       "pos": [
         0,
         0
@@ -13580,7 +13580,7 @@
       "id": 2,
       "model": "Drift",
       "plugin": "DriftLab",
-      "version": "2.0.0.5",
+      "version": "2.0.0.6",
       "pos": [
         0,
         2

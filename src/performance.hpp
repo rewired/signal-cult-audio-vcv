@@ -7,13 +7,52 @@ constexpr Spec extraSpec[]={
  {"Swing %",-45,45,0},{"Ratchets",1,8,1},{"Euclid hits",0,64,0},{"Euclid shift",-63,63,0},
  {"Velocity %",1,100,80},{"Velocity spread %",0,100,20},{"A/B morph %",0,100,0},{"Track lock",0,1,0}
 };
-enum {RootIn=13,WeightIn,OctaveIn,HumanizeIn,ChordIn,InputCount};
+enum {RootIn=13,WeightIn,OctaveIn,HumanizeIn,ChordIn,FillIn,InputCount};
 constexpr int VelOut=33;
 constexpr int customMode=13;
 constexpr int Page=extra(8,0);
 // FORM is patch-wide. Its controls follow the original parameter block.
 enum FormParam {FormOn=Page+1,FormLoop,SceneAt,BarsAt=SceneAt+8,ChordAt=BarsAt+8,
- RoleAt=ChordAt+8,ReplyAt=RoleAt+8,PhraseAt=ReplyAt+8,paramCount=PhraseAt+8};
+ RoleAt=ChordAt+8,ReplyAt=RoleAt+8,PhraseAt=ReplyAt+8,ChordTiming=PhraseAt+8,VoiceLeading,RangeLow,RangeHigh=RangeLow+8,FillButton=RangeHigh+8,paramCount};
+// Pitch limits are patch-wide per track. Preserve pitch class, including
+// non-scale chord tones. A narrow window may contain no matching octave.
+inline bool fitRegister(int& pitch,int low,int high){
+ if(pitch<low)pitch=low+wrap(pitch-low,12);
+ else if(pitch>high)pitch=high-wrap(high-pitch,12);
+ return pitch>=low&&pitch<=high;
+}
+inline std::string registerName(int semitone){
+ int pc=wrap(semitone,12);
+ return std::string(keys[pc])+std::to_string(4+(semitone-pc)/12);
+}
+struct RegisterQuantity:engine::ParamQuantity {
+ std::string getDisplayValueString() override {
+  int value=int(std::round(getValue()));
+  return value==int(defaultValue)?"Open":registerName(value);
+ }
+ void setDisplayValueString(std::string text) override {
+  text=string::uppercase(text);
+  if(text=="OPEN"){setValue(defaultValue);return;}
+  if(text.size()<2||text.size()>5)return;
+  auto pos=std::string("CDEFGAB").find(text[0]);
+  if(pos==std::string::npos)return;
+  const int names[]={0,2,4,5,7,9,11};
+  int pc=names[pos];
+  size_t i=1;
+  if(text[i]=='#'){++pc;++i;}
+  else if(text[i]=='B'){--pc;++i;}
+  bool negative=text[i]=='-';
+  if(negative)++i;
+  if(i>=text.size())return;
+  int octave=0;
+  for(;i<text.size();++i){
+   if(text[i]<'0'||text[i]>'9')return;
+   octave=octave*10+text[i]-'0';
+  }
+  int n=((negative?-octave:octave)-4)*12+pc;
+  if(n>=-120&&n<=120)setValue(n);
+ }
+};
 inline constexpr const char* roles[]={"Free","Triad","Root","Third","Fifth"};
 inline constexpr const char* externalRoles[]={"Free","Nearest","Bass","Voice 2","Voice 3"};
 
@@ -44,6 +83,40 @@ struct InputChord {
   return best;
  }
 };
+// Joint voicing for the two inner parts, before per-track octave offsets.
+// Keep a fixed register around the opening chord so repeating progressions
+// cannot walk the harmony up or down the keyboard indefinitely.
+struct InnerVoices {
+ int low=0,high=0,anchorLow=0,anchorHigh=0;
+ bool ready=false;
+ void follow(const InputChord& chord){
+  if(chord.count<3){ready=false;return;}
+  unsigned tones=0;
+  for(int i=1;i<chord.count;i++)tones|=1u<<wrap(chord.note[i],12);
+  tones&=~(1u<<wrap(chord.note[0],12));
+  if(!(tones&(tones-1))){ready=false;return;}
+  if(!ready){
+   anchorLow=low=chord.note[1];
+   anchorHigh=high=chord.note[2];
+  }
+  auto valid=[&](int p){return (tones>>wrap(p,12))&1u;};
+  if(low<high&&valid(low)&&valid(high)&&wrap(high-low,12)){
+   ready=true;return;
+  }
+  int best=1000000,nextLow=low,nextHigh=high;
+  for(int a=std::max(-120,anchorLow-12);a<=std::min(120,anchorLow+12);a++){
+   if(!valid(a))continue;
+   for(int b=std::max(a+1,anchorHigh-12);b<=std::min(120,anchorHigh+12);b++){
+    if(!valid(b)||!wrap(b-a,12))continue;
+    int x=std::abs(a-low),y=std::abs(b-high);
+    // Priorities: retain common tones, minimize total travel, balance leaps.
+    int cost=2000*((x!=0)+(y!=0))+32*(x+y)+std::max(x,y);
+    if(cost<best){best=cost;nextLow=a;nextHigh=b;}
+   }
+  }
+  low=nextLow;high=nextHigh;ready=true;
+ }
+};
 inline constexpr const char* replies[]={"Off","Echo","Rise","Fall","Mirror","Reverse"};
 inline constexpr int phraseSteps[]={2,4,8,16};
 constexpr int perTrack=trackParamCount+ExtraCount+128;
@@ -54,16 +127,77 @@ constexpr int currentGlobals[]={Bpm,Root,Scale,Weight,Solo,GlobalSwing,Mask,Targ
 // or a pitch relative to the root, biased by 128. Other fields are optional.
 struct Cell {
  int pitch=0,repeats=0,velocity=0;
- int pack() const {return pitch|(repeats<<8)|(velocity<<12);}
+ // Bits 19..30 extend older patches without changing the BANK layout.
+ // Zero inherits the track. Timing uses signed ticks of 3% of one step.
+ int probability=0,gate=0,timing=0;
+ static constexpr int chances[]={-1,0,5,10,15,20,25,33,40,50,60,67,75,80,90,100};
+ static constexpr int lengths[]={0,5,10,15,20,25,30,35,40,50,60,70,80,90,95,100};
+ int pack() const {
+  int shift=timing<0?timing+16:timing;
+  return pitch|(repeats<<8)|(velocity<<12)|(probability<<19)|(gate<<23)|(shift<<27);
+ }
  static Cell unpack(int word){
-  return {word&255,std::min(8,(word>>8)&15),std::min(100,(word>>12)&127)};
+  int shift=(word>>27)&15;
+  return {word&255,std::min(8,(word>>8)&15),std::min(100,(word>>12)&127),
+          (word>>19)&15,(word>>23)&15,shift==8?0:shift>8?shift-16:shift};
+ }
+};
+enum StepRule {Always,FirstBar,LastBar,OnFill,Previous,EveryTwo,RuleCount=EveryTwo+15};
+inline std::string ruleName(int rule){
+ static const char* names[]={"ALWAYS","FIRST","LAST","FILL","PREV"};
+ return rule<EveryTwo?names[rule]:"EVERY "+std::to_string(rule-EveryTwo+2);
+}
+// Keep the low seven bits compatible with the original dynamics and flam controls.
+inline constexpr int glideTimes[]={0,5,10,20,30,50,75,100,150,200,300,500};
+inline constexpr const char* spacingNames[]={"EVEN","FASTER","SLOWER"};
+struct Articulation {
+ int dynamics=0,flam=0;
+ int low=0,high=0,spacing=0,legato=0,glide=0;
+ int pack() const {
+  return dynamics|(flam<<3)|(low<<7)|(high<<11)|(spacing<<15)|(legato<<17)|(glide<<18);
+ }
+ int phrasing() const {return pack()>>7;}
+ int count(int normal,int seed,int step,unsigned visit) const {
+  if(!low)return normal;
+  return low+mix(0x5d8201u+seed*101u+step*997u+visit*65537u)%(high-low+1);
+ }
+ float boundary(int i,int n) const {
+  float u=float(i)/n;
+  return u+(spacing==1?.6f:spacing==2?-.6f:0.f)*u*(1-u);
+ }
+ static Articulation unpack(int value){
+  int d=value&7;
+  int lo=(value>>7)&15,hi=(value>>11)&15;
+  if(!lo||hi<lo||hi>8)lo=hi=0;
+  return {d==7?0:d,(value>>3)&15,lo,hi,std::min(2,(value>>15)&3),
+          (value>>17)&1,std::min(11,(value>>18)&15)};
+ }
+ int velocity(int base) const {
+  if(dynamics<=3)return std::min(100,base+10*dynamics);
+  return std::max(1,(base*(25+15*(dynamics-4))+50)/100);
  }
 };
 struct PatternData {
+ std::atomic<int> art[64]{};
+ std::atomic<int> rule[64]{};
+ // Captured B only stores pitch, repeats and velocity. Use spare bits in
+ // its serialized word so patch and scene arrays keep their original size.
+ int savedB(int j) const {return (b[j].load()&0x7ffff)|(rule[j].load()<<19)|((art[j].load()&127)<<24);}
+ void loadPhrasing(int j,int value){
+  art[j]=Articulation::unpack((art[j].load()&127)|((value&32767)<<7)).pack();
+ }
+ void loadB(int j,int word){
+  b[j]=Cell::unpack(word&0x7ffff).pack();
+  unsigned r=(unsigned(word)>>19)&31;
+  art[j]=Articulation::unpack(unsigned(word)>>24).pack();
+  rule[j]=r<RuleCount?int(r):0;
+ }
  std::atomic<int> cell[64]{},b[64]{},history[8]{};
  int knownSeed=-1;
  PatternData(){clear();}
  void clear(){
+  for(auto& x:art)x=0;
+  for(auto& x:rule)x=Always;
   for(auto& x:cell)x=0;
   for(auto& x:b)x=0;
   for(auto& x:history)x=-1;
@@ -80,7 +214,7 @@ struct PatternData {
 };
 struct SceneSlot {
  std::atomic<bool> valid{false};
- std::atomic<int> data[sceneSize]{};
+ std::atomic<int> data[sceneSize]{},phrasing[8*64]{};
 };
 struct ScaleMap {
  int custom[13]{1,0};
@@ -103,7 +237,8 @@ struct ScaleMap {
 enum Operation {CopyTrack=1,PasteTrack,CaptureB,RecallSeed,SaveScene,ClearEdits,ClearB};
 struct Sound {
  Line::Event event;
- int repeats,velocity;
+ int repeats,velocity,gate=0,timing=0,flamMs=0;
+ Articulation art{};
 };
 
 

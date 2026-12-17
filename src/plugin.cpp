@@ -18,6 +18,26 @@ int pid(int t,int c){return Base+t*trackParamCount+c;}
 struct Voice {
  int fx[ExtraCount]{},rat=1,velocity=0;
  bool odd=false;
+ unsigned visits[64]{};
+ bool previous=false,earlyBlocked=false,fillPending=false;
+ void resetRules(){
+  std::fill_n(visits,64,0u);
+  previous=earlyBlocked=fillPending=false;earlyHead=-1;earlyAt=2.f;
+ }
+ int gateOverride=0,earlyHead=-1;
+ int flamMs=0;
+ bool legato=false,hasPitch=false,onset=false,uneven=false;
+ int glideMs=0;
+ float glideFrom=0,glidePos=1,edges[9]{};
+ float pulsePhase(float phase) const {
+  if(!uneven||phase<0||phase>=1)return phase*rat;
+  int i=0;
+  while(i+1<rat&&phase>=edges[i+1])++i;
+  return i+(phase-edges[i])/(edges[i+1]-edges[i]);
+ }
+ float graceStart=0,mainStart=0;
+ unsigned nextNoise=0;
+ float earlyAt=2.f;
  float vel=0;
  Line line;
  double phase=0,edgePhase=0;
@@ -39,7 +59,7 @@ struct Drift : Module {
  double elapsed=0,period=.5,beat=0;
  bool external=false,locked=false,waiting=true;
  int seedCV=-1,seedTrack=-1;
- std::atomic<bool> frozen{false};
+ std::atomic<bool> frozen{false},filling{false};
  int angles[4];
  // Parameter values also index tables and fixed-size track buffers.
  int val(int i){
@@ -50,6 +70,7 @@ struct Drift : Module {
  std::atomic<unsigned> inputMask{0};
  bool patched(int i) const {return inputMask.load(std::memory_order_relaxed)&(1u<<i);}
  void resetPlayback(){
+  inner.ready=false;chordLatchWait=0;chord.count=0;chordDisplay=0;
   waiting=true;locked=false;external=false;beat=elapsed=0;period=.5;
   seedCV=seedTrack=-1;clockCount=0;frozen=false;
   clockTrig.reset();clockTrig.process(0);rstTrig.reset();rstTrig.process(0);rollTrig.reset();rollTrig.process(0);
@@ -138,6 +159,8 @@ struct Drift : Module {
   bool ext=inputs[0].isConnected(),run=val(Run);
   bool freeze=val(Hold)||inputs[3].getVoltage()>=1;
   frozen=freeze;
+  bool fill=val(FillButton)||inputs[FillIn].getVoltage()>=1.f;
+  if(fill!=filling.load())filling=fill;
   if(ext!=external){locked=false;external=ext;elapsed=0;beat=0;waiting=true;}
   bool pulse=clockTrig.process(inputs[0].getVoltage(),.1f,1.f);
   if(ext){
@@ -162,6 +185,8 @@ struct Drift : Module {
   bool restart=run&&!freeze&&waiting&&tick;
   if(restart){waiting=false;clockCount=0;rewindForm();}
   if(formPos>=0&&!val(FormOn))rewindForm();
+  const int timing=val(ChordTiming);
+  const bool chordEdge=run&&!freeze&&tick&&(timing==1||(timing==2&&clockCount==0));
   bool launched=false;
   if(run&&!freeze&&tick){
    int slot=-1;
@@ -184,13 +209,25 @@ struct Drift : Module {
    for(int i=0;i<InputCount;i++)if(inputs[i].isConnected())mask|=1u<<i;
    inputMask.store(mask,std::memory_order_relaxed);
    readMap();
-   readChord();
    for(int t=0;t<8;t++)readControls(t);
    if(!commands.empty()){
     perform(commands.shift());
     for(int t=0;t<8;t++)readControls(t);
    }
   }
+  // Snapshot the shared harmony on the transport grid, even when no track
+  // plays that beat. A disconnected port always returns control to FORM.
+  const bool connected=inputs[ChordIn].isConnected();
+  const bool smooth=connected&&val(VoiceLeading);
+  if(!smooth||restart)inner.ready=false;
+  bool updateVoices=false;
+  if(!connected||!timing){
+   chordLatchWait=0;
+   if(connected?refresh:chord.count!=0)readChord();
+  }else if(chordEdge){
+   chordLatchWait=int(std::min(.001*a.sampleRate,.1/delta));
+   if(!chordLatchWait){readChord();updateVoices=true;}
+  }else if(motion&&chordLatchWait&&!--chordLatchWait){readChord();updateVoices=true;}
   bool due[8]{};
   for(int t=0;t<8;t++){
    auto& x=v[t];auto& l=x.line;
@@ -211,13 +248,16 @@ struct Drift : Module {
    if((motion||restart)&&stepNow){
     due[t]=true;
     if(x.phase>=1.-1e-10)x.phase=std::max(0.,x.phase-std::floor(x.phase+1e-10));
+    if(!x.started){x.hasPitch=false;x.resetRules();x.nextNoise=l.freeWalk()?random::u32():0;}
     x.odd=x.started?!x.odd:false;
     x.started=true;
     if(x.pending>=0&&(!l.index||l.freeWalk())){
      params[pid(t,Seed)].setValue(x.pending);l.p[Seed]=x.pending;x.pending=-1;
     }
     pattern[t].remember(l.p[Seed]);
-    l.advance(l.freeWalk()?random::u32():0);
+    l.advance(l.freeWalk()?x.nextNoise:0);
+    if(x.earlyHead!=l.head){x.earlyHead=-1;x.earlyBlocked=false;}
+    x.earlyAt=2.f;
     x.eos=++x.count>=l.p[Length];if(x.eos)x.count=0;
     x.start=x.current;x.end=(mix(l.p[Seed]*101+l.head+17)%10001)*.001f;
    }
@@ -229,15 +269,26 @@ struct Drift : Module {
    auto& x=v[t];
    if(due[t]){
     x.chordWait=0;
-    if(inputs[ChordIn].isConnected()&&val(RoleAt+t)&&!Cell::unpack(pattern[t].cell[x.line.head]).pitch){
+    if(x.earlyHead<0&&connected&&(!timing||chordLatchWait)&&val(RoleAt+t)&&!Cell::unpack(pattern[t].cell[x.line.head]).pitch){
      x.chordWait=int(std::min(.001*a.sampleRate,.1/(delta*rates[x.line.p[Rate]])));
+     if(timing){
+      // An extremely fast line can have a shorter settling window.
+      chordLatchWait=std::min(chordLatchWait,x.chordWait);
+      x.chordWait=chordLatchWait;
+      if(!chordLatchWait){readChord();updateVoices=true;}
+     }
      if(x.chordWait)due[t]=false;
     }
    }else if(motion&&x.chordWait&&!--x.chordWait)due[t]=true;
-   if(due[t]&&!sampled&&(chord.count||inputs[ChordIn].isConnected())){
+   // In Note mode, ignore changes between inner-voice steps. A display
+   // refresh or an unrelated bass step must never advance the voicing.
+   if(smooth&&!timing&&due[t]&&val(RoleAt+t)>=3&&!Cell::unpack(pattern[t].cell[x.line.head]).pitch)
+    updateVoices=true;
+   if(!timing&&due[t]&&!sampled&&connected){
     readChord();sampled=true;
    }
   }
+  if(smooth&&updateVoices)inner.follow(chord);
   const int masterSwing=val(GlobalSwing);
   int group=1<<val(Poly);
   int solo=val(Solo);
@@ -245,21 +296,44 @@ struct Drift : Module {
   for(int t=0;t<8;t++){
    auto& x=v[t];auto& l=x.line;auto& ui=view[t];
    bool audible=!l.p[Mute]&&(!solo||solo==t+1);
-   if(due[t]||refresh){
-    const auto& src=source(t);
-    if(due[t]){
-     x.tieIn=x.ev.hit&&x.ev.tied;
-     auto s=sound(t,l.head,src);
-     x.ev=s.event;x.rat=s.repeats;x.velocity=s.velocity;
-     x.ev.hit&=!l.sleeping;
+   auto startEvent=[&](Sound s,float shift){
+    x.tieIn=x.ev.hit&&x.ev.tied;
+    x.ev=s.event;x.rat=s.repeats;x.velocity=s.velocity;x.gateOverride=s.gate;
+    x.legato=s.art.legato;
+    if(x.legato)x.ev.tied=true;
+    x.uneven=x.rat>1&&s.art.spacing;
+    if(x.uneven)for(int i=0;i<=x.rat;i++)x.edges[i]=s.art.boundary(i,x.rat);
+    x.glideMs=glideTimes[s.art.glide];x.onset=true;
+    x.flamMs=s.flamMs;x.mainStart=0;
+    if(s.timing)x.ev.delay=shift;
+    else {
      int swing=std::clamp(masterSwing+x.fx[Swing],-45,45);
      if((x.odd&&swing>0)||(!x.odd&&swing<0))
       x.ev.delay=std::min(.9f,x.ev.delay+std::abs(swing)*.01f);
-     x.next=clamp(x.ev.semi*l.p[Gain]/1200.f+l.p[Offset]*.1f,-10.f,10.f);
+    }
+    x.next=clamp(x.ev.semi*l.p[Gain]/1200.f+l.p[Offset]*.1f,-10.f,10.f);
+   };
+   if(due[t]||refresh){
+    const auto& src=source(t);
+    if(due[t]){
+     if(x.earlyHead<0||x.earlyBlocked){
+      auto s=sound(t,l.head,src);
+      startEvent(s,std::max(0,s.timing)*.03f);
+      x.fillPending=x.ev.delay>0&&pattern[t].rule[l.head]==OnFill;
+      x.ev.hit&=!l.sleeping&&!x.earlyBlocked&&(x.fillPending||allows(t,l));
+     }
+     ++x.visits[l.head];
+     x.previous=x.earlyHead>=0&&x.ev.hit&&audible;
+     x.earlyHead=-1;x.earlyBlocked=false;
+     // Reserve one direction draw so preview and actual playback agree.
+     x.nextNoise=l.freeWalk()?random::u32():0;
+     Line next=l;next.advance(x.nextNoise);
+     int shift=Cell::unpack(pattern[t].cell[next.head]).timing;
+     if(shift<0)x.earlyAt=1.f+shift*.03f;
     }
     if(a.frame%1024==0||restart||launched){
      for(int j=0;j<l.p[Length];j++){
-      auto s=sound(t,j,src);
+      auto s=sound(t,j,src,true,nullptr,true);
       ui.notes[j].store(s.event.hit?s.event.semi:999,std::memory_order_relaxed);
       ui.vel[j].store(s.velocity,std::memory_order_relaxed);
       ui.hits[j].store(s.repeats,std::memory_order_relaxed);
@@ -270,14 +344,67 @@ struct Drift : Module {
     ui.pending=x.pending;
    }
    float f=std::min(1.,x.phase);
+   bool retrigger=false;
+   if(motion&&f>=x.earlyAt){
+    x.earlyAt=2.f;
+    Line next=l;next.advance(x.nextNoise);
+    const auto& src=source(t);
+    auto s=sound(t,next.head,&src==&l?next:src,true,&next);
+    // Evaluate at the intended attack, even if a fill gate changes before
+    // the grid boundary. A skipped early hit must not cut the preceding gate.
+    if(s.timing<0&&s.event.hit&&!next.sleeping&&!allows(t,next)){
+     x.earlyHead=next.head;x.earlyBlocked=true;
+    }else if(s.timing<0&&s.event.hit&&!next.sleeping){
+     retrigger=ui.gate.load()&&!x.ev.tied;
+     x.earlyHead=next.head;
+     x.fillPending=false;
+     startEvent(s,s.timing*.03f);
+    }
+   }
+   float notePhase=f-(x.earlyHead>=0&&!x.earlyBlocked?1.f:0.f);
    if(motion){
     x.current=x.start+(x.end-x.start)*f*f*(3-2*f);
-    if(!x.chordWait&&audible&&x.ev.hit&&f>=x.ev.delay){x.pitch=x.next;x.vel=x.velocity*.1f;}
+    if(!x.chordWait&&notePhase>=x.ev.delay){
+     if(x.fillPending){
+      x.ev.hit&=filling.load();
+      x.fillPending=false;
+     }
+     if(audible&&x.ev.hit){
+      if(x.onset){
+       x.onset=false;x.glideFrom=x.pitch;
+       x.glidePos=x.hasPitch&&x.glideMs?0.f:1.f;
+       x.hasPitch=true;
+      }
+      x.pitch=x.glidePos>=1?x.next:x.glideFrom+(x.next-x.glideFrom)*x.glidePos;
+      if(x.glidePos<1)x.glidePos=std::min(1.f,x.glidePos+1000.f*a.sampleTime/x.glideMs);
+      x.vel=x.velocity*.1f;
+      if(x.earlyHead<0||x.earlyBlocked)x.previous=true;
+     }
+    }
    }
-   float local=(f-x.ev.delay)/std::max(.01f,1.f-x.ev.delay)*x.rat;
+   float local=x.pulsePhase((notePhase-x.ev.delay)/std::max(.01f,1.f-std::max(0.f,x.ev.delay)));
+   // Split only the first ratchet. Measure from the actual attack, including
+   // any CHRD settling delay. Leave room for a distinct low and main gate.
+   bool grace=false;
+   if(x.flamMs&&motion&&!x.chordWait&&audible&&x.ev.hit&&local>=0&&local<1){
+    if(!x.mainStart){
+     float increment=delta*rates[l.p[Rate]]*(x.uneven?1.f/x.edges[1]:x.rat)/std::max(.01f,1.f-std::max(0.f,x.ev.delay));
+     float gap=std::min((1-local)*.4f,increment*a.sampleRate*x.flamMs*.001f);
+     if(gap<5*increment)x.flamMs=0;
+     else {
+      x.graceStart=local;x.mainStart=local+gap;
+      retrigger|=ui.gate.load();
+     }
+    }
+    if(local<x.mainStart){
+     grace=true;
+     x.vel*=.4f;
+    }else if(x.mainStart)local=(local-x.mainStart)/(1-x.mainStart);
+   }
    float part=local-std::floor(local);
-   bool high=local<0?x.tieIn:(x.ev.tied||(local<x.rat&&part<std::min(.999f,l.p[Gate]*.01f)));
-   bool gate=run&&audible&&(freeze||(x.chordWait?(x.ev.hit&&x.ev.tied):(x.ev.hit&&x.started&&high)));
+   bool high=local<0?x.tieIn:((x.ev.tied&&(!x.legato||local>=x.rat-1))||(local<x.rat&&part<std::min(.999f,(x.gateOverride?x.gateOverride:l.p[Gate])*.01f)));
+   if(grace)high=local-x.graceStart<(x.mainStart-x.graceStart)*.45f;
+   bool gate=!retrigger&&run&&audible&&(freeze||(x.chordWait?(x.ev.hit&&x.ev.tied):(x.ev.hit&&x.started&&high)));
    if(ext&&(!locked||elapsed>=period)&&!freeze)gate=false;
    if(ui.gate.load()!=gate)ui.gate=gate;
    float data[]={x.pitch,gate?float(l.p[drift::Level]):0.f,x.current-driftOffset,run&&!freeze&&x.eos&&f<.5f?10.f:0.f,x.vel};

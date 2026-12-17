@@ -1,11 +1,13 @@
 #pragma once
 struct ChangeCell:history::ModuleAction {
- int track,index,before,after;
- void apply(int x){
-  if(auto m=dynamic_cast<Drift*>(APP->engine->getModule(moduleId)))m->pattern[track].cell[index]=x;
+ int track,index,before,after,oldRule,newRule,oldArt,newArt;
+ void apply(int x,int rule,int art){
+  if(auto m=dynamic_cast<Drift*>(APP->engine->getModule(moduleId))){
+   m->pattern[track].cell[index]=x;m->pattern[track].rule[index]=rule;m->pattern[track].art[index]=art;
+  }
  }
- void undo() override {apply(before);}
- void redo() override {apply(after);}
+ void undo() override {apply(before,oldRule,oldArt);}
+ void redo() override {apply(after,newRule,newArt);}
 };
 inline void setValue(Drift* m,int id,int value){
  int old=m->val(id);
@@ -52,20 +54,42 @@ struct Editor:widget::OpaqueWidget {
  Drift* m=nullptr;
  int stepIndex=0,center=0,dragId=-1,original=0,paintTrack=-1;
  float dragAmount=0;
- bool storing=false;
+ bool storing=false,detail=false,choosingRule=false,artOpen=false,phraseOpen=false;
+ const Rect backToGrid{126,31,106,21};
+ Rect stepBar(int row) const {return Rect(5,77+62*row,227,24);}
  Vec point;
  int track(){return m->val(Selected);}
  void step() override {
   setVisible(m&&m->val(Page)>0);
+  if(m&&m->val(Page)!=1)detail=false,choosingRule=false,artOpen=false,phraseOpen=false;
   if(m&&m->val(Page)!=3)storing=false;
   if(m)stepIndex=std::min(stepIndex,m->val(pid(track(),Length))-1);
   Widget::step();
  }
- void change(int t,int j,Cell c){
+ Rect ruleButton{5,275,227,24},artButton{5,247,111,24},phraseButton{121,247,111,24};
+ Rect rangePad(int row,int i) const {return Rect(43+i*24,77+25*row,22,22);}
+ Rect spacingPad(int i) const {return Rect(5+i*77,129,73,23);}
+ Rect glidePad(int i) const {return Rect(5+(i%6)*38,216+(i/6)*27,36,23);}
+ Rect legatoButton{5,158,227,25},autoHits{155,55,77,19};
+ Rect dynamicPad(int i) const {
+  if(!i)return Rect(5,58,227,21);
+  return Rect(5+77*((i-1)%3),83+28*((i-1)/3),73,24);
+ }
+ Rect flamPad(int i) const {return Rect(5+57*(i%4),162+27*(i/4),55,24);}
+ Rect rulePad(int i) const {return Rect(5+(i%4)*57,81+(i/4)*37,55,33);}
+ void change(int t,int j,Cell c,int rule=-1,int art=-1){
   int old=m->pattern[t].cell[j];
-  if(c.pack()==old)return;
+  int oldRule=m->pattern[t].rule[j];
+  if(rule<0)rule=oldRule;
+  int oldArt=m->pattern[t].art[j];
+  if(art<0)art=oldArt;
+  if(c.pack()==old&&rule==oldRule&&art==oldArt)return;
   auto h=new ChangeCell;
   h->name="edit step";h->moduleId=m->id;h->track=t;h->index=j;h->before=old;h->after=c.pack();
+  h->oldArt=oldArt;h->newArt=art;
+  m->pattern[t].art[j]=art;
+  h->oldRule=oldRule;h->newRule=rule;
+  m->pattern[t].rule[j]=rule;
   m->pattern[t].cell[j]=c.pack();APP->history->push(h);
  }
  void paint(Vec pos,bool erase=false){
@@ -99,6 +123,56 @@ struct Editor:widget::OpaqueWidget {
   int n=m->val(pid(t,Length));
   stepIndex=std::min(stepIndex,n-1);
   if(page==1){
+   if(detail){
+    if(prevPage.contains(e.pos))stepIndex=std::max(0,stepIndex-1);
+    else if(nextPage.contains(e.pos))stepIndex=std::min(n-1,stepIndex+1);
+    else if(backToGrid.contains(e.pos))detail=false,choosingRule=false,artOpen=false,phraseOpen=false;
+    else if(phraseOpen){
+     if(ruleButton.contains(e.pos)){phraseOpen=false;return;}
+     auto art=Articulation::unpack(m->pattern[t].art[stepIndex]);
+     if(autoHits.contains(e.pos))art.low=art.high=0;
+     for(int i=0;i<8;i++){
+      if(rangePad(0,i).contains(e.pos)){art.low=i+1;art.high=std::max(art.low,art.high);}
+      if(rangePad(1,i).contains(e.pos)){art.high=i+1;art.low=std::min(art.low?art.low:1,art.high);}
+     }
+     for(int i=0;i<3;i++)if(spacingPad(i).contains(e.pos))art.spacing=right?0:i;
+     if(legatoButton.contains(e.pos))art.legato=right?0:!art.legato;
+     for(int i=0;i<12;i++)if(glidePad(i).contains(e.pos))art.glide=right?0:i;
+     change(t,stepIndex,Cell::unpack(m->pattern[t].cell[stepIndex]),-1,art.pack());
+    }else if(!choosingRule&&!artOpen&&phraseButton.contains(e.pos)){
+     if(right)change(t,stepIndex,Cell::unpack(m->pattern[t].cell[stepIndex]),-1,m->pattern[t].art[stepIndex].load()&127);
+     else phraseOpen=true;
+    }else if(artOpen){
+     if(ruleButton.contains(e.pos)){artOpen=false;return;}
+     auto art=Articulation::unpack(m->pattern[t].art[stepIndex]);
+     for(int i=0;i<7;i++)if(dynamicPad(i).contains(e.pos))art.dynamics=right?0:i;
+     for(int i=0;i<16;i++)if(flamPad(i).contains(e.pos))art.flam=right?0:i;
+     change(t,stepIndex,Cell::unpack(m->pattern[t].cell[stepIndex]),-1,art.pack());
+    }else if(!choosingRule&&artButton.contains(e.pos)){
+     if(right)change(t,stepIndex,Cell::unpack(m->pattern[t].cell[stepIndex]),-1,m->pattern[t].art[stepIndex].load()&~127);
+     else artOpen=true;
+    }else if(ruleButton.contains(e.pos)){
+     if(right){
+      change(t,stepIndex,Cell::unpack(m->pattern[t].cell[stepIndex]),Always);
+      choosingRule=false;
+     }else choosingRule=!choosingRule;
+    }else if(choosingRule){
+     for(int i=0;i<RuleCount;i++)if(rulePad(i).contains(e.pos)){
+      change(t,stepIndex,Cell::unpack(m->pattern[t].cell[stepIndex]),i);
+      choosingRule=false;break;
+     }
+    }else for(int row=0;row<3;row++){
+     Rect bar=stepBar(row);
+     if(!bar.contains(e.pos))continue;
+     auto c=Cell::unpack(m->pattern[t].cell[stepIndex]);
+     int i=int((e.pos.x-bar.pos.x)*(row==2?15:16)/bar.size.x);
+     if(row==0)c.probability=right?0:i;
+     if(row==1)c.gate=right?0:i;
+     if(row==2)c.timing=right?0:i-7;
+     change(t,stepIndex,c);
+    }
+    return;
+   }
    if(y<55){
     if(prevPage.contains(e.pos)&&stepIndex>=16)stepIndex-=16;
     else if(nextPage.contains(e.pos)&&(stepIndex/16+1)*16<n)stepIndex=std::min(n-1,stepIndex+16);
@@ -108,6 +182,7 @@ struct Editor:widget::OpaqueWidget {
     paint(e.pos,right);if(!right)paintTrack=t;
    }else if(y<234){
     if(x>=25&&x<233)stepIndex=std::min(n-1,stepIndex/16*16+(x-25)/13);
+   }else if(y<248){detail=true;
    }else if(y>=249&&y<299){
     auto c=Cell::unpack(m->pattern[t].cell[stepIndex]);
     if(y<271){
@@ -115,10 +190,20 @@ struct Editor:widget::OpaqueWidget {
       int pitch=m->view[t].notes[stepIndex];
       c.pitch=c.pitch?0:pitch==999?1:std::clamp(pitch-m->liveRoot+128,2,255);
      }else if(restStep.contains(e.pos))c.pitch=1;
-     else if(clearStep.contains(e.pos))c={};
+     else if(clearStep.contains(e.pos)){change(t,stepIndex,{},Always,0);return;}
      else return;
     }else if(y<275)return;
-    else if(x<115)c.repeats=wrap(c.repeats+(right?-1:1),9);
+    else if(x<115){
+     auto art=Articulation::unpack(m->pattern[t].art[stepIndex]);
+     if(art.low){
+      if(right){
+       art.low=art.high=0;
+       change(t,stepIndex,c,-1,art.pack());
+      }else detail=phraseOpen=true;
+      return;
+     }
+     c.repeats=wrap(c.repeats+(right?-1:1),9);
+    }
     else c.velocity=wrap(c.velocity/10+(right?-1:1),11)*10;
     change(t,stepIndex,c);
    }
@@ -237,6 +322,70 @@ struct Editor:widget::OpaqueWidget {
   control(closePage,"X");
   if(page==1){
    auto& v=m->view[t];auto& d=m->pattern[t];
+   if(detail){
+    arrows(prevPage,nextPage,string::f("STEP %02d",stepIndex+1),stepIndex>0,stepIndex+1<n);
+    control(backToGrid,"BACK TO GRID");
+    auto c=Cell::unpack(d.cell[stepIndex]);
+    int rule=d.rule[stepIndex];
+    auto art=Articulation::unpack(d.art[stepIndex]);
+    if(phraseOpen){
+     txt(68,65,"RATCHET HITS",col,11);
+     control(autoHits,"AUTO",!art.low);
+     for(int row=0;row<2;row++){
+      txt(22,88+25*row,row?"MAX":"MIN",muted,10);
+      for(int i=0;i<8;i++)control(rangePad(row,i),std::to_string(i+1),(row?art.high:art.low)==i+1);
+     }
+     for(int i=0;i<3;i++)control(spacingPad(i),spacingNames[i],art.spacing==i);
+     control(legatoButton,art.legato?"LEGATO TO NEXT   ON":"LEGATO TO NEXT   OFF",art.legato);
+     txt(118,200,"GLIDE INTO STEP (ms)",col,11);
+     for(int i=0;i<12;i++)control(glidePad(i),i?std::to_string(glideTimes[i]):"OFF",art.glide==i);
+     control(ruleButton,"BACK TO FEEL");
+     return;
+    }
+    if(artOpen){
+     control(dynamicPad(0),"NORMAL VELOCITY",!art.dynamics);
+     for(int i=1;i<=3;i++){
+      control(dynamicPad(i),string::f("ACCENT +%d",10*i),art.dynamics==i);
+      control(dynamicPad(i+3),string::f("GHOST %d%%",10+15*i),art.dynamics==i+3);
+     }
+     txt(118,149,"FLAM SPACING (ms)",col,11);
+     for(int i=0;i<16;i++)control(flamPad(i),i?std::to_string(i*5):"OFF",art.flam==i);
+     control(ruleButton,"BACK TO FEEL");
+     return;
+    }
+    if(choosingRule){
+     txt(118,67,"PLAY THIS STEP WHEN",col,11);
+     for(int i=0;i<RuleCount;i++)control(rulePad(i),ruleName(i),i==rule);
+     control(ruleButton,"CANCEL");
+     return;
+    }
+    const char* names[]={"PROBABILITY","GATE LENGTH","MICROTIMING"};
+    int selected[]={c.probability,c.gate,c.timing+7};
+    for(int row=0;row<3;row++){
+     Rect bar=stepBar(row);
+     float y=bar.pos.y;
+     std::string value="AUTO";
+     if(row==0&&c.probability)value=string::f("%d%%",Cell::chances[c.probability]);
+     if(row==1&&c.gate)value=string::f("%d%%",Cell::lengths[c.gate]);
+     if(row==2&&c.timing)value=string::f("%+d%%",3*c.timing);
+     label(g,6,y-13,names[row],white,12,NVG_ALIGN_LEFT,true);
+     label(g,231,y-13,value,col,12,NVG_ALIGN_RIGHT,true);
+     int count=row==2?15:16;
+     float w=bar.size.x/count;
+     for(int i=0;i<count;i++){
+      bool automatic=i==(row==2?7:0);
+      float left=bar.pos.x+i*w;
+      rect(g,left,y,w-1,bar.size.y,i==selected[row]?col:rgb(0x303033),2);
+      if(automatic)txt(left+w/2,y+12,"A",i==selected[row]?black:white,10);
+     }
+     label(g,6,y+32,row==2?"EARLY":"AUTO",muted,10,NVG_ALIGN_LEFT,true);
+     label(g,231,y+32,row==2?"LATE":"100%",muted,10,NVG_ALIGN_RIGHT,true);
+    }
+    control(artButton,"ARTICULATION >",art.dynamics||art.flam);
+    control(phraseButton,"PHRASING >",art.phrasing()!=0);
+    control(ruleButton,"CONDITION   "+ruleName(rule)+"  >",rule!=Always);
+    return;
+   }
    int start=stepIndex/16*16;
    arrows(prevPage,nextPage,string::f("%02d-%02d",start+1,std::min(start+16,n)),start>0,start+16<n);
    control(octDown,"OCTAVE -");control(octUp,"OCTAVE +");
@@ -272,11 +421,13 @@ struct Editor:widget::OpaqueWidget {
    rect(g,5,234,227,13,nvgTransRGBA(col,24),2);
    label(g,10,241,string::f("STEP %02d",stepIndex+1),col,10,NVG_ALIGN_LEFT,true);
    txt(118,241,pitch==999?"REST":keys[wrap(pitch,12)],white,11);
-   label(g,226,241,c.pitch?"PINNED":"AUTO",muted,10,NVG_ALIGN_RIGHT,true);
+   label(g,226,241,c.probability||c.gate||c.timing||d.rule[stepIndex]||d.art[stepIndex]?"FEEL * >":"FEEL >",col,10,NVG_ALIGN_RIGHT,true);
    control(pinStep,c.pitch?"UNLOCK":"LOCK",c.pitch!=0);
    control(restStep,"REST",c.pitch==1);
    control(clearStep,"CLEAR STEP");
-   button(5,275,108,24,c.repeats?string::f("HITS  x%d",c.repeats):"HITS  AUTO");
+   auto rhythm=Articulation::unpack(d.art[stepIndex]);
+   if(rhythm.low)button(5,275,108,24,string::f("HITS  %d-%d >",rhythm.low,rhythm.high),true);
+   else button(5,275,108,24,c.repeats?string::f("HITS  x%d",c.repeats):"HITS  AUTO");
    button(119,275,113,24,c.velocity?string::f("VELOCITY  %d%%",c.velocity):"VELOCITY  AUTO");
   }else if(page==2){
    auto& v=m->view[t];

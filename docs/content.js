@@ -37,8 +37,8 @@ const points=[
  ["Change pages","16 steps per page","Use the arrows beside the step range to move through a longer sequence. Dimmed arrows indicate that there is no further page in that direction.","A 64-step loop has four pages."],
  ["Move the pitch window","OCTAVE − / OCTAVE +","Shift the visible range by one octave. Small arrows indicate notes outside the grid.","Changing the view leaves the notes in place. Use Octave on the right to transpose the track."],
  ["Draw a note","Click or drag","Click a cell or drag across the grid to draw several notes. Drift snaps them to the scale. White notes are pinned.","Right-click a cell to release the pitch of that step."],
- ["Select a step","Step number","Click the number below a column to edit the step without changing its pitch.","The strip below the grid shows the selected step, note or rest, and whether it is pinned or automatic. An underline marks a pinned step."],
- ["Pin a step","LOCK · REST · CLEAR STEP","LOCK protects the current note or rest from reseeding and mutation. UNLOCK releases it. REST inserts a rest. CLEAR STEP removes the pitch or rest override and returns hits and velocity to the track settings.","Pinned notes still follow the root and scale. The module menu can clear all step edits on the selected track."],
+ ["Select a step","Step number","Click the number below a column to edit the step without changing its pitch.","The strip below the grid shows the selected step, note or rest, and the FEEL button. An asterisk marks local feel settings. An underline marks a pinned step."],
+ ["Pin a step","LOCK · REST · CLEAR STEP","LOCK protects the current note or rest from reseeding and mutation. UNLOCK releases it. REST inserts a rest. CLEAR STEP removes the pitch or rest override and resets hits, velocity and all three FEEL settings.","Pinned notes still follow the root and scale. The module menu can clear all step edits on the selected track."],
  ["Edit a hit","HITS · VELOCITY","Set the pulse count and velocity for one step. Left-click to cycle forward and right-click to go back.","AUTO (Automatic) uses the track settings. HITS goes up to 8. VELOCITY changes in increments of 10% up to 100%."],
  ["Protect a track","TRACK LOCK","Protects the track from global reseeding, paste and scene recall. Click again to unlock.","Global key, tempo and solo still apply. You can also make deliberate changes to the track."],
  ["Swing","MAIN SWING · SWING","The master and track amounts add up to a maximum of ±45%. Positive values delay every other step. Negative values delay the opposite steps.","Drag PLAY values up or right to increase them. Right-click to reset a value."],
@@ -68,7 +68,7 @@ const points=[
  ["Motif reply","REPLY · per track","Echo repeats pitches. Rise and Fall shift them by two scale steps. Mirror reflects pitches around the opening note and Reverse reads the call backwards. Each answer keeps its own rhythm.","Replies work with the chain off. Pinned pitches in the call shape the answer. Rest positions use the underlying melody. Morph and chord roles can further shape the result. Choose Off to restore normal generation."]
 ];
 points.push(
- ["CHORD IN","CHRD (Chord input) · 1 V per octave","Send up to 16 pitches through one cable. On FORM choose Bass for the lowest note or Nearest to steer the melody toward the chord. Free leaves the track alone.","Patch Atomic SEQ to CHRD. With F/A, Bass follows A. Unplug the cable to use the internal progression again."],
+ ["CHORD IN","CHRD (Chord input) · 1 V per octave","Send up to 16 pitches through one cable. On FORM choose Bass for the lowest note or Nearest to steer the melody toward the chord. Free leaves the track alone.","Right-click Drift → Chord input timing. Note reads the chord at each step. Beat reads it once per beat. Bar reads it every four beats. Unplug CHRD to return to FORM."],
  ["RST · Reset","Reset pulse · 1 V threshold","When the signal rises to 1 V, Drift waits for the next beat, then restarts all tracks and FORM. Your notes and seeds stay intact.","Send the same reset pulse to Drift and your external sequencer before the first beat."],
  ["HOLD · Freeze playback","Gate at 1 V or higher · Global","Pauses the playheads and holds the gates of audible tracks high while Drift runs. Release the gate to continue.","Hold a note through a break. In the right-click menu, Clock during freeze controls whether CLK OUT keeps ticking."],
  ["ALL · Reseed all tracks","Trigger at 1 V · Unlocked tracks","Queues a different seed for each unlocked track. A pulse triggers once as it rises to 1 V. Most directions switch seeds at the next loop.","Turn on TRACK LOCK for your bass, then send a pulse to ALL. The other tracks get fresh patterns while the bass keeps its seed."],
@@ -81,7 +81,7 @@ points.push(
 const jackMap=[
  [19,'CLK IN',21,82],[60,'RST',51,82],[61,'HOLD',21,125],[62,'ALL',51,125],
  [63,'ROOT',21,198],[59,'CHRD',51,198],[24,'SEED',21,271],[64,'WT',51,271],
- [65,'OCT',21,314],[66,'HMNZ',51,314]
+ [65,'OCT',21,314],[66,'HMNZ',51,314],[82,'FILL IN',169,15]
 ];
 const knobCV=[
  ['Chance','0–10 V','Decides how often generated steps sound.','Set Chance to 25% and add 5 V to reach 75%.'],
@@ -100,10 +100,21 @@ points.push(
  ["EOS · End of sequence","10 V for half a step","Marks the last step of each track-length count. A 16-step track sends a pulse on step 16, then again 16 steps later.","Patch EOS to a second sequencer’s clock input to advance it once per phrase."],
  ["VEL · Velocity","0–10 V · Last hit","Velocity is the strength of a note. Drift holds the last hit’s voltage until another hit arrives. A silent step does not reset it.","Set two hits to 30% and 80% velocity. Patch VEL to a filter’s cutoff input to hear the difference between 3 V and 8 V."]
 );
+points.push(
+ ["LOW · Lowest note","Per track · Open by default","Choose a track, then drag LOW above the Seed field or right-click and enter a note such as C2. Lower pitches move up by whole octaves until they fit. C4 is 0 V.","Set LOW to C2 and HIGH to B2. A1 becomes A2. Double-click to reset a limit to Open. The range stays in place across BANK changes."],
+ ["HIGH · Highest note","Per track · Open by default","Choose a track, then set the highest allowed note. Higher pitches move down by whole octaves. If no octave fits between LOW and HIGH, the step rests.","If LOW is higher than HIGH, both fields turn red. Widen the range or double-click to reopen a limit. Stored notes remain intact."]
+);
+points.push(["Step feel","Probability · Gate length · Microtiming · Condition","Select a step number and click FEEL below the grid. Click a segment to set a value. A means automatic. Right-click a strip to restore automatic control.","Use ARTICULATION for dynamics and flams. CONDITION selects when the note can play. BACK TO GRID keeps your edits. Try the listening exercise below."]);
+points.push(
+ ["Fill gate","FILL IN · 1 V or higher","Send a gate from Atomic or another sequencer to open FILL steps on all tracks. Keep it high across the notes you want to hear.","For early notes, raise the gate before the shifted attack. The FILL button lights while the gate is active."],
+ ["Fill button","FILL · Hold to play","Hold FILL to enable steps marked FILL on every track. Release it to return to the main pattern. The input and button work together.","To make a drum fill, select a snare step in EDIT, open FEEL, set probability to 100% and choose CONDITION then FILL."],
+ ["Step conditions","ALWAYS · FIRST · LAST · FILL · PREV · EVERY","Select a step, open FEEL and click CONDITION. FIRST and LAST use the opening and closing bars of a FORM part. Outside FORM they use passes one and four of each four-pass group.","PREV means the preceding step played. EVERY 2 through EVERY 16 count visits to this step. Hold FILL or send a gate to FILL IN for live accents. Right-click CONDITION to restore ALWAYS."]);
+points.push(["Step articulation","ACCENT · GHOST · FLAM","Select a step in EDIT and open FEEL → ARTICULATION. Accent raises velocity. Ghost plays a quieter note. Combine either with a soft flam before the main hit.","Patch VEL (velocity) to the level input of a voltage-controlled amplifier. Right-click ARTICULATION to clear both settings."]);
+points.push(["Step phrasing","Ratchets · Legato · Glide","Select a step and open EDIT → FEEL → PHRASING. MIN and MAX set the repeat range. LEGATO TO NEXT holds the last gate. GLIDE INTO STEP changes pitch smoothly on arrival.","Try MIN 2, MAX 5 and FASTER for a changing drum roll. Right-click PHRASING to reset these settings."]);
 const outputIds=[20,76,21,77,78];
 const tour=[
  [[0,149,48,114,36],[1,173,88,160,29],[2,341,54,39,23],[3,389,47,86,38],[4,389,85,86,76],[5,389,161,86,38],[6,389,237,86,38]],
- [[26,152,50,126,24],[27,152,77,114,21],[28,273,77,106,21],[29,171,104,210,156],[30,151,260,229,34],[31,152,296,227,22],[32,152,322,227,24],[33,276,51,73,21]],
+ [[26,152,50,126,24],[27,152,77,114,21],[28,273,77,106,21],[29,171,104,210,156],[30,151,260,229,20],[81,152,281,227,13],[31,152,296,227,22],[32,152,322,227,24],[33,276,51,73,21]],
  [[51,153,77,226,27],[34,152,106,227,25],[35,152,133,227,25],[36,152,160,111,25],[37,268,160,111,25],[38,152,187,111,25],[39,268,187,111,25],[40,151,218,148,25],[41,305,218,74,25],[42,151,268,228,57],[33,276,51,73,21]],
  [[43,152,102,227,148],[44,152,257,111,25],[45,268,257,111,25],[46,152,288,227,26],[33,276,51,73,21]],
  [[47,152,101,227,106],[48,152,216,110,30],[49,267,216,111,30],[50,154,277,224,65]],
@@ -120,7 +131,8 @@ const common=[
  [14,50,315,90,34],
  [15,389,199,86,38],
  [16,389,275,86,76],
- [17,229,3,114,37],
+ [79,389,2,42,37],[80,433,2,42,37],
+ [83,133,2,30,38],[17,229,3,114,37],
  [18,345,3,76,37],
  ...jackMap.map(([id,,x,y])=>[id,x-15,y-14,30,39]),
  [67,541,3,37,43],

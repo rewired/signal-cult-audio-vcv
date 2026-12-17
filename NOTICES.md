@@ -29,6 +29,7 @@ The files in examples/ contain Rack configuration, wiring and musical data. Inst
 
 - [VCV Free](https://library.vcvrack.com/Fundamental) 2.6.4, GPL-3.0-or-later source, and Rack Core 2.6.6.
 - [Valley](https://github.com/ValleyAudio/ValleyRackFree) 2.4.5, Plateau by Dale Johnson / Valley Audio Soft, GPL-3.0-or-later.
-- [Vult Modules Free](https://library.vcvrack.com/VultModulesFree) 2.0.17 by Leonardo Laguna Ruiz / Vult-DSP, proprietary. The two full-track tutorials use original routing diagrams. No Trummor panel files are included.
+- [Vult Modules Free](https://library.vcvrack.com/VultModulesFree) 2.0.17 by Leonardo Laguna Ruiz / Vult-DSP, proprietary. The Blacker Vespers and Druckkammer tutorials use original routing diagrams. No Trummor panel files are included.
+- [Atomic](https://atomic-modular.com/) 2.0.10 by Jakub Ciupinski. Mercy Circuit uses QNT and SEQ. The plugin is installed separately.
 
 Recordings were rendered from the patches and prepared with FFmpeg. The encoder, Python, Node.js, Playwright and the test browser are external tools. VCV and other product names identify compatibility and their respective owners. Signal Cult Audio is independent of VCV.
