@@ -1,5 +1,7 @@
 # Signal Cult Audio für VCV Rack
 
+> **Offene Beta** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
+
 **[Interaktives Handbuch](https://rewired.github.io/signal-cult-audio-vcv/#all)** · [Melodielabor](https://rewired.github.io/signal-cult-audio-vcv/#lab) · [Beispiele anhören](https://rewired.github.io/signal-cult-audio-vcv/#patch) · [English](README.md)
 
 **Drift** ist das erste Modul von Signal Cult Audio. Aus einer Tonfolge werden acht Stimmen. Halte den ersten Ton fest, lass eine zweite Spur zwei Schritte später einsetzen und wechsle beim nächsten Takt die Harmonie. Du entscheidest, welche Noten bei jeder Wiederholung gleich bleiben.
