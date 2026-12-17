@@ -1,5 +1,5 @@
-const pages=['all','edit','play','bank','key','form','patch','lab','scenes','canon','response','vespers','blacker','druckkammer','mercy','walk','cv','ref'];
-const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Blacker Vespers','Druckkammer','Mercy Circuit','Playback directions','CV & outputs','Reference'];
+const pages=['all','edit','play','bank','key','form','patch','lab','scenes','canon','response','vespers','relay','blacker','druckkammer','mercy','walk','cv','ref'];
+const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Velvet Relay','Blacker Vespers','Druckkammer','Mercy Circuit','Playback directions','CV & outputs','Reference'];
 const view=$('#view');
 let page=0,light=false,plain=false,zoom=false,selected=0;
 function download(p,name){
@@ -8,9 +8,10 @@ function download(p,name){
 }
 function go(hash){if(location.hash==='#'+hash)render();else location.hash=hash}
 function links(){
- $('#nav').innerHTML=pages.map((key,i)=>`${i===0?'<h4>Explore the panel</h4>':i===6?'<h4>Hands-on</h4>':i===8?'<h4>Example patches</h4>':i===12?'<h4>Full tracks</h4>':i===15?'<h4>Reference</h4>':''}<a class="${page===i?'current':''}" href="#${key}" ${page===i?'aria-current="page"':''}><span>${String(i+1).padStart(2,'0')}</span>${titles[i]}</a>`).join('')
+ $('#nav').innerHTML=pages.map((key,i)=>`${i===0?'<h4>Explore the panel</h4>':i===6?'<h4>Hands-on</h4>':i===8?'<h4>Example patches</h4>':i===13?'<h4>Full tracks</h4>':i===16?'<h4>Reference</h4>':''}<a class="${page===i?'current':''}" href="#${key}" ${page===i?'aria-current="page"':''}><span>${String(i+1).padStart(2,'0')}</span>${titles[i]}</a>`).join('')
 }
 function section(id){
+ if(id>=87&&id<=91)return "play/"+id;
  if(id===86)return "edit/86";
  if(id===85)return "edit/85";
  if(id===84)return "edit/84";
@@ -24,6 +25,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 $('#search').oninput=e=>{
  const q=norm(e.target.value.trim());$('#nav').hidden=!!q;
  let rows=[...titles.map((x,i)=>[x,pages[i],'Chapter',x]),...points.map((a,i)=>[a[0],section(i),a[1],a.join(' ')]),...walks.map((w,i)=>[w[0],'walk/'+i,'Direction',w.join(' ')]),...extras.map((w,i)=>[w[0],'ref/f'+i,'Help',w.join(' ')])];
+ rows.push(...['Keep Take','Land on','Leave Space','Why silent?'].map(name=>[name,'edit/phrase','Phrase exercise',name]));
  let hits=rows.filter(x=>norm(x[3]).includes(q)).sort((a,b)=>Number(norm(b[0]).includes(q))-Number(norm(a[0]).includes(q)));
  $('#results').innerHTML=q?hits.map(x=>`<button data-go="${x[1]}">${x[0]}<small>${x[2]}</small></button>`).join('')||'<p class="caption">No results. Try “Seed” or “Clock”.</p>':'';
  $$('#results button').forEach(b=>b.onclick=()=>{hideNav();go(b.dataset.go)})
@@ -40,7 +42,11 @@ function panel(arg){
  <section class="guide" aria-live="polite"></section></div>
  <div class="try"><div class="cap">Try this</div><p>${c[3]}</p>${page===3?'<button style="margin-top:8px" onclick="download(patches[0],\'Drift - Four Scenes\')">↓ Four Scenes.vcv</button>':''}</div>
  <h2>Explore the controls</h2><div class="pills">${[...list,...common].map(a=>shortcut(a[0])).join('')}</div>`;
- if(page===1)stepExercise();
+ if(page===1){
+  stepExercise();phraseExercise();
+  if(arg==='phrase')requestAnimationFrame(()=>$('#phraseLab')?.scrollIntoView({block:'start'}));
+ }
+ if(page===2)relayExercise();
  if(page===5){
   const exercise=$('.try');exercise.className='try formExercise';
   const chords=(name,notes)=>`<div><span class="cap">${name}</span><div class="chordRow">${notes.map(note=>`<b>${note}</b>`).join('')}</div></div>`;
@@ -86,6 +92,7 @@ function panel(arg){
   b.append(button)
  }
  if(page===1)b.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 750 380" class="jackStrip"><rect x="372" y="281" width="68" height="13" fill="#122724"/><text x="433" y="291" text-anchor="end" font-family="monospace" font-size="10" fill="#20dfc4">FEEL &gt;</text></svg>');
+ if(page===2)b.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 750 380" class="jackStrip"><rect x="212" y="326" width="227" height="21" rx="3" fill="#29292a"/><text x="325" y="340" text-anchor="middle" font-family="monospace" font-size="11" fill="#eeeeea">GROOVE + FILLS &gt;</text></svg>');
  list.forEach((v,i)=>hot(v,i+1));
  common.forEach(v=>hot(v));
  for(let i=0;i<chapters.length;i++)hot([i,328+i*32,357,32,22],null,true);
@@ -106,6 +113,7 @@ function panel(arg){
   selected=id;let pos=list.findIndex(a=>a[0]===id),p=points[id];
   $$('.hot[data-id]').forEach(x=>x.classList.toggle('hit',Number(x.dataset.id)===id&&x===(source||$('.hot[data-id="'+id+'"]'))));
   $('.guide').innerHTML=`<div class="cap">${jack>=0?'Input '+(jack+1)+' / '+inputs.length:pos<0?'Panel · Detail':c[0]+' &nbsp; / &nbsp; Stop '+(pos+1)}</div><h2>${p[0]}</h2><div class="num">${p[1]}</div><p>${p[2]}</p><div class="tip">${p[3]}</div><div class="row"><button id="prev" aria-label="Previous stop">←</button><span>${jack>=0?'<a href="#cv">CV & outputs</a>':pos<0?'Tour':(pos+1)+' / '+list.length}</span><button id="next">${jack>=0?'Next input':pos<0?'Back to tour':pos===list.length-1?'Start over':'Next'} →</button></div>`;
+  if(id>=87||[19,59,82,83].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#relay">Velvet Relay tutorial →</a>');
   if([81,86,32].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/86">Try ratchets, legato and glide →</a>');
   if(id===81||id===78||id===85) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/85">Hear accents, ghost notes and flams →</a>');
   if(id===84||id===81||id===82||id===83) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/84">Try step conditions →</a>');
@@ -133,6 +141,7 @@ function panel(arg){
  if(page===1){
   $('.pills:last-child').insertAdjacentHTML('beforeend',shortcut(84)+shortcut(85)+shortcut(86));
  }
+ if(page===2&&Number(arg)>=87)requestAnimationFrame(()=>$('#relay')?.scrollIntoView({block:'start'}));
  update();choose(points[arg]?Number(arg):list[0][0]);
  if(page===1&&arg==='86'){
   $('#phrasing').open=true;requestAnimationFrame(()=>$('#phrasing')?.scrollIntoView({block:'center'}));
@@ -146,6 +155,7 @@ function patch(){
  <div class="try"><b>Before you play</b><p>Listen here without installing anything. For the Rack patches, install Signal Cult Audio Drift @@VERSION@@, VCV Free (Fundamental) and Valley for Plateau. Select your device in AUDIO and start at low volume.</p></div>
  <div class="cards patches">${exampleNames.map((name,i)=>`<section class="card vesper"><div class="cap">Patch 0${i+1} · VCV Free + Valley</div><h3>${name}</h3><p>${albums[i].intro}</p><div id="mix${i}"></div></section>`).join('')}</div>
  <a class="try fullSong" href="#blacker"><div class="cap">Full track · 4:00 · VCV Free + Valley + Vult Modules Free</div><h3>Blacker Vespers</h3>Hear the four-minute arrangement with two Drifts and five drum voices. Follow the bass and drums bar by bar, then download the Rack patch, FLAC and bass MIDI. <b>Open the track →</b></a>
+ <a class="try fullSong" href="#relay"><div class="cap">Hands-on · 105 BPM · Atomic + VCV Free + Valley + Vult Modules Free</div><h3>Velvet Relay</h3>Hear four chords in D minor, borrow the hi-hat groove for the snare and trigger a fill. <b>Open the patch and listening exercise →</b></a>
  <a class="try fullSong" href="#mercy"><div class="cap">Full track · 2:26 · Atomic + VCV Free + Valley + Vult Modules Free</div><h3>Mercy Circuit</h3>Patch eight chords into CHORD, follow the bass through an inversion and build the drum groove at 105 BPM. <b>Open the track →</b></a>
  <a class="try fullSong" href="#druckkammer"><div class="cap">Full track · 3:56 · VCV Free + Valley + Vult Modules Free</div><h3>Druckkammer</h3>Build a 130 BPM techno groove. Follow the shifting 15-step metal pattern and loop the drop to study the bass, drums and acid line. <b>Open the track →</b></a>
  <h2>Patch it yourself</h2>
@@ -200,7 +210,7 @@ function cv(){
  ].map(([h,rows])=>`<div class="card"><h3>${h}</h3>${rows.map(([k,v])=>`<p><span class="num">${k}</span><br>${v}</p>`).join('')}</div>`).join('')}</div>
  <h2>How far does CHANCE move?</h2><div class="darkbox"><div class="controls">${[['Base',0,100,35,'%'],['Depth',-100,100,50,'%'],['CV',0,10,7,'V']].map(([n,a,b,v,u],i)=>`<label>${n}<output></output><input type="range" min="${a}" max="${b}" value="${v}" data-unit="${u}"></label>`).join('')}</div><div style="height:14px;background:#303336;position:relative;margin:20px 6px;border-radius:4px"><div id="span" style="position:absolute;background:#118571;height:100%"></div><div id="dot" style="position:absolute;top:-3px;height:20px;width:5px;background:var(--a)"></div></div><div class="num" id="value"></div></div>
  <p class="caption">At full depth, unipolar controls use 0–10 V and bipolar controls use ±5 V. Negative depth reverses the response. The result stays within the parameter range.</p>
- <h2>CHORD IN · CHRD</h2><p>Patch up to 16 pitches at 1 V/oct. FORM sorts them low to high. Free ignores the input, Nearest follows the nearest pitch class, and Bass, Voice 2 and Voice 3 follow the first three pitches plus the track octave. With fewer voices the list wraps. Pinned notes and rests keep priority. Right-click Drift and choose Chord input timing to sample on each note (default), beat or four-beat bar. <a href="#mercy/timing">Compare the three timing modes →</a> · <a href="#mercy/leading">Hear Direct and Smooth voice leading →</a></p>
+ <h2>CHORD IN · CHRD</h2><p>Patch up to 16 pitches at 1 V/oct. FORM sorts them low to high. Free ignores the input, Nearest follows the nearest pitch class, and Bass and Voice 2 through Voice 5 follow the first five pitches plus the track octave. With fewer voices the list wraps. Pinned notes and rests keep priority. Right-click Drift and choose Chord input timing to sample on each note (default), beat or four-beat bar. <a href="#mercy/timing">Compare the three timing modes →</a> · <a href="#mercy/leading">Hear Direct and Smooth voice leading →</a></p>
  <h2>Polyphonic routing</h2><p>The CV field at the bottom left routes the eight inputs beside the knobs plus OCT (Octave) and HMNZ (Humanize). In Poly mode, channels 1–8 control the corresponding tracks. A mono signal controls all eight.</p>
  <div class="card"><div class="cap">Output grouping</div><p>Mono keeps every track separate. Pairs combines two tracks at a time in rows 2, 4, 6 and 8. Groups of four uses rows 4 and 8. All on 8 combines every channel in row 8. This applies to all five output columns.</p></div>`;
  const update=()=>{let [base,depth,volts]=$$('.controls input').map(i=>{i.previousElementSibling.textContent=i.value+' '+i.dataset.unit;return +i.value});let end=Math.max(0,Math.min(100,base+depth)),value=Math.max(0,Math.min(100,base+depth*volts/10));$('#span').style.left=Math.min(base,end)+'%';$('#span').style.width=Math.abs(base-end)+'%';$('#dot').style.left=value+'%';$('#value').textContent='Chance  '+value.toLocaleString('en-US')+' %   ·   Range '+Math.min(base,end)+'–'+Math.max(base,end)+' %'};
@@ -313,11 +323,11 @@ function stepExercise(){
 }
 function render(){
  view.querySelectorAll("audio").forEach(a=>a.pause());stopAudio();const hash=location.hash.slice(1);const [key,arg]=(hash==='range'?'mercy/range':hash).split('/');page=Math.max(0,pages.indexOf(key));hideNav();links();scrollTo(0,0);
- if(page<chapters.length)panel(arg);else [patch,lab,()=>arrangement(0),()=>arrangement(1),()=>arrangement(2),vespers,blacker,druckkammer,mercy,walk,cv,reference][page-chapters.length](arg);
- if(['patch','scenes','canon','response','vespers','blacker','druckkammer','mercy','lab'].includes(key)){
+ if(page<chapters.length)panel(arg);else [patch,lab,()=>arrangement(0),()=>arrangement(1),()=>arrangement(2),vespers,relayChapter,blacker,druckkammer,mercy,walk,cv,reference][page-chapters.length](arg);
+ if(['patch','scenes','canon','response','vespers','blacker','druckkammer','mercy','relay','lab'].includes(key)){
   const tracks=['blacker','druckkammer','mercy'].includes(key);
-  const links=[['Atomic','SEQ','Atomic SEQ'],['Atomic','QNT','Atomic QNT'],['Core','AudioInterface2','Audio 2'],...['VCO','ADSR','VCA-1','VCF','Mixer','VCMixer','Delay','Pulses'].map((m,i)=>['Fundamental',m,['VCO','ADSR','VCA','VCF','Mix','VCA Mix','Delay','Pulses'][i]]),['Valley','Plateau','Plateau'],...['Trummor','Trummor2','TrummorFM'].map((m,i)=>['VultModulesFree',m,['Trummor','Trummor 2','Trummor FM'][i]])];
-  const required=new Set((key==='patch'?patches:key==='lab'?[]:[tracks?(key==='blacker'?songPatch:key==='mercy'?mercyPatch:pressurePatch):patches[page-8]]).flatMap(p=>p.modules.map(m=>m.plugin+'/'+m.model)));
+  const links=[...['CV','CRV','ATN'].map(id=>['Atomic',id,'Atomic '+id]),['Atomic','SEQ','Atomic SEQ'],['Atomic','QNT','Atomic QNT'],['Core','AudioInterface2','Audio 2'],...['VCO','ADSR','VCA-1','VCF','Mixer','VCMixer','Delay','Pulses'].map((m,i)=>['Fundamental',m,['VCO','ADSR','VCA','VCF','Mix','VCA Mix','Delay','Pulses'][i]]),['Valley','Plateau','Plateau'],...['Trummor','Trummor2','TrummorFM'].map((m,i)=>['VultModulesFree',m,['Trummor','Trummor 2','Trummor FM'][i]])];
+  const required=new Set((key==='patch'?patches:key==='lab'?[]:key==='relay'?[relayPatch]:[tracks?(key==='blacker'?songPatch:key==='mercy'?mercyPatch:pressurePatch):patches[page-8]]).flatMap(p=>p.modules.map(m=>m.plugin+'/'+m.model)));
   if(key==='lab')['Core/AudioInterface2','Fundamental/VCO','Fundamental/VCA-1','Fundamental/ADSR'].forEach(id=>required.add(id));
   view.insertAdjacentHTML('beforeend',`<section class="library card"><div class="cap">Rack modules · VCV Library</div><p>Audio 2 comes with Rack. Install Drift and the other modules used in this example${key==='patch'?' collection':''}.</p>${links.filter(([p,m])=>required.has(p+'/'+m)).map(([p,m,n])=>`<a href="https://library.vcvrack.com/${p}/${m}">${n} ↗</a>`).join(' · ')}</section>`);
  }

@@ -90,10 +90,10 @@ details.entry{border-bottom:1px solid var(--line);padding:14px 2px}summary{curso
 .feelDeck details p{font-size:15px;line-height:1.55}.feelDeck #artReadout{font:13px var(--mono);display:flex;align-items:center;margin:9px 0 0;min-height:36px}
 .feelTransport{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:16px;padding:14px;background:#0d0e11;border-radius:8px}
 .feelTransport button{padding:10px 18px;font-weight:700;font-size:16px;min-height:46px;color:#101117;background:#f3f3ef;border:2px solid transparent}
-.feelTransport #changed{background:var(--a)}.feelTransport #feelStop{color:#ffb6b9;border-color:#ef868e;background:#301c22}
+.feelTransport #changed{background:var(--a)}.feelTransport #feelStop,.feelTransport #phraseStop{color:#ffb6b9;border-color:#ef868e;background:#301c22}
 .feelTransport button:is(:hover,:focus-visible,[aria-pressed=true]){outline:2px solid white;outline-offset:3px}
 .feelTransport output{color:#e0e0e4;font:14px/1.5 var(--mono);flex:1 1 200px;overflow-wrap:anywhere}
-@media(max-width:540px){.feelTransport{padding:10px;display:grid;grid-template-columns:1fr 1fr}.feelTransport button{font-size:14px;padding:8px 3px}.feelTransport output,.feelTransport #feelStop{grid-column:1/-1}}
+@media(max-width:540px){.feelTransport{padding:10px;display:grid;grid-template-columns:1fr 1fr}.feelTransport button{font-size:14px;padding:8px 3px}.feelTransport output,.feelTransport #feelStop,.feelTransport #phraseStop{grid-column:1/-1}}
 #phrasing{border:1px solid #45454e;border-radius:8px;padding:12px 16px;margin-top:12px;background:#242429}
 #phrasing summary{color:var(--a);font-weight:600}#phrasing details{margin-top:12px}
 .phraseFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:12px 0}
@@ -117,6 +117,28 @@ details.entry{border-bottom:1px solid var(--line);padding:14px 2px}summary{curso
 .phraseFields label:has(input){align-self:end;min-height:39px}
 @media(max-width:1050px){.formSteps,.formActions{grid-template-columns:1fr}}
 @media(max-width:440px){.formSteps>div>div{grid-template-columns:65px 1fr}.formSteps .cap{font-size:10px}}
+#phraseLab{margin-top:24px;padding:clamp(12px,2vw,24px);background:#19191d;border-radius:12px;border:1px solid #404047}
+#phraseLab .phraseSettings{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:15px 0}
+#phraseLab select{background:#101114;color:white;border:1px solid #81818d;border-radius:6px;padding:7px}
+#phraseLab input{accent-color:var(--a)}
+#phraseLab summary{padding:10px 0;color:var(--a);font-weight:600;cursor:pointer}
+#phraseLab details{border-top:1px solid #404047;margin-top:12px}
+#phraseLab p{max-width:72ch;margin:6px 0 12px}
+#phraseSteps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:12px 0}
+#phraseSteps button{padding:9px 0;background:var(--a);color:#101117;font:600 16px var(--mono)}
+#phraseSteps small{color:inherit;display:block;font-size:12px;margin-bottom:4px}
+#phraseSteps button.silent{background:#101114;color:var(--a);border:1px solid var(--a)}
+#phraseSteps button:focus-visible,#phraseSteps button:hover{outline:2px solid white;outline-offset:1px}
+#phraseReason{font:14px var(--mono);color:var(--a)}
+#phraseLab #hearB{background:var(--a)}
+@media(max-width:550px){#phraseSteps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.relay audio{width:100%;margin-bottom:10px}
+.relayChords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.relayChords button.selected,.relayChords button.selected small{color:#101117}.relayChords button{padding:9px 2px;font:16px var(--mono)}.relayChords small{display:block;font:12px var(--mono);margin-bottom:5px}
+.relay .formActions a{display:grid;place-items:center;min-height:48px;border:1px solid #888893;border-radius:6px;color:var(--ink);font-weight:600}
+#openGroove{background:var(--a);color:#101117}#relayPatch{background:#f3f3ef;color:#101117}
+.relay details{margin-top:16px;border-top:1px solid #45454e;padding-top:12px}.relay summary{color:var(--a);font-weight:600}
+@media(max-width:540px){.relayChords{grid-template-columns:1fr 1fr}}
 </style></head>
 <body>
 <aside id="side"><button class="close" aria-label="Close menu">×</button>

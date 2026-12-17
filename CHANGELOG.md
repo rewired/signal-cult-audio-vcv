@@ -4,11 +4,15 @@
 
 Rack manifest version 2.0.0.6.
 
+- Added a last-visit explanation in EDIT, two-bar Keep Take comparison with undo, phrase endings via Land on and track interaction via Leave Space. The EDIT exercise demonstrates the pitch and rhythm changes.
+- Added GROOVE + FILLS to PLAY. Borrow timing, velocity and gate length independently and trigger temporary fills.
+- Added contour, gravity, tension, extended chord roles, motif transformations, track relationships and evolving variations. Seeds now reach 999999 with an optional wider CV range.
+- Added a rolling 64-bar capture buffer, arrangement controls, shared modulation targets and transport and scene links between adjacent Drifts.
+- Added Velvet Relay with a Rack patch, an interactive FLAC exercise and six lessons. The source checkout includes an experimental MIDI conversion tool.
 - Added seeded ratchet ranges, even or changing hit spacing, legato and pitch glide in FEEL → PHRASING. The EDIT listening exercise now groups controls and folds away explanations.
 - Added per-step accents, ghost notes and adjustable flam spacing in FEEL → ARTICULATION. The manual includes a listening exercise and a velocity patch.
 - Added FIRST, LAST, FILL, PREV and EVERY 2–16 under FEEL, a momentary FILL button and a FILL IN gate jack. Existing input and parameter IDs are unchanged.
 - EDIT now offers per-step probability, gate length and early or late microtiming via FEEL.
-
 - Added CHRD for up to 16 incoming pitches. FORM can follow the bass, individual voices or the nearest chord tone.
 - Choose Note, Beat or Bar under Chord input timing. The Mercy Circuit tutorial includes a listening comparison.
 - Expanded Drift to 50 HP and grouped inputs on the left. Existing port IDs are unchanged. Allow four extra HP in older patches.

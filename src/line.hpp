@@ -9,7 +9,7 @@ struct Spec {const char* name; int lo,hi,initial;};
 constexpr Spec spec[]={
  {"Chance",0,100,78},{"Variation",-100,100,0},{"Octave jump",-100,100,0},{"Gate %",5,100,55},
  {"Mutation",0,100,0},{"Cycle Chance",0,100,0},{"Degrees",-7,7,0},{"Rotate",-63,63,0},
- {"Seed",0,999,0},{"Length",1,64,16},{"Rate",0,28,13},{"Direction",0,14,0},
+ {"Seed",0,999999,0},{"Length",1,64,16},{"Rate",0,28,13},{"Direction",0,14,0},
  {"Octave",-3,3,0},{"Follow",0,8,0},{"Tie %",0,100,0},{"Humanize",0,100,0},
  {"Mute",0,1,0},{"Gate volts",1,10,10},{"Pitch gain %",5,200,100},{"Offset (0.1 V)",-100,100,0}};
 constexpr const char* panelNames[]={

@@ -55,7 +55,7 @@ int main(int argc,char** argv){
  if(argc<4)return 1;
  settings::devMode=true;asset::systemDir=argv[1];asset::userDir=argv[2];
  system::init();system::resetFpuFlags();asset::init();logger::init();random::init();string::init();
- settings::init();settings::load();network::init();audio::init();rtaudioInit();midi::init();rtmidiInit();
+ settings::init();settings::load();settings::showTipsOnLaunch=false;network::init();audio::init();rtaudioInit();midi::init();rtmidiInit();
  keyboard::init();gamepad::init();midiloopback::init();plugin::init();app::browserInit();library::init();ui::init();window::init();
  auto ctx=new Context;contextSet(ctx);
  ctx->midiLoopbackContext=new midiloopback::Context;
@@ -63,6 +63,8 @@ int main(int argc,char** argv){
  ctx->scene=new app::Scene;ctx->event->rootWidget=ctx->scene;ctx->patch=new patch::Manager;
  try {ctx->window=new window::Window;} catch(const std::exception& e){fprintf(stderr,"Window init failed: %s\n",e.what());return 2;}ctx->window->setSize({1250,800});ctx->patch->launch(argv[3]);
 #ifdef DRIFT_PATCH_TEST
+ #undef assert
+ #define assert(test) do { if(!(test)){ std::fprintf(stderr,"Host test failed at %d: %s\\n",__LINE__,#test);return 3; } } while(false)
  for(int file=3;file<argc;file++){
  if(file>3)ctx->patch->load(argv[file]);
  auto e=ctx->engine;
@@ -80,7 +82,7 @@ int main(int argc,char** argv){
   if(m->model->slug!="Drift")continue;
   count++;
   assert(m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/#all");
-  assert(m->getNumInputs()==19&&m->getNumOutputs()==41&&m->getNumParams()==377);
+  assert(m->getNumInputs()==19&&m->getNumOutputs()==41&&m->getNumParams()==610);
   ui::Menu menu;
   ctx->scene->rack->getModule(id)->appendContextMenu(&menu);
   assert(menu.children.size()>=14);

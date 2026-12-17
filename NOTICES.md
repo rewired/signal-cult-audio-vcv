@@ -6,7 +6,7 @@ Copyright © 2026 rewired-vfx and contributors. The Drift plugin source, manual 
 
 ## Music and recordings
 
-Music, arrangements, composed patterns, musical sequences, MIDI performances and sound recordings © 2026 Signal Cult. All rights reserved. These works are excluded from the software license, including musical data in the example patches, scene banks, lab template, transcriptions, FLAC files, bass MIDI, tutorials and both editions of the manual. This covers Four Scenes, Stereo Canon, Call and Response, Black Vespers, Blacker Vespers, Druckkammer and Mercy Circuit.
+Music, arrangements, composed patterns, musical sequences, MIDI performances and sound recordings © 2026 Signal Cult. All rights reserved. These works are excluded from the software license, including musical data in the example patches, scene banks, lab template, transcriptions, FLAC files, bass MIDI, tutorials and both editions of the manual. This covers Four Scenes, Stereo Canon, Call and Response, Black Vespers, Blacker Vespers, Druckkammer, Mercy Circuit and Velvet Relay.
 
 You may download, play and study the examples and share the unmodified examples with their notices as part of this collection or its manual. No license to sample, publish or redistribute the music separately is granted here. This reservation concerns the supplied works. It does not claim ownership of music you create with Drift.
 
@@ -30,6 +30,6 @@ The files in examples/ contain Rack configuration, wiring and musical data. Inst
 - [VCV Free](https://library.vcvrack.com/Fundamental) 2.6.4, GPL-3.0-or-later source, and Rack Core 2.6.6.
 - [Valley](https://github.com/ValleyAudio/ValleyRackFree) 2.4.5, Plateau by Dale Johnson / Valley Audio Soft, GPL-3.0-or-later.
 - [Vult Modules Free](https://library.vcvrack.com/VultModulesFree) 2.0.17 by Leonardo Laguna Ruiz / Vult-DSP, proprietary. The Blacker Vespers and Druckkammer tutorials use original routing diagrams. No Trummor panel files are included.
-- [Atomic](https://atomic-modular.com/) 2.0.10 by Jakub Ciupinski. Mercy Circuit uses QNT and SEQ. The plugin is installed separately.
+- [Atomic](https://atomic-modular.com/) 2.0.10 by Jakub Ciupinski. Mercy Circuit uses QNT and SEQ. Velvet Relay also uses CV, CRV and ATN. The plugin is installed separately.
 
 Recordings were rendered from the patches and prepared with FFmpeg. The encoder, Python, Node.js, Playwright and the test browser are external tools. VCV and other product names identify compatibility and their respective owners. Signal Cult Audio is independent of VCV.

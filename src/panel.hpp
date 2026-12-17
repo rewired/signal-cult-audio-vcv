@@ -77,7 +77,7 @@ struct Field:app::Knob {
   if(control==Follow)s=x?"TRACK "+s:"Off";
   if(control==Seed){
    if(!m)s="73";
-   else if(m->view[t].pending>=0)s+=" > "+std::to_string(m->view[t].pending.load());
+   else if(m->view[t].pending>=0)s="> "+std::to_string(m->view[t].pending.load());
   }
   if(paramId==Root)s=keys[m?m->liveRoot.load():x];
   if(paramId==Weight&&m)s=std::to_string(m->liveWeight.load());
@@ -275,7 +275,10 @@ struct Print:widget::TransparentWidget {
   label(g,36,57,"SYNC",ink(),headerLabelSize);
   label(g,36,173,"KEY",ink(),headerLabelSize);
   label(g,36,246,"CV",ink(),headerLabelSize);
-  for(auto p:inputPlaces)label(g,p.x,p.y+19,p.label,ink(),headerLabelSize);
+  for(auto p:inputPlaces){
+   const char* names[]={"WT","NRG","TNS","MTF","SCN"};
+   label(g,p.x,p.y+19,m&&p.id==WeightIn?names[m->val(MacroInput)]:p.label,ink(),headerLabelSize);
+  }
   auto outInk=rgb(settings::preferDarkPanels?0x252525:0xefefed);
   label(g,clockOutX,34,"CLK OUT",outInk,headerLabelSize);
   rect(g,578,9,.65,336,nvgTransRGBA(outInk,55));
@@ -355,6 +358,74 @@ struct DriftWidget:ModuleWidget {
   choice(Scale,"Scale",{modes,modes+14});
   int t=m->val(Selected);
   menu->addChild(createMenuLabel("Track "+std::to_string(t+1)));
+  auto pick=[=](Menu* sub,int id,std::string name,std::vector<std::string> items){
+   sub->addChild(createIndexSubmenuItem(name,items,[=](){return m->val(id);},[=](size_t i){panel::setValue(m,id,int(i));}));
+  };
+  auto slider=[=](Menu* sub,int id){
+   auto s=new ui::Slider;s->quantity=m->getParamQuantity(id);s->box.size.x=290;sub->addChild(s);
+  };
+  menu->addChild(createSubmenuItem("Melody & harmony","",[=](Menu* sub){
+   pick(sub,Landing+t,"Land on",{"Off","Root","Third","Rest"});
+   pick(sub,PhraseAt+t,"Phrase length",{"2 steps","4 steps","8 steps","16 steps"});
+   pick(sub,SpaceFrom+t,"Leave space for",{"Off","Track 1","Track 2","Track 3","Track 4","Track 5","Track 6","Track 7","Track 8"});
+   slider(sub,SpaceDepth+t);
+   sub->addChild(new ui::MenuSeparator);
+   pick(sub,music(t,Contour),"Contour",{contours,contours+5});
+   slider(sub,music(t,Gravity));slider(sub,music(t,Tension));
+   pick(sub,RoleAt+t,"Chord voice",{roles,roles+7});
+   slider(sub,music(t,VoiceShift));slider(sub,music(t,Spacing));
+   sub->addChild(createMenuLabel("Relate uses the source set in Follow"));
+   pick(sub,pid(t,Follow),"Follow",{"Off","1","2","3","4","5","6","7","8"});
+   pick(sub,music(t,Relation),"Relate",{relations,relations+5});
+   slider(sub,music(t,Interaction));
+  }));
+  menu->addChild(createSubmenuItem("Motif & evolution","",[=](Menu* sub){
+   int n=m->motifs[t].length;
+   sub->addChild(createMenuItem(n?"Replace motif":"Remember current phrase",string::f("%d steps",n),[=](){m->send(SaveIdea,t);}));
+   pick(sub,music(t,Idea),"Transform",{transformations,transformations+7});
+   slider(sub,music(t,Fragment));slider(sub,music(t,TransposeIdea));
+   for(int i=Distance;i<=ReturnAfter;i++)slider(sub,music(t,i));
+   sub->addChild(createMenuLabel("Store a BANK scene to keep a variation"));
+   sub->addChild(createMenuItem("Pin this version over current steps","",[=](){m->send(PrintIdea,t);},m->val(extra(t,Protect))));
+   sub->addChild(createMenuItem("Clear motif","",[=](){m->send(EraseIdea,t);},!n));
+  }));
+  menu->addChild(createSubmenuItem("Capture","",[=](Menu* sub){
+   auto& a=m->takes[t];
+   if(a.undo){
+    sub->addChild(createMenuItem("Undo Keep Take","",[=](){m->send(TakeAction,t,UndoTake);},m->val(extra(t,Protect))));
+    sub->addChild(createMenuItem("Forget undo point","",[=](){m->send(TakeAction,t,Discard);}));
+   }else if(!a.ready){
+    sub->addChild(createMenuItem("Keep Take","Last 2 bars > EDIT",[=](){
+     panel::setValue(m,Page,1);m->send(TakeAction,t,Grab);
+    },m->recordedBars<2));
+   }else sub->addChild(createMenuItem("Compare take in EDIT","",[=](){panel::setValue(m,Page,1);}));
+   sub->addChild(new ui::MenuSeparator);
+   pick(sub,RecordExternal,"Record",{"Drift outputs","CHRD pitch + FILL IN gate"});
+   sub->addChild(createMenuLabel(string::f("%d complete bars / 64",m->recordedBars.load())));
+   slider(sub,CaptureBack);slider(sub,CaptureBars);
+   sub->addChild(createMenuLabel("Store a BANK scene first to keep the original"));
+   sub->addChild(createMenuItem("Replace track with captured bars","",[=](){m->send(RecallBars,t);},a.ready||m->val(extra(t,Protect))));
+  }));
+  menu->addChild(createSubmenuItem("Arrangement","",[=](Menu* sub){
+   slider(sub,LoopFrom);slider(sub,LoopThrough);
+   pick(sub,Ending,"End of chain",{"Keep playing","Stop transport"});
+   sub->addChild(createMenuItem("Exit loop into outro","",[=](){m->send(FinishLoop,0);}));
+   for(int i=0;i<8;i++){
+    sub->addChild(createSubmenuItem("Part "+std::to_string(i+1),partNames[m->val(TitleAt+i)],[=](Menu* part){
+     pick(part,TitleAt+i,"Part name",{partNames,partNames+12});
+     pick(part,SceneName+i,"BANK "+std::to_string(i+1)+" name",{partNames,partNames+12});
+     slider(part,RepeatsAt+i);slider(part,JumpAt+i);
+     pick(part,TransitionAt+i,"Transition",{transitions,transitions+4});
+     part->addChild(createMenuItem("Jump on next bar","",[=](){panel::setValue(m,FormOn,1);m->send(QueuePart,i);}));
+    }));
+   }
+  }));
+  menu->addChild(createSubmenuItem("CV & link","",[=](Menu* sub){
+   pick(sub,MacroInput,"WT input",{macros,macros+5});
+   slider(sub,music(t,Energy));
+   pick(sub,WideSeed,"Seed CV",{"0-999","0-999999"});
+   pick(sub,LinkLeft,"Transport & scenes",{"Independent","Follow Drift on left"});
+  }));
   menu->addChild(createMenuItem("Clear step edits on this track","",[=](){m->send(ClearEdits,t);}));
   choice(pid(t,Direction),"Direction",{walks,walks+15});
   choice(pid(t,Follow),"Follow",{"Off","1","2","3","4","5","6","7","8"});

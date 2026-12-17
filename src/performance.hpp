@@ -13,7 +13,30 @@ constexpr int customMode=13;
 constexpr int Page=extra(8,0);
 // FORM is patch-wide. Its controls follow the original parameter block.
 enum FormParam {FormOn=Page+1,FormLoop,SceneAt,BarsAt=SceneAt+8,ChordAt=BarsAt+8,
- RoleAt=ChordAt+8,ReplyAt=RoleAt+8,PhraseAt=ReplyAt+8,ChordTiming=PhraseAt+8,VoiceLeading,RangeLow,RangeHigh=RangeLow+8,FillButton=RangeHigh+8,paramCount};
+ RoleAt=ChordAt+8,ReplyAt=RoleAt+8,PhraseAt=ReplyAt+8,ChordTiming=PhraseAt+8,VoiceLeading,RangeLow,RangeHigh=RangeLow+8,FillButton=RangeHigh+8,
+ GrooveSource,GrooveTime=GrooveSource+8,GrooveVel=GrooveTime+8,GrooveGate=GrooveVel+8,FillStyle=GrooveGate+8,ComposeBase=FillStyle+8};
+enum Musical {Contour,Gravity,Tension,VoiceShift,Spacing,Idea,Fragment,TransposeIdea,Relation,Distance,Stability,Surprise,ReturnAfter,Energy,Interaction,MusicalCount};
+inline constexpr Spec musicalSpec[]={
+ {"Contour",0,4,0},{"Gravity %",0,100,0},{"Tension %",0,100,0},{"Chord inversion",0,4,0},{"Voice spacing (octaves)",-2,2,0},
+ {"Motif",0,6,0},{"Fragment steps",1,16,4},{"Transpose motif (degrees)",-12,12,0},{"Relate",0,4,0},
+ {"Distance (degrees)",0,7,0},{"Stability %",0,100,50},{"Surprise %",0,100,0},{"Return every N passes",0,16,0},
+ {"Energy response %",-100,100,0},{"Relation interval (degrees)",-12,12,0}
+};
+constexpr int music(int t,int c){return ComposeBase+t*MusicalCount+c;}
+enum {RepeatsAt=ComposeBase+8*MusicalCount,JumpAt=RepeatsAt+8,TransitionAt=JumpAt+8,TitleAt=TransitionAt+8,SceneName=TitleAt+8,
+ LoopFrom=SceneName+8,LoopThrough,Ending,MacroInput,WideSeed,LinkLeft,RecordExternal,CaptureBack,CaptureBars,Landing,SpaceFrom=Landing+8,SpaceDepth=SpaceFrom+8,paramCount=SpaceDepth+8};
+inline constexpr const char* partNames[]={"Auto","Intro","Verse","Hook","Chorus","Bridge","Build","Drop","Break","Solo","Outro","End"};
+inline constexpr const char* transformations[]={"Off","Original","Invert","Reverse","Stretch x2","Fragment","Ornament"};
+inline constexpr const char* relations[]={"Off","Parallel","Contrary","Answer rests","Interlock"};
+inline constexpr const char* contours[]={"Off","Rise","Fall","Arch","Valley"};
+inline constexpr const char* transitions[]={"None","Fill last bar","Break last bar","Stop after part"};
+inline constexpr const char* macros[]={"Weight","Energy","Tension","Motif distance","Scene"};
+struct Composition {
+ std::atomic<int> settings[MusicalCount]{},notes[64]{},length{0};
+};
+inline constexpr int grooveIds[]={GrooveSource,GrooveTime,GrooveVel,GrooveGate,FillStyle,Landing,SpaceFrom,SpaceDepth};
+inline constexpr int grooveDefaults[]={0,100,100,0,0,0,0,100};
+inline constexpr const char* fillNames[]={"OFF","DOUBLE","RUSH","FLAM","BREAK"};
 // Pitch limits are patch-wide per track. Preserve pitch class, including
 // non-scale chord tones. A narrow window may contain no matching octave.
 inline bool fitRegister(int& pitch,int low,int high){
@@ -53,8 +76,8 @@ struct RegisterQuantity:engine::ParamQuantity {
   if(n>=-120&&n<=120)setValue(n);
  }
 };
-inline constexpr const char* roles[]={"Free","Triad","Root","Third","Fifth"};
-inline constexpr const char* externalRoles[]={"Free","Nearest","Bass","Voice 2","Voice 3"};
+inline constexpr const char* roles[]={"Free","Triad","Root","Third","Fifth","Seventh","Ninth"};
+inline constexpr const char* externalRoles[]={"Free","Nearest","Bass","Voice 2","Voice 3","Voice 4","Voice 5"};
 
 // Preserve the played inversion, including doubled voices. No heap work in process().
 struct InputChord {
@@ -214,6 +237,8 @@ struct PatternData {
 };
 struct SceneSlot {
  std::atomic<bool> valid{false};
+ Composition composition[8];
+ std::atomic<int> groove[64]{};
  std::atomic<int> data[sceneSize]{},phrasing[8*64]{};
 };
 struct ScaleMap {
@@ -234,11 +259,20 @@ struct ScaleMap {
   return std::clamp(note+best+root,-120,120);
  }
 };
-enum Operation {CopyTrack=1,PasteTrack,CaptureB,RecallSeed,SaveScene,ClearEdits,ClearB};
+enum Operation {CopyTrack=1,PasteTrack,CaptureB,RecallSeed,SaveScene,ClearEdits,ClearB,SaveIdea,EraseIdea,PrintIdea,RecallBars,QueuePart,FinishLoop,TakeAction};
+enum TakeCommand {Grab,Original,Audition,Keep,UndoTake,Discard};
+enum Reason {Unheard,Played,ChanceMiss,MaskMiss,MorphRest,IdeaRest,WrittenRest,ProbabilityMiss,Outside,SkippedCycle,MutedTrack,OtherSolo,BreakFill,TransitionRest,SpaceRest,LandingRest,WaitingAttack,RuleMiss};
+inline std::string explain(int why){
+ static constexpr const char* names[]={"NOT PLAYED YET","PLAYED","CHANCE","RHYTHM MASK","MORPH REST","MOTIF / RELATE","WRITTEN REST","PROBABILITY","OUT OF RANGE","CYCLE CHANCE","MUTED","OTHER SOLO","FILL BREAK","TRANSITION","LEAVE SPACE","LAND ON REST","WAITING"};
+ return why>=RuleMiss?ruleName(why-RuleMiss):names[why];
+}
 struct Sound {
  Line::Event event;
- int repeats,velocity,gate=0,timing=0,flamMs=0;
+ int repeats,velocity,gate=0;
+ float timing=0;
+ int flamMs=0;
  Articulation art{};
+ int why=Played;
 };
 
 
@@ -251,7 +285,7 @@ inline int shiftDegree(const int* notes,int root,int pitch,int offset){
 }
 inline int voiceChord(const int* notes,int root,int pitch,int degree,int role){
  int best=pitch,distance=100;
- for(int k=0;k<3;k++){
+ for(int k=0;k<(role>4?5:3);k++){
   if(role!=1&&role!=2+k)continue;
   int pc=wrap(root+notes[1+wrap(degree+2*k,notes[0])],12);
   int delta=wrap(pc-pitch+6,12)-6;

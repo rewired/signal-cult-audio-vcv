@@ -48,9 +48,10 @@ struct Voice {
  bool tieIn=false,eos=false,started=false;
 };
 struct View {
+ std::atomic<int> why[64]{},ghost[64]{};
  std::atomic<int> head{-1},pending{-1},n{16},notes[64]{},live[8]{},vel[64]{},hits[64]{},oct{0},humanize{0};
  std::atomic<bool> gate{false},sleeping{false};
- View(){for(auto& x:notes)x=0;for(auto& x:live)x=0;for(auto& x:vel)x=0;for(auto& x:hits)x=1;}
+ View(){for(auto& x:ghost)x=999;for(auto& x:why)x=Unheard;for(auto& x:notes)x=0;for(auto& x:live)x=0;for(auto& x:vel)x=0;for(auto& x:hits)x=1;}
 };
 struct Drift : Module {
  Voice v[8];View view[8];
@@ -76,10 +77,12 @@ struct Drift : Module {
   clockTrig.reset();clockTrig.process(0);rstTrig.reset();rstTrig.process(0);rollTrig.reset();rollTrig.process(0);
   resetButton.reset();oneButton.reset();allButton.reset();
   for(auto& x:v)x=Voice{};
+  for(auto& track:view)for(auto& w:track.why)w=Unheard;
  }
  #include "operations.inc"
  Drift(){
   config(paramCount,InputCount,VelOut+8,0);
+  leftExpander.producerMessage=&linkBuffers[0];leftExpander.consumerMessage=&linkBuffers[1];
   configureExtras();
   clockTrig.process(0);rstTrig.process(0);rollTrig.process(0);
   for(auto& a:angles)a=random::u32()%90;
@@ -143,6 +146,7 @@ struct Drift : Module {
    l.p[Octave]=std::clamp(l.p[Octave]+int(std::round(cv(OctaveIn)*.6f)),-3,3);
    l.p[Humanize]=std::clamp(l.p[Humanize]+int(std::round(cv(HumanizeIn)*10)),0,100);
   }
+  if(takes[t].playing){l.p[Length]=32;l.p[Rate]=20;l.p[Direction]=0;}
   view[t].oct=l.p[Octave];view[t].humanize=l.p[Humanize];
   for(int c=0;c<ExtraCount;c++)v[t].fx[c]=val(extra(t,c));
   if(pattern[t].knownSeed<0)pattern[t].knownSeed=l.p[Seed];
@@ -156,13 +160,16 @@ struct Drift : Module {
   return v[t].line;
  }
  void process(const ProcessArgs& a) override {
-  bool ext=inputs[0].isConnected(),run=val(Run);
+  auto& upstream=*static_cast<Transport*>(leftExpander.consumerMessage);
+  bool sync=linked()&&upstream.valid;
+  bool ext=sync||inputs[0].isConnected(),run=sync?upstream.run:val(Run);
   bool freeze=val(Hold)||inputs[3].getVoltage()>=1;
+  if(sync)freeze=upstream.freeze;
   frozen=freeze;
-  bool fill=val(FillButton)||inputs[FillIn].getVoltage()>=1.f;
+  bool fill=val(FillButton)||(!val(RecordExternal)&&inputs[FillIn].getVoltage()>=1.f);
   if(fill!=filling.load())filling=fill;
   if(ext!=external){locked=false;external=ext;elapsed=0;beat=0;waiting=true;}
-  bool pulse=clockTrig.process(inputs[0].getVoltage(),.1f,1.f);
+  bool pulse=sync?upstream.pulse:clockTrig.process(inputs[0].getVoltage(),.1f,1.f);
   if(ext){
    elapsed+=a.sampleTime;
    if(pulse){
@@ -170,24 +177,30 @@ struct Drift : Module {
     locked=true;elapsed=0;
    }
   }else period=60./val(Bpm);
+  if(sync){period=upstream.period;if(upstream.restart)waiting=true;}
   if(rstTrig.process(inputs[1].getVoltage(),.1f,1.f)|resetButton.process(val(Reset)))waiting=true;
   bool all=rollTrig.process(inputs[2].getVoltage(),.1f,1.f)|allButton.process(val(All));
   int sel=val(Selected);
   if(oneButton.process(val(Roll))||all)for(int t=0;t<8;t++)if(all?!val(extra(t,Protect)):t==sel)
-   v[t].pending=(val(pid(t,Seed))+1+random::u32()%999)%1000;
+   v[t].pending=(val(pid(t,Seed))+1+random::u32()%999999)%1000000;
   if(inputs[4].isConnected()){
-   int s=std::round(clamp(inputs[4].getVoltage(),0.f,10.f)*99.9f);
+   int s=std::round(clamp(inputs[4].getVoltage(),0.f,10.f)*(val(WideSeed)?99999.9f:99.9f));
    if(s!=seedCV||seedTrack!=sel){seedCV=s;seedTrack=sel;v[sel].pending=s;}
   }else seedCV=-1;
   bool clk=run&&!(freeze&&val(StopClock));
   bool tick=ext?pulse:beat>=1.-1e-10||(!beat&&waiting);
   if(clk&&tick)beat=ext?0:std::max(0.,beat-1.);
   bool restart=run&&!freeze&&waiting&&tick;
-  if(restart){waiting=false;clockCount=0;rewindForm();}
+  if(restart){for(auto& track:view)for(auto& w:track.why)w=Unheard;resetHistory();waiting=false;clockCount=0;rewindForm();}
   if(formPos>=0&&!val(FormOn))rewindForm();
   const int timing=val(ChordTiming);
   const bool chordEdge=run&&!freeze&&tick&&(timing==1||(timing==2&&clockCount==0));
   bool launched=false;
+  int launchedSlot=-1;
+  if(val(MacroInput)==4&&inputs[WeightIn].isConnected()){
+   int slot=std::min(7,macroLevel()*8/100);
+   if(slot!=lastCVScene){lastCVScene=slot;requested=slot;}
+  }else lastCVScene=-1;
   if(run&&!freeze&&tick){
    int slot=-1;
    if(clockCount==0&&val(FormOn))slot=advanceForm();
@@ -195,15 +208,23 @@ struct Drift : Module {
     int manual=requested.exchange(-1);
     if(manual>=0)slot=manual;
    }
-   if(slot>=0){launch(slot);launched=true;}
+   if(sync&&upstream.slot>=0)slot=upstream.slot;
+   if(slot>=0){launch(slot);launched=true;launchedSlot=slot;}
+   if(finished){run=clk=restart=false;finished=false;}
    clockCount=(clockCount+1)%4;
   }
+  sendTransport({true,run,freeze,run&&!freeze&&tick,restart,launchedSlot,period});
+  int transition=lastPartBar()?val(TransitionAt+formPos.load()):0;
+  if(transition==1)filling=true;
   bool motion=run&&!freeze&&(!waiting||v[0].started)&&(!ext||(locked&&elapsed<period));
   double delta=ext?a.sampleTime/period:1./(a.sampleRate*period);
   outputs[32].setVoltage(clk&&(ext?locked&&elapsed<period*.5:beat<.5)?10:0);
   if(launched&&!ext){period=60./val(Bpm);delta=1./(a.sampleRate*period);}
   if(clk&&!ext)beat+=delta;
-  bool refresh=(a.frame%64)==0||restart||launched||(ext&&pulse)||(tick&&val(FormOn));
+  if(motion||restart)stepHistory(tick,ext);
+  bool barEdge=motion&&tick&&clockCount==1;
+  if(barEdge)switchTakes();
+  bool refresh=barEdge||(a.frame%64)==0||restart||launched||(ext&&pulse)||(tick&&val(FormOn));
   if(refresh){
    unsigned mask=0;
    for(int i=0;i<InputCount;i++)if(inputs[i].isConnected())mask|=1u<<i;
@@ -269,7 +290,7 @@ struct Drift : Module {
    auto& x=v[t];
    if(due[t]){
     x.chordWait=0;
-    if(x.earlyHead<0&&connected&&(!timing||chordLatchWait)&&val(RoleAt+t)&&!Cell::unpack(pattern[t].cell[x.line.head]).pitch){
+    if(x.earlyHead<0&&connected&&(!timing||chordLatchWait)&&(val(RoleAt+t)||val(Landing+t))&&!Cell::unpack(playedCell(t,x.line.head)).pitch){
      x.chordWait=int(std::min(.001*a.sampleRate,.1/(delta*rates[x.line.p[Rate]])));
      if(timing){
       // An extremely fast line can have a shorter settling window.
@@ -282,20 +303,21 @@ struct Drift : Module {
    }else if(motion&&x.chordWait&&!--x.chordWait)due[t]=true;
    // In Note mode, ignore changes between inner-voice steps. A display
    // refresh or an unrelated bass step must never advance the voicing.
-   if(smooth&&!timing&&due[t]&&val(RoleAt+t)>=3&&!Cell::unpack(pattern[t].cell[x.line.head]).pitch)
+   if(smooth&&!timing&&due[t]&&val(RoleAt+t)>=3&&!Cell::unpack(playedCell(t,x.line.head)).pitch)
     updateVoices=true;
    if(!timing&&due[t]&&!sampled&&connected){
     readChord();sampled=true;
    }
   }
   if(smooth&&updateVoices)inner.follow(chord);
-  const int masterSwing=val(GlobalSwing);
+
   int group=1<<val(Poly);
   int solo=val(Solo);
   float driftOffset=val(Bipolar)?5.f:0.f;
   for(int t=0;t<8;t++){
    auto& x=v[t];auto& l=x.line;auto& ui=view[t];
-   bool audible=!l.p[Mute]&&(!solo||solo==t+1);
+   bool audible=transition!=2&&!l.p[Mute]&&(!solo||solo==t+1);
+   auto muteReason=[&](){return transition==2?TransitionRest:l.p[Mute]?MutedTrack:OtherSolo;};
    auto startEvent=[&](Sound s,float shift){
     x.tieIn=x.ev.hit&&x.ev.tied;
     x.ev=s.event;x.rat=s.repeats;x.velocity=s.velocity;x.gateOverride=s.gate;
@@ -305,12 +327,7 @@ struct Drift : Module {
     if(x.uneven)for(int i=0;i<=x.rat;i++)x.edges[i]=s.art.boundary(i,x.rat);
     x.glideMs=glideTimes[s.art.glide];x.onset=true;
     x.flamMs=s.flamMs;x.mainStart=0;
-    if(s.timing)x.ev.delay=shift;
-    else {
-     int swing=std::clamp(masterSwing+x.fx[Swing],-45,45);
-     if((x.odd&&swing>0)||(!x.odd&&swing<0))
-      x.ev.delay=std::min(.9f,x.ev.delay+std::abs(swing)*.01f);
-    }
+    x.ev.delay=shift;
     x.next=clamp(x.ev.semi*l.p[Gain]/1200.f+l.p[Offset]*.1f,-10.f,10.f);
    };
    if(due[t]||refresh){
@@ -318,9 +335,11 @@ struct Drift : Module {
     if(due[t]){
      if(x.earlyHead<0||x.earlyBlocked){
       auto s=sound(t,l.head,src);
-      startEvent(s,std::max(0,s.timing)*.03f);
-      x.fillPending=x.ev.delay>0&&pattern[t].rule[l.head]==OnFill;
+      startEvent(s,std::max(0.f,s.timing));
+      x.fillPending=x.ev.delay>0&&playedRule(t,l.head)==OnFill;
       x.ev.hit&=!l.sleeping&&!x.earlyBlocked&&(x.fillPending||allows(t,l));
+      if(!x.earlyBlocked)ui.why[l.head]=!audible?int(muteReason()):l.sleeping?int(SkippedCycle):
+       !s.event.hit?s.why:!x.ev.hit?RuleMiss+playedRule(t,l.head):int(WaitingAttack);
      }
      ++x.visits[l.head];
      x.previous=x.earlyHead>=0&&x.ev.hit&&audible;
@@ -328,13 +347,16 @@ struct Drift : Module {
      // Reserve one direction draw so preview and actual playback agree.
      x.nextNoise=l.freeWalk()?random::u32():0;
      Line next=l;next.advance(x.nextNoise);
-     int shift=Cell::unpack(pattern[t].cell[next.head]).timing;
-     if(shift<0)x.earlyAt=1.f+shift*.03f;
+     float shift=Cell::unpack(playedCell(t,next.head)).timing*.03f;
+     if(grooveFrom(t)>=0&&val(GrooveTime+t))
+      shift=sound(t,next.head,&src==&l?next:src,true,&next).timing;
+     if(shift<0)x.earlyAt=1.f+shift;
     }
     if(a.frame%1024==0||restart||launched){
      for(int j=0;j<l.p[Length];j++){
       auto s=sound(t,j,src,true,nullptr,true);
       ui.notes[j].store(s.event.hit?s.event.semi:999,std::memory_order_relaxed);
+      ui.ghost[j]=(s.why==SpaceRest||s.why==LandingRest)?s.event.semi:999;
       ui.vel[j].store(s.velocity,std::memory_order_relaxed);
       ui.hits[j].store(s.repeats,std::memory_order_relaxed);
      }
@@ -353,12 +375,13 @@ struct Drift : Module {
     // Evaluate at the intended attack, even if a fill gate changes before
     // the grid boundary. A skipped early hit must not cut the preceding gate.
     if(s.timing<0&&s.event.hit&&!next.sleeping&&!allows(t,next)){
+     ui.why[next.head]=RuleMiss+playedRule(t,next.head);
      x.earlyHead=next.head;x.earlyBlocked=true;
     }else if(s.timing<0&&s.event.hit&&!next.sleeping){
      retrigger=ui.gate.load()&&!x.ev.tied;
      x.earlyHead=next.head;
      x.fillPending=false;
-     startEvent(s,s.timing*.03f);
+     startEvent(s,s.timing);
     }
    }
    float notePhase=f-(x.earlyHead>=0&&!x.earlyBlocked?1.f:0.f);
@@ -366,9 +389,31 @@ struct Drift : Module {
     x.current=x.start+(x.end-x.start)*f*f*(3-2*f);
     if(!x.chordWait&&notePhase>=x.ev.delay){
      if(x.fillPending){
+      if(x.ev.hit&&!filling.load())ui.why[l.head]=RuleMiss+OnFill;
       x.ev.hit&=filling.load();
       x.fillPending=false;
      }
+     // Sample FILL once at the attack, including shifted and delayed notes.
+     if(x.onset&&x.ev.hit&&filling.load()){
+      int style=val(FillStyle+t);
+      if(style==4){
+       ui.why[x.earlyHead>=0?x.earlyHead:l.head]=BreakFill;
+       x.ev.hit=false;
+      }
+      if(style>0&&style<4){
+       x.ev.tied=x.legato=false;
+       if(style==3)x.flamMs=30;
+       else {
+        x.rat=style==1?2:4;x.uneven=style==2;
+        x.flamMs=0;x.gateOverride=40;
+        if(x.uneven){
+         Articulation rush; rush.spacing=1;
+         for(int i=0;i<=x.rat;i++)x.edges[i]=rush.boundary(i,x.rat);
+        }
+       }
+      }
+     }
+     if(x.onset&&x.ev.hit)ui.why[x.earlyHead>=0?x.earlyHead:l.head]=audible?Played:muteReason();
      if(audible&&x.ev.hit){
       if(x.onset){
        x.onset=false;x.glideFrom=x.pitch;
@@ -406,6 +451,7 @@ struct Drift : Module {
    if(grace)high=local-x.graceStart<(x.mainStart-x.graceStart)*.45f;
    bool gate=!retrigger&&run&&audible&&(freeze||(x.chordWait?(x.ev.hit&&x.ev.tied):(x.ev.hit&&x.started&&high)));
    if(ext&&(!locked||elapsed>=period)&&!freeze)gate=false;
+   if(motion)recordHit(t,gate,x.pitch,x.vel);
    if(ui.gate.load()!=gate)ui.gate=gate;
    float data[]={x.pitch,gate?float(l.p[drift::Level]):0.f,x.current-driftOffset,run&&!freeze&&x.eos&&f<.5f?10.f:0.f,x.vel};
    for(int c=0;c<5;c++){

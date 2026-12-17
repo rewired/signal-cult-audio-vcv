@@ -1,6 +1,6 @@
 #pragma once
 static void registerTests(){
- static_assert(RangeLow==360&&RangeHigh==368&&FillButton==376&&paramCount==377);
+ static_assert(RangeLow==360&&RangeHigh==368&&FillButton==376&&GrooveSource==377&&ComposeBase==417&&paramCount==610);
  assert(registerName(0)=="C4"&&registerName(-1)=="B3"&&registerName(-23)=="C#2");
  for(int lo=-120;lo<=120;lo++)for(int hi=lo;hi<=120;hi++)for(int p=-120;p<=120;p++){
   int result=p;

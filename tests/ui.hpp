@@ -113,6 +113,15 @@ struct UIProbe:widget::Widget {
    check("arrangement edit",value(308)==1&&value(310)==1&&value(318)==2&&value(326)==1);
    check("track roles and replies",value(335)==1&&value(343)==1&&value(351)==2);
   }
-  if(frame==105)APP->window->close();
+  if(frame==105)click(408,367);
+  if(frame==109){click(200,335);click(185,113);click(251,282);}
+  if(frame==114){
+   check("live groove and rush",m->params[378].getValue()==1&&m->params[410].getValue()==2);
+   screenshot("groove");
+  }
+  if(frame==119)click(375,367);
+  if(frame==122){click(260,288);click(305,302);}
+  if(frame==126)screenshot("phrasing");
+  if(frame==130)APP->window->close();
  }
 };

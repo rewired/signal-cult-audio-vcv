@@ -52,8 +52,19 @@ struct Editor:widget::OpaqueWidget {
  Rect formOption(int i) const {return Rect(5+i*77,200,73,28);}
  int optionId(int i){return (i==0?RoleAt:i==1?PhraseAt:ReplyAt)+track();}
  Drift* m=nullptr;
+ int hoverColumn=-1;
+ void onHover(const HoverEvent& e) override {
+  hoverColumn=e.pos.y>=57&&e.pos.y<234&&e.pos.x>=25&&e.pos.x<233?int((e.pos.x-25)/13):-1;
+  OpaqueWidget::onHover(e);
+ }
+ void onLeave(const LeaveEvent& e) override {hoverColumn=-1;OpaqueWidget::onLeave(e);}
  int stepIndex=0,center=0,dragId=-1,original=0,paintTrack=-1;
  float dragAmount=0;
+ bool grooveOpen=false;
+ const Rect grooveButton{5,279,227,21};
+ Rect sourcePad(int i) const {return Rect(5+i*25.4f,56,23,23);}
+ Rect depthPad(int i) const {return Rect(5,88+i*34,227,30);}
+ Rect stylePad(int i) const {return Rect(5+i*45.6f,223,43,26);}
  bool storing=false,detail=false,choosingRule=false,artOpen=false,phraseOpen=false;
  const Rect backToGrid{126,31,106,21};
  Rect stepBar(int row) const {return Rect(5,77+62*row,227,24);}
@@ -61,9 +72,13 @@ struct Editor:widget::OpaqueWidget {
  int track(){return m->val(Selected);}
  void step() override {
   setVisible(m&&m->val(Page)>0);
+  if(m&&m->val(Page)!=2)grooveOpen=false;
   if(m&&m->val(Page)!=1)detail=false,choosingRule=false,artOpen=false,phraseOpen=false;
   if(m&&m->val(Page)!=3)storing=false;
-  if(m)stepIndex=std::min(stepIndex,m->val(pid(track(),Length))-1);
+  if(m){
+   if(m->takes[track()].ready)detail=choosingRule=artOpen=phraseOpen=false;
+   stepIndex=std::min(stepIndex,(m->takes[track()].playing?32:m->val(pid(track(),Length)))-1);
+  }
   Widget::step();
  }
  Rect ruleButton{5,275,227,24},artButton{5,247,111,24},phraseButton{121,247,111,24};
@@ -120,7 +135,17 @@ struct Editor:widget::OpaqueWidget {
    else if(closePage.contains(e.pos))setValue(m,Page,0);
    return;
   }
-  int n=m->val(pid(t,Length));
+  int n=m->takes[t].playing?32:m->val(pid(t,Length));
+  if(page==1&&m->takes[t].ready&&y>=55){
+   if(y>=249&&y<271){
+    if(x>=5&&x<113)m->send(TakeAction,t,Original);
+    if(x>=119&&x<232)m->send(TakeAction,t,Audition);
+   }else if(y>=275&&y<299){
+    if(x>=5&&x<113)m->send(TakeAction,t,Discard);
+    if(x>=119&&x<232&&!m->val(extra(t,Protect)))m->send(TakeAction,t,Keep);
+   }
+   return;
+  }
   stepIndex=std::min(stepIndex,n-1);
   if(page==1){
    if(detail){
@@ -208,6 +233,17 @@ struct Editor:widget::OpaqueWidget {
     change(t,stepIndex,c);
    }
   }else if(page==2){
+   if(grooveButton.contains(e.pos)){grooveOpen=!grooveOpen;return;}
+   if(grooveOpen){
+    for(int i=0;i<9;i++)if(sourcePad(i).contains(e.pos)&&i!=t+1)setValue(m,GrooveSource+t,right?0:i);
+    for(int i=0;i<3;i++)if(depthPad(i).contains(e.pos)){
+     int id=grooveIds[i+1]+t;
+     if(right)setValue(m,id,grooveDefaults[i+1]);
+     else {dragId=id;original=m->val(id);dragAmount=0;}
+    }
+    for(int i=0;i<5;i++)if(stylePad(i).contains(e.pos))setValue(m,FillStyle+t,right?0:i);
+    return;
+   }
    if(!right&&Rect(6,30,226,27).contains(e.pos)){
     int count=std::clamp(m->view[t].n.load(),1,64);
     stepIndex=std::clamp(int((e.pos.x-6)*count/226),0,n-1);
@@ -386,6 +422,7 @@ struct Editor:widget::OpaqueWidget {
     control(ruleButton,"CONDITION   "+ruleName(rule)+"  >",rule!=Always);
     return;
    }
+   if(m->takes[t].playing)n=32;
    int start=stepIndex/16*16;
    arrows(prevPage,nextPage,string::f("%02d-%02d",start+1,std::min(start+16,n)),start>0,start+16<n);
    control(octDown,"OCTAVE -");control(octUp,"OCTAVE +");
@@ -400,7 +437,13 @@ struct Editor:widget::OpaqueWidget {
      rect(g,x,y,12,11,valid?rgb(k%4?0x252526:0x303032):rgb(0x19191b),1);
      if(j==stepIndex||j==v.head)rect(g,x,y,12,11,nvgTransRGBA(col,j==stepIndex?58:25));
      int pitch=v.notes[j];
-     if(pitch==999)continue;
+     if(pitch==999){
+      int ghost=v.ghost[j];
+      if(ghost!=999&&r==std::clamp(6+center+m->liveRoot-ghost,0,12)){
+       rect(g,x+1,y+1,10,9,col,1);rect(g,x+2,y+2,8,7,black,1);
+      }
+      continue;
+     }
      int pos=6+center+m->liveRoot-pitch;
      if(r==std::clamp(pos,0,12)){
       bool locked=Cell::unpack(d.cell[j]).pitch!=0;
@@ -419,8 +462,21 @@ struct Editor:widget::OpaqueWidget {
    auto c=Cell::unpack(d.cell[stepIndex]);
    int pitch=v.notes[stepIndex];
    rect(g,5,234,227,13,nvgTransRGBA(col,24),2);
-   label(g,10,241,string::f("STEP %02d",stepIndex+1),col,10,NVG_ALIGN_LEFT,true);
-   txt(118,241,pitch==999?"REST":keys[wrap(pitch,12)],white,11);
+   auto& take=m->takes[t];
+   if(take.ready){
+    int q=take.queued;
+    txt(118,241,q==Original?"A NEXT BAR":q==Audition?"B NEXT BAR":take.playing?"B  /  LAST TWO BARS":"A  /  ORIGINAL",col,10);
+    button(5,249,108,22,"A ORIGINAL",!take.playing);button(119,249,113,22,"B TAKE",take.playing);
+    button(5,275,108,24,"DISCARD");button(119,275,113,24,m->val(extra(t,Protect))?"LOCKED":"KEEP B");
+    return;
+   }
+   if(hoverColumn>=0&&start+hoverColumn<n){
+    int j=start+hoverColumn;
+    label(g,10,241,string::f("%02d  ",j+1)+explain(v.why[j]),white,10,NVG_ALIGN_LEFT,true);
+   }else{
+    label(g,10,241,string::f("STEP %02d",stepIndex+1),col,10,NVG_ALIGN_LEFT,true);
+    txt(118,241,pitch==999?"REST":keys[wrap(pitch,12)],white,11);
+   }
    label(g,226,241,c.probability||c.gate||c.timing||d.rule[stepIndex]||d.art[stepIndex]?"FEEL * >":"FEEL >",col,10,NVG_ALIGN_RIGHT,true);
    control(pinStep,c.pitch?"UNLOCK":"LOCK",c.pitch!=0);
    control(restStep,"REST",c.pitch==1);
@@ -430,6 +486,28 @@ struct Editor:widget::OpaqueWidget {
    else button(5,275,108,24,c.repeats?string::f("HITS  x%d",c.repeats):"HITS  AUTO");
    button(119,275,113,24,c.velocity?string::f("VELOCITY  %d%%",c.velocity):"VELOCITY  AUTO");
   }else if(page==2){
+   if(grooveOpen){
+    txt(118,42,"GROOVE FROM TRACK",col,11);
+    for(int i=0;i<9;i++){
+     if(i==t+1){txt(sourcePad(i).getCenter().x,68,"-",muted);continue;}
+     control(sourcePad(i),i?std::to_string(i):"OFF",m->val(GrooveSource+t)==i);
+    }
+    const char* names[]={"TIMING","VELOCITY","GATE LENGTH"};
+    for(int i=0;i<3;i++){
+     auto pad=depthPad(i);int amount=m->val(grooveIds[i+1]+t);
+     float y=pad.pos.y;
+     rect(g,5,y,227,30,rgb(0x262629),3);
+     label(g,11,y+12,names[i],white,11,NVG_ALIGN_LEFT,true);
+     label(g,226,y+12,string::f("%d%%",amount),col,11,NVG_ALIGN_RIGHT,true);
+     rect(g,11,y+24,215,2,rgb(0x56565a));
+     rect(g,11,y+24,2.15f*amount,2,col);
+    }
+    txt(118,207,m->filling?"FILL ACTIVE":"FILL STYLE",col,11);
+    for(int i=0;i<5;i++)control(stylePad(i),fillNames[i],m->val(FillStyle+t)==i);
+    txt(118,264,"HOLD FILL OR PATCH FILL IN",muted,10);
+    control(grooveButton,"BACK TO PLAY");
+    return;
+   }
    auto& v=m->view[t];
    int count=std::clamp(v.n.load(),1,64);
    float dx=226.f/count;
@@ -468,7 +546,7 @@ struct Editor:widget::OpaqueWidget {
     if(seed<0)rect(g,5+i%4*57,222+i/4*29,54,24,rgb(0x1b1b1d),3);
     else button(5+i%4*57,222+i/4*29,54,24,std::to_string(seed),seed==pending);
    }
-   txt(118,290,"Tap bars to edit   /   Drag values",muted,10);
+   control(grooveButton,"GROOVE + FILLS >",m->grooveFrom(t)>=0||m->val(FillStyle+t));
   }else if(page==3){
    int queue=m->requested,active=m->activeScene;
    label(g,6,41,storing?"STORE SCENE":"SCENES",col,12,NVG_ALIGN_LEFT,true);
@@ -485,6 +563,7 @@ struct Editor:widget::OpaqueWidget {
      int bpm=scene.data[8*perTrack],root=wrap(scene.data[8*perTrack+1],12);
      int mode=std::clamp(scene.data[8*perTrack+2].load(),0,customMode);
      std::string state=storing?"REPLACE":armed?"QUEUED":live?"ACTIVE":string::f("%d BPM",bpm);
+     if(m->val(SceneName+i)&&!storing&&!armed)state=partNames[m->val(SceneName+i)];
      label(g,x+33,y+10,state,armed||live?col:white,10,NVG_ALIGN_LEFT,true);
      label(g,x+33,y+24,std::string(keys[root])+" "+modes[mode],muted,9,NVG_ALIGN_LEFT,true);
     }else txt(x+69,y+17,storing?"SAVE HERE":"EMPTY",storing?col:muted,10);
@@ -527,7 +606,7 @@ struct Editor:widget::OpaqueWidget {
    for(int i=0;i<8;i++){
     int scene=m->val(SceneAt+i),degree=m->val(ChordAt+i);
     bool missing=scene&&!m->bank[scene-1].valid;
-    if((scene&&!missing)||degree)totalBars+=m->val(BarsAt+i);
+    if((scene&&!missing)||degree)totalBars+=m->val(BarsAt+i)*m->val(RepeatsAt+i);
     txt(51+i*24,67,std::to_string(i+1),pos==i?col:muted,10);
     if(i==pos)rect(g,41+24*i,74,21,2,col);
     for(int r=0;r<3;r++){
@@ -543,6 +622,7 @@ struct Editor:widget::OpaqueWidget {
     string::f("%d bars   /   Tap CHAIN to start",totalBars);
    if(pos>=0){
     status=string::f("PART %d   BAR %d/%d",pos+1,m->formBar.load(),m->val(BarsAt+pos));
+    if(m->val(TitleAt+pos))status=std::string(partNames[m->val(TitleAt+pos)])+string::f(" %d/%d  BAR %d",m->partRepeat.load(),m->val(RepeatsAt+pos),m->formBar.load());
     if(degree){
      ScaleMap scale;scale.mode=m->val(Scale);scale.set(m->val(Mask));auto notes=scale.notes();
      status+="   ";

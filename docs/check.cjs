@@ -136,7 +136,16 @@ try {
   if(ext==='vcv')assert.deepEqual(JSON.parse(got),JSON.parse(original));
   else assert(got.equals(original));
  }
- await p.click('.fullSong');
+ await go('patch');
+ for(const width of [1440,390]){
+  await p.setViewportSize({width,height:900});
+  const relay=p.locator('.fullSong[href="#relay"]'),mercy=p.locator('.fullSong[href="#mercy"]');
+  const box=await relay.boundingBox(),next=await mercy.boundingBox();
+  assert(box.width===next.width&&box.x===next.x&&box.y+box.height<next.y);
+  await relay.screenshot({path:'build/relay-card-'+width+'.png'});
+ }
+ await p.setViewportSize({width:1440,height:940});
+ await go('vespers');await p.click('.fullSong');
  await p.waitForSelector('#songGrid');
  await p.locator('audio').evaluate(a=>{a.muted=true});
  for(let i=0;i<8;i++){
@@ -274,11 +283,31 @@ try {
  await p.selectOption('#count1','6');await p.selectOption('#spacing','Faster');
  await p.selectOption('#glide','100');await p.check('#legato');await p.click('#changed');
  await p.waitForFunction(()=>ctx&&ctx.state==='running');await p.click('#feelStop');
+ await go('edit/phrase');await p.click('#phraseSteps button:nth-child(3)');
+ assert.match(await p.innerText('#phraseReason'),/Leave space/);
+ await p.uncheck('#makeSpace');assert.equal(await p.locator('#phraseSteps .silent').count(),0);
+ await p.selectOption('#landOn','Rest');assert.match(await p.innerText('#phraseReason'),/Land on rest/);
+ await p.click('#hearB');await p.waitForFunction(()=>ctx&&ctx.state==='running');await p.click('#phraseStop');
+ await p.locator('#phraseLab').screenshot({path:'build/phrase-lab.png'});
+ await go('play/87');await p.waitForSelector('#relayPatch');
+ await p.click('#nav a[href="#relay"]');await p.waitForSelector('h1:text-is("Velvet Relay")');
+ assert.equal(await p.innerText('h1'),'Velvet Relay');
+ await p.fill('#search','velvet');await p.click('#results [data-go="relay"]');
+ await p.waitForSelector('#relayFile');await p.click('#openGroove');
+ await p.waitForFunction(()=>{const a=document.querySelector('#relay audio');return a.currentTime>6.7&&!a.paused});
+ for(const sel of ['#relayPatch','#relayFile']){
+  const event=p.waitForEvent('download');await p.click(sel);
+  const file=await event,fs=require('node:fs');
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(sel==='#relayPatch'?'examples':'docs/media',file.suggestedFilename()));
+  if(sel==='#relayPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
+  else assert(got.equals(original));
+ }
+ await p.locator('#relay').screenshot({path:'build/relay-tutorial.png'});
  await go('walk');for(let b of await p.locator('.pills button').all()){await b.click();assert.equal(await p.locator('.walk span').count(),16)}
  await go('cv');await p.locator('input[type=range]').first().press('ArrowRight');
- await go('ref');assert.equal(await p.locator('details.entry').count(),97);
+ await go('ref');assert.equal(await p.locator('details.entry').count(),102);
  await p.setViewportSize({width:390,height:844});
- for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','mercy','walk','cv','ref','all']){
+ for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','mercy','relay','walk','cv','ref','all']){
   await go(key);
   let w=await p.evaluate(()=>document.documentElement.scrollWidth);if(w>390)errors.push([key,w]);
  }
