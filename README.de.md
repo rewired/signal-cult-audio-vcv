@@ -1,6 +1,6 @@
 # Signal Cult Audio für VCV Rack
 
-> **Offene Beta** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
+> **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
 **[Interaktives Handbuch](https://rewired.github.io/signal-cult-audio-vcv/#all)** · [Melodielabor](https://rewired.github.io/signal-cult-audio-vcv/#lab) · [Beispiele anhören](https://rewired.github.io/signal-cult-audio-vcv/#patch) · [English](README.md)
 
