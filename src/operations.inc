@@ -1,0 +1,224 @@
+ // Commands from the display are executed on the engine thread at control rate.
+ PatternData pattern[8];
+ SceneSlot bank[8];
+ ScaleMap map;
+ int clipboard[perTrack+3]{};
+ std::atomic<int> copied{-1},requested{-1},activeScene{-1},liveRoot{0},liveWeight{0};
+ dsp::RingBuffer<int,32> commands;
+ int clockCount=0;
+ std::atomic<int> formPos{-1},formBar{0},chordDegree{0};
+ void rewindForm(){formPos=-1;formBar=0;chordDegree=0;}
+ // Called once on the downbeat. Empty or missing scenes never erase the live pattern.
+ int advanceForm(){
+  int pos=formPos.load();
+  if(pos>=0&&formBar<val(BarsAt+pos)){++formBar;return -1;}
+  for(int k=0;k<8;k++){
+   if(++pos==8){
+    if(!val(FormLoop)){put(FormOn,0);break;}
+    pos=0;
+   }
+   int scene=val(SceneAt+pos)-1,degree=val(ChordAt+pos);
+   bool saved=scene>=0&&bank[scene].valid;
+   if(!saved&&!degree)continue;
+   formPos=pos;formBar=1;chordDegree=degree;
+   return saved?scene:-1;
+  }
+  rewindForm();return -1;
+ }
+ void send(int op,int t,int arg=0){if(!commands.full())commands.push((arg<<8)|(t<<4)|op);}
+ void resetPerformance(){
+  for(auto& d:pattern)d.clear();
+  for(auto& scene:bank)scene.valid=false;
+  requested=-1;activeScene=-1;copied=-1;commands.clear();clockCount=0;rewindForm();
+  elapsed=0;period=.5;seedCV=seedTrack=-1;
+ }
+ void configureExtras(){
+  configInput(RootIn,"Root (1 V/oct)");configInput(WeightIn,"Weight (0 to 10 V)");
+  configInput(OctaveIn,"Track octave (+/-5 V)");configInput(HumanizeIn,"HMNZ (Humanize) CV (0 to 10 V)");
+  auto number=[&](int i,int lo,int hi,int def,std::string name){
+   auto q=configParam(i,lo,hi,def,name);q->snapEnabled=true;return q;
+  };
+  configSwitch(Page,0,5,0,"Display",{"All","Edit","Play","Bank","Key","Form"})->randomizeEnabled=false;
+  configSwitch(FormOn,0,1,0,"Arrangement",{"Off","On"});
+  configSwitch(FormLoop,0,1,1,"Arrangement playback",{"Once","Loop"});
+  for(int i=0;i<8;i++){
+   auto part="Part "+std::to_string(i+1)+" / ";
+   auto trk="Track "+std::to_string(i+1)+" / ";
+   number(SceneAt+i,0,8,0,part+"Scene (0 = keep)");
+   number(BarsAt+i,1,16,1,part+"Bars");
+   number(ChordAt+i,0,12,0,part+"Scale degree (0 = free)");
+   configSwitch(RoleAt+i,0,4,0,trk+"Chord role",{roles,roles+5});
+   configSwitch(ReplyAt+i,0,5,0,trk+"Motif reply",{replies,replies+6});
+   configSwitch(PhraseAt+i,0,3,1,trk+"Motif steps",{"2","4","8","16"});
+  }
+  for(int id=FormOn;id<paramCount;id++)getParamQuantity(id)->randomizeEnabled=false;
+  number(GlobalSwing,0,45,0,"Master swing %");
+  number(Mask,1,4095,1193,"Custom scale mask")->randomizeEnabled=false;
+  configSwitch(Quant,0,1,1,"Scene launch",{"Beat","Bar (4 beats)"})->randomizeEnabled=false;
+  for(int t=0;t<8;t++){
+   auto prefix=std::to_string(t+1)+" / ";
+   configOutput(VelOut+t,prefix+"Velocity (0 to 10 V)");
+   for(int c=0;c<ExtraCount;c++){
+    auto s=extraSpec[c];
+    auto q=number(extra(t,c),s.lo,s.hi,s.initial,prefix+s.name);
+    if(c==Protect||c==Morph)q->randomizeEnabled=false;
+   }
+  }
+ }
+ void readMap(){
+  map.mode=val(Scale);map.set(val(Mask));
+  map.root=inputs[RootIn].isConnected()?wrap(int(std::round(clamp(inputs[RootIn].getVoltage(),-10.f,10.f)*12)),12):val(Root);
+  map.weight=std::clamp(val(Weight)+int(std::round(clamp(inputs[WeightIn].getVoltage(),-10.f,10.f)*10)),0,100);
+  liveRoot=map.root;liveWeight=map.weight;
+ }
+ void storeTrack(int t,int* dest){
+  for(int i=0;i<trackParamCount;i++)*dest++=val(pid(t,i));
+  for(int i=0;i<ExtraCount;i++)*dest++=val(extra(t,i));
+  for(auto& cell:pattern[t].cell)*dest++=cell.load();
+  for(auto& b:pattern[t].b)*dest++=b.load();
+ }
+ void put(int i,int value){
+  auto q=getParamQuantity(i);
+  params[i].setValue(clamp(float(value),q->minValue,q->maxValue));
+ }
+ void loadTrack(int t,const int* src){
+  if(val(extra(t,Protect)))return;
+  for(int i=0;i<trackParamCount;i++)put(pid(t,i),*src++);
+  for(int i=0;i<ExtraCount;i++){
+   if(i!=Protect)put(extra(t,i),*src);
+   ++src;
+  }
+  for(auto& cell:pattern[t].cell)cell=Cell::unpack(*src++).pack();
+  for(auto& b:pattern[t].b)b=Cell::unpack(*src++).pack();
+  v[t].pending=-1;v[t].line.lastSeed=-1;
+ }
+ void storeScene(int slot){
+  auto& s=bank[slot];s.valid=false;
+  int data[sceneSize];
+  for(int t=0;t<8;t++)storeTrack(t,data+t*perTrack);
+  for(int i=0;i<10;i++)data[8*perTrack+i]=val(currentGlobals[i]);
+  for(int i=0;i<sceneSize;i++)s.data[i].store(data[i],std::memory_order_relaxed);
+  s.valid=true;activeScene=slot;
+ }
+ void launch(int slot){
+  auto& s=bank[slot];if(!s.valid)return;
+  int data[sceneSize];
+  for(int i=0;i<sceneSize;i++)data[i]=s.data[i].load(std::memory_order_relaxed);
+  for(int t=0;t<8;t++){
+   if(val(extra(t,Protect)))continue;
+   loadTrack(t,data+t*perTrack);
+   v[t].started=false;v[t].count=0;v[t].phase=0;v[t].ev={};
+  }
+  for(int i=0;i<10;i++)put(currentGlobals[i],data[8*perTrack+i]);
+  activeScene=slot;
+ }
+ Sound sound(int t,int j,const Line& src,bool morph=true){
+  auto& x=v[t];auto& l=x.line;auto& d=pattern[t];
+  auto notes=map.notes();
+  auto ev=l.event(j,src,map.mode,map.root,map.weight,notes);
+  int reply=val(ReplyAt+t),span=phraseSteps[val(PhraseAt+t)];
+  if(reply&&(j/span)%2){
+   // Pair adjacent blocks. Only pitch is borrowed; the answer keeps its own rhythm.
+   int start=j/(2*span)*(2*span);
+   auto pitchAt=[&](int i){
+    int pin=Cell::unpack(d.cell[i]).pitch;
+    return pin>1?map.snap(pin-128):l.event(i,src,map.mode,map.root,map.weight,notes).semi;
+   };
+   int p=pitchAt(start+(reply==5?span-1-j%span:j%span));
+   if(reply==2||reply==3)p=shiftDegree(notes,map.root,p,reply==2?2:-2);
+   if(reply==4)p=map.snap(2*pitchAt(start)-p-map.root);
+   ev.semi=p;
+  }
+  int n=l.p[Length],hits=std::min(n,x.fx[Pulses]);
+  if(hits)ev.hit=wrap((j-x.fx[Rotation]+l.p[Shift])*hits,n)<hits;
+  int rat=x.fx[Repeats];
+  int vel=std::clamp(x.fx[Velocity]+(int(mix(991u*l.p[Seed]+j)%201)-100)*x.fx[Spread]/100,1,100);
+  int amount=morph?x.fx[Morph]:0;
+  if(amount){
+   auto b=Cell::unpack(d.b[j].load());
+   if(b.pitch){
+    if(b.pitch>1)ev.semi=map.snap(int(std::round(((ev.semi-map.root)*(100-amount)+(b.pitch-128)*amount)/100.f)));
+    if(int(mix(7907+j)%100)<amount){ev.hit=b.pitch!=1;rat=std::max(1,b.repeats);}
+    vel=(vel*(100-amount)+b.velocity*amount+50)/100;
+   }
+  }
+  int degree=chordDegree.load(),role=val(RoleAt+t);
+  if(degree&&role)ev.semi=voiceChord(notes,map.root,ev.semi,degree-1,role);
+  auto cell=Cell::unpack(d.cell[j].load());
+  if(cell.pitch){
+   ev.hit=cell.pitch!=1;
+   if(ev.hit)ev.semi=map.snap(cell.pitch-128);
+  }
+  if(cell.velocity)vel=cell.velocity;
+  if(cell.repeats)rat=cell.repeats;
+  if(rat>1)ev.tied=false;
+  return {ev,rat,vel};
+ }
+ void perform(int code){
+  int t=(code>>4)&7,arg=code>>8;
+  auto& d=pattern[t];
+  switch(code&15){
+   case CopyTrack:
+    storeTrack(t,clipboard);
+    clipboard[perTrack]=val(RoleAt+t);clipboard[perTrack+1]=val(ReplyAt+t);clipboard[perTrack+2]=val(PhraseAt+t);
+    copied=t;break;
+   case PasteTrack:
+    if(copied>=0&&!val(extra(t,Protect))){
+     loadTrack(t,clipboard);
+     put(RoleAt+t,clipboard[perTrack]);put(ReplyAt+t,clipboard[perTrack+1]);put(PhraseAt+t,clipboard[perTrack+2]);
+     if(val(pid(t,Follow))==t+1)params[pid(t,Follow)].setValue(0);
+    }
+    break;
+   case CaptureB:{
+    auto& src=source(t);
+    for(int j=0;j<v[t].line.p[Length];j++){
+     auto s=sound(t,j,src,false);
+     d.b[j]=Cell{s.event.hit?std::clamp(s.event.semi-map.root+128,2,255):1,s.repeats,s.velocity}.pack();
+    }
+    for(int j=v[t].line.p[Length];j<64;j++)d.b[j]=d.b[j%v[t].line.p[Length]].load();
+    params[extra(t,Morph)].setValue(0);
+    break;
+   }
+   case ClearB:for(auto& b:d.b)b=0;params[extra(t,Morph)].setValue(0);break;
+   case RecallSeed:if(arg<=999)v[t].pending=arg;break;
+   case SaveScene:storeScene(t);break;
+   case ClearEdits:for(auto& cell:d.cell)cell=0;break;
+  }
+ }
+ void writePerformance(json_t* root){
+  auto tracks=json_array();
+  for(auto& d:pattern){
+   auto a=json_array();
+   for(auto& x:d.cell)json_array_append_new(a,json_integer(x.load()));
+   for(auto& x:d.b)json_array_append_new(a,json_integer(x.load()));
+   for(auto& x:d.history)json_array_append_new(a,json_integer(x.load()));
+   json_array_append_new(tracks,a);
+  }
+  json_object_set_new(root,"steps",tracks);
+  auto scenes=json_array();
+  for(auto& slot:bank){
+   auto a=json_array();
+   if(slot.valid)for(auto& x:slot.data)json_array_append_new(a,json_integer(x.load()));
+   json_array_append_new(scenes,a);
+  }
+  json_object_set_new(root,"scenes",scenes);
+ }
+ void readPerformance(json_t* root){
+  resetPerformance();
+  for(int t=0;t<8;t++){
+   auto a=json_array_get(json_object_get(root,"steps"),t);
+   if(json_array_size(a)==136){
+    auto get=[&](int i){return int(json_integer_value(json_array_get(a,i)));};
+    for(int i=0;i<64;i++){
+     pattern[t].cell[i]=Cell::unpack(get(i)).pack();
+     pattern[t].b[i]=Cell::unpack(get(i+64)).pack();
+    }
+    for(int i=0;i<8;i++)pattern[t].history[i]=std::clamp(get(i+128),-1,999);
+   }
+   auto scene=json_array_get(json_object_get(root,"scenes"),t);
+   if(json_array_size(scene)==sceneSize){
+    for(int i=0;i<sceneSize;i++)bank[t].data[i]=json_integer_value(json_array_get(scene,i));
+    bank[t].valid=true;
+   }
+  }
+ }

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.vcv text eol=lf
+*.ttf binary
+*.png binary
+*.flac binary
+*.mid binary

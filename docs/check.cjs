@@ -1,0 +1,197 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path');
+const url=process.env.MANUAL_URL||require('node:url').pathToFileURL(path.resolve('Drift.html')).href;
+(async()=>{
+const browser=await chromium.launch({executablePath:process.env.BROWSER_EXE,headless:true,args:['--disable-background-networking']});
+try {
+ const p=await browser.newPage({viewport:{width:1440,height:940},acceptDownloads:true}); p.setDefaultTimeout(15000);
+ const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(url))errors.push(r.url())});
+ const go=async(key)=>{await p.goto(url+'#'+key);await p.waitForFunction(k=>pages[page]===k.split('/')[0],key);await p.waitForTimeout(100)};
+ p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url().slice(0,150)])});
+ await p.goto(url);await p.evaluate(()=>document.fonts.ready);
+ assert.equal(await p.locator('html').getAttribute('lang'),'en');
+ assert.equal(await p.evaluate(()=>titles[7]),'Melody lab');
+ const captures=await p.evaluate(async()=>{
+  const results=[];
+  for(const [i,src] of images.entries()){
+   const img=new Image();img.src=src;await img.decode();
+   const c=document.createElement('canvas').getContext('2d');
+   c.drawImage(img,597,718,324,29,0,0,324,29);
+   const active=[];
+   for(let tab=0;tab<6;tab++){
+    const [r,g]=c.getImageData(5+54*tab,3,1,1).data;
+    if(g-r>100)active.push(tab);
+   }
+   results.push(active);
+  }
+  return results;
+ });
+ assert.deepEqual(captures,Array.from({length:12},(_,i)=>[i%6]));
+ await p.screenshot({path:'build/book.png'});
+ for(let page of ['all','edit','play','bank','key','form']){
+  await go(page);
+  await p.click('#next');await p.click('#prev');await p.click('#theme');await p.click('#pins');await p.click('#size');await p.click('#size');
+  assert(await p.locator('.board img').evaluate(i=>i.naturalWidth===1250));
+  const n=await p.locator('.pin').count();console.log(page,n);
+  await p.evaluate(()=>document.querySelectorAll('.hot[data-id]').forEach(x=>x.click()));
+ }
+ for(const query of ['chord progression','motif reply','chain','hmnz','humanize','cyc chance','cycle chance','mutate','mutation','chance','follow','variation','degrees','rotate','length','direction','morph','ratchet','swing','velocity','spread','octave jump','phase shift','zigzag','rebound','clusters','scatter','return']){
+  await p.fill('#search',query);
+  assert(await p.locator('#results button').count()>0,query);
+ }
+ await p.fill('#search','motif reply');await p.locator('#results button').first().click();
+ await p.waitForURL('**#form/58');
+ const formDownload=p.waitForEvent('download');await p.locator('.try button').first().click();
+ assert.equal((await formDownload).suggestedFilename(),'Drift - Call and Response.vcv');
+ await p.locator('.try button').last().click();await p.waitForURL('**#lab');await p.waitForSelector('#listen');
+ await p.fill('#search','morph');await p.locator('#results button').first().click();await p.waitForSelector('.guide');
+ await go('lab');await p.click('#listen');await p.waitForTimeout(330);assert(await p.evaluate(()=>seq>=2));await p.click('#listen');
+ await p.locator('.step').nth(3).click();await p.click('#roll');
+ await p.screenshot({path:'build/lab.png'});
+ let d=p.waitForEvent('download');await p.click('#save');await (await d).saveAs('build/export.vcv');
+ const saved=JSON.parse(require('fs').readFileSync('build/export.vcv','utf8')).modules[0];
+ assert.equal(saved.data.scenes.length,8);assert(saved.data.scenes.every(s=>s.length===1322));
+ assert(saved.data.scenes[0][39]);assert.equal(saved.data.scenes[0][8],+await p.inputValue('#lab-seed'));
+ assert.equal(saved.params.find(x=>x.id===308).value,1);
+ await p.selectOption('#span','3');assert.equal(await p.locator('.step').count(),32);
+ await p.selectOption('#reply','4');await p.selectOption('#role','3');
+ await p.click('#bass');await p.click('#mute');assert.equal(await p.innerText('#mute'),'Unmute');
+ await p.click('#lead');assert.equal(await p.inputValue('#role'),'3');assert.equal(await p.inputValue('#reply'),'4');
+ await p.selectOption('#scene','2');assert.equal(await p.innerText('#chain'),'Chain off');
+ await p.click('#chain');assert.equal(await p.innerText('#chord'),'C');
+ await p.selectOption('[aria-label="Part 1 Bars"]','1');
+ await p.locator('#lab-bpm').fill('200');
+ await p.click('#listen');await p.waitForFunction(()=>document.querySelector('#chord').textContent==='Am');
+ assert.equal(await p.innerText('#tones'),'A · C · E');
+ await p.click('#restart');assert.equal(await p.innerText('#chord'),'C');
+ await p.click('#listen');await p.click('#loop');
+ for(let i=2;i<=4;i++)for(let field of ['Scene','Degree'])await p.selectOption('[aria-label="Part '+i+' '+field+'"]','0');
+ await p.click('#listen');await p.waitForFunction(()=>document.querySelector('#chain').textContent==='Chain off');
+ await p.click('#listen');
+ await go('patch');
+ for(const width of [1800,1440,1080,390]){
+  await p.setViewportSize({width,height:940});
+  const visible=await p.locator('.patchbox img').evaluate(async img=>{
+   await img.decode();
+   const box=img.parentElement.getBoundingClientRect(),r=img.getBoundingClientRect();
+   return img.naturalWidth===1250 && r.top+r.height*430/img.naturalHeight<=box.bottom+1 && r.top+r.height*240/img.naturalHeight>=box.top-2;
+  });
+  assert(visible,'First patch must show both rows at '+width);
+  const cards=await p.locator('.patches .card').evaluateAll(nodes=>nodes.map(el=>{
+   const {x,y,width,height}=el.getBoundingClientRect();
+   return {x,y,width,height,player:el.querySelector('audio').getBoundingClientRect().top};
+  }));
+  assert.equal(cards.length,4);
+  if(width>680){
+   assert.equal(cards[0].x,cards[2].x);assert.equal(cards[1].x,cards[3].x);
+   assert(cards[1].x>cards[0].x && cards[2].y>cards[0].y);
+   for(const j of [0,2])assert.equal(cards[j].player,cards[j+1].player);
+   assert(cards.every(c=>c.width===cards[0].width && c.height===cards[0].height));
+  }else assert(cards.every((c,j)=>c.x===cards[0].x && (!j||c.y>cards[j-1].y)));
+  const offsets=await p.locator('.patches .card').evaluateAll(cards=>cards.map(card=>card.getBoundingClientRect().bottom-card.querySelector('button').getBoundingClientRect().bottom));
+  assert(Math.max(...offsets)-Math.min(...offsets)<2);
+ }
+ await p.setViewportSize({width:1440,height:940});
+ for(let i=0;i<4;i++){let d=p.waitForEvent('download');await p.locator('.card button').nth(i).click();assert.equal((await d).suggestedFilename(),['Drift - Four Scenes.vcv','Drift - Stereo Canon.vcv','Drift - Call and Response.vcv','Drift - Black Vespers.vcv'][i])}
+ const demos=['scenes','canon','response'];
+ for(const [i,key] of demos.entries()){
+  await go('patch');
+  await p.click('#mix'+i+' a[href="#'+key+'"]');
+  await p.waitForSelector('#preview audio');
+  assert.equal(await p.locator('.voice').count(),7);
+  const duration=[40,48,38.4][i];
+  await p.locator('audio').evaluate(a=>{a.muted=true});
+  await p.click('#preview input');
+  for(let j=0;j<8;j++){
+   await p.locator('.parts button').nth(j).click();
+   await p.waitForFunction(([t,d])=>{const a=document.querySelector('audio');return a.loop && !a.paused && Math.abs(a.duration-d)<.01 && a.currentTime>t && a.currentTime<t+2},[j*duration/8,duration]);
+  }
+  for(const [selector,ext] of [['button','vcv'],['a','flac']]){
+   const event=p.waitForEvent('download');await p.click('#preview '+selector);
+   const file=await event,fs=require('node:fs');
+   assert.equal(file.suggestedFilename(),'Drift - '+['Four Scenes','Stereo Canon','Call and Response'][i]+'.'+ext);
+   const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/media',file.suggestedFilename()));
+   if(ext==='vcv')assert.deepEqual(JSON.parse(got),JSON.parse(original));
+   else assert(got.equals(original));
+  }
+  await p.screenshot({path:'build/'+key+'-guide.png'});
+ }
+ await go('patch');
+ await p.screenshot({path:'build/album.png',fullPage:true});
+ await p.click('#mix3 a[href="#vespers"]');
+ await p.waitForSelector('.parts button');
+ assert.equal(await p.locator('.voice').count(),6);
+ assert.equal(await p.locator('.score span').count(),184);
+ await p.locator('audio').evaluate(a=>{a.muted=true});
+ await p.click('#listen input');
+ for(let i of [0,4,7]){
+  await p.locator('.parts button').nth(i).click();
+  await p.waitForFunction(t=>{const a=document.querySelector('audio');return a.loop && !a.paused && a.duration===60 && a.currentTime>t && a.currentTime<t+2},i*7.5);
+ }
+ await p.screenshot({path:'build/vespers.png'});
+ for(const [selector,ext] of [['button','vcv'],['a','flac']]){
+  const event=p.waitForEvent('download');await p.click('#listen '+selector);
+  const file=await event,fs=require('node:fs');
+  assert.equal(file.suggestedFilename(),'Drift - Black Vespers.'+ext);
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/media',file.suggestedFilename()));
+  if(ext==='vcv')assert.deepEqual(JSON.parse(got),JSON.parse(original));
+  else assert(got.equals(original));
+ }
+ await p.click('.fullSong');
+ await p.waitForSelector('#songGrid');
+ await p.locator('audio').evaluate(a=>{a.muted=true});
+ for(let i=0;i<8;i++){
+  await p.locator('.songParts button').nth(i).click();
+  await p.waitForFunction(t=>{const a=document.querySelector('audio');return !a.paused && a.duration===240 && a.currentTime>t && a.currentTime<t+2},30*i);
+  await p.evaluate(()=>document.querySelector('audio').pause());
+  assert.equal(await p.innerText('#songBar'),'Bar '+(8*i+1)+' / 64');
+ }
+
+ await p.click('#barNext');assert.equal(await p.innerText('#songBar'),'Bar 58 / 64');
+ await p.click('#barBack');assert.equal(await p.locator('#songGrid .now').count(),7);
+ await p.screenshot({path:'build/song-guide.png'});
+ for(const sel of ['#songPatch','#songAudio','a[download$=".mid"]']){
+  const event=p.waitForEvent('download',{timeout:15000});await p.click(sel);
+  const file=await event,fs=require('node:fs');
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/media',file.suggestedFilename()));
+  if(sel==='#songPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
+  else assert(got.equals(original));
+ }
+ await go('patch');await p.click('a.fullSong[href="#druckkammer"]');
+ await p.waitForSelector('#techGrid');await p.evaluate(()=>document.querySelector('audio').muted=true);
+ for(let i=0;i<8;i++){
+  await p.locator('.songParts button').nth(i).click();
+  await p.waitForFunction(t=>{const a=document.querySelector('audio');return !a.paused && Math.abs(a.duration-236.3077)<.01 && a.currentTime>t && a.currentTime<t+1},i*3840/130);
+  await p.evaluate(()=>document.querySelector('audio').pause());
+  assert.equal(await p.innerText('#techBar'),'Bar '+(16*i+1)+' / 128');
+ }
+ await p.click('#techRepeat');
+ await p.waitForFunction(()=>{const a=document.querySelector('audio');return a.loop && !a.paused && Math.abs(a.duration-29.53846)<.01});
+ await p.evaluate(()=>document.querySelector('audio').pause());
+ assert.equal(await p.innerText('#techBar'),'Bar 81 / 128');
+ assert.equal(await p.locator('#techGrid .now').count(),8);
+ await p.click('#techNext');assert.equal(await p.innerText('#techBar'),'Bar 82 / 128');
+ await p.click('#techPrev');await p.selectOption('#techMode',{index:1});
+ assert((await p.innerText('#techGrid')).includes('Acid'));
+ await p.screenshot({path:'build/tech-guide.png'});
+ await p.click('#techRepeat');
+ await p.waitForFunction(()=>{const a=document.querySelector('audio');return !a.loop && a.currentTime>147 && a.currentTime<150});
+ await p.evaluate(()=>document.querySelector('audio').pause());
+ for(const sel of ['#techPatch','#techFull','#techCut']){
+  const event=p.waitForEvent('download',{timeout:15000});await p.click(sel);
+  const file=await event,fs=require('node:fs');
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/media',file.suggestedFilename()));
+  if(sel==='#techPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
+  else assert(got.equals(original));
+ }
+ await go('walk');for(let b of await p.locator('.pills button').all()){await b.click();assert.equal(await p.locator('.walk span').count(),16)}
+ await go('cv');await p.locator('input[type=range]').first().press('ArrowRight');
+ await go('ref');assert.equal(await p.locator('details.entry').count(),69);
+ await p.setViewportSize({width:390,height:844});
+ for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','walk','cv','ref','all']){
+  await go(key);
+  let w=await p.evaluate(()=>document.documentElement.scrollWidth);if(w>390)errors.push([key,w]);
+ }
+ await p.screenshot({path:'build/mobile.png'});
+ console.log('Browser errors',errors);assert.equal(errors.length,0);
+}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

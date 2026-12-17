@@ -1,0 +1,2096 @@
+{
+  "version": "2.6.6",
+  "zoom": -0.55,
+  "gridOffset": [
+    -2,
+    -0.12
+  ],
+  "modules": [
+    {
+      "id": 1,
+      "model": "Drift",
+      "plugin": "DriftLab",
+      "version": "2.0.0.5",
+      "pos": [
+        0,
+        0
+      ],
+      "params": [
+        {
+          "id": 5,
+          "value": 64
+        },
+        {
+          "id": 6,
+          "value": 2
+        },
+        {
+          "id": 7,
+          "value": 9
+        },
+        {
+          "id": 12,
+          "value": 0
+        },
+        {
+          "id": 16,
+          "value": 100
+        },
+        {
+          "id": 19,
+          "value": 78
+        },
+        {
+          "id": 24,
+          "value": 34
+        },
+        {
+          "id": 25,
+          "value": 16
+        },
+        {
+          "id": 26,
+          "value": 8
+        },
+        {
+          "id": 28,
+          "value": 0
+        },
+        {
+          "id": 44,
+          "value": 100
+        },
+        {
+          "id": 47,
+          "value": 76
+        },
+        {
+          "id": 52,
+          "value": 35
+        },
+        {
+          "id": 53,
+          "value": 16
+        },
+        {
+          "id": 54,
+          "value": 8
+        },
+        {
+          "id": 56,
+          "value": 0
+        },
+        {
+          "id": 72,
+          "value": 100
+        },
+        {
+          "id": 75,
+          "value": 80
+        },
+        {
+          "id": 80,
+          "value": 36
+        },
+        {
+          "id": 81,
+          "value": 16
+        },
+        {
+          "id": 82,
+          "value": 8
+        },
+        {
+          "id": 84,
+          "value": 0
+        },
+        {
+          "id": 100,
+          "value": 100
+        },
+        {
+          "id": 103,
+          "value": 16
+        },
+        {
+          "id": 108,
+          "value": 37
+        },
+        {
+          "id": 109,
+          "value": 64
+        },
+        {
+          "id": 110,
+          "value": 13
+        },
+        {
+          "id": 112,
+          "value": 0
+        },
+        {
+          "id": 128,
+          "value": 100
+        },
+        {
+          "id": 131,
+          "value": 47
+        },
+        {
+          "id": 136,
+          "value": 38
+        },
+        {
+          "id": 137,
+          "value": 64
+        },
+        {
+          "id": 138,
+          "value": 13
+        },
+        {
+          "id": 140,
+          "value": 0
+        },
+        {
+          "id": 156,
+          "value": 100
+        },
+        {
+          "id": 159,
+          "value": 22
+        },
+        {
+          "id": 164,
+          "value": 39
+        },
+        {
+          "id": 165,
+          "value": 8
+        },
+        {
+          "id": 166,
+          "value": 13
+        },
+        {
+          "id": 168,
+          "value": 1
+        },
+        {
+          "id": 200,
+          "value": 1
+        },
+        {
+          "id": 228,
+          "value": 1
+        },
+        {
+          "id": 248,
+          "value": 0
+        },
+        {
+          "id": 256,
+          "value": 0
+        },
+        {
+          "id": 264,
+          "value": 0
+        },
+        {
+          "id": 272,
+          "value": 0
+        },
+        {
+          "id": 280,
+          "value": 0
+        },
+        {
+          "id": 288,
+          "value": 0
+        },
+        {
+          "id": 307,
+          "value": 5
+        },
+        {
+          "id": 308,
+          "value": 1
+        },
+        {
+          "id": 309,
+          "value": 1
+        },
+        {
+          "id": 318,
+          "value": 2
+        },
+        {
+          "id": 319,
+          "value": 2
+        },
+        {
+          "id": 320,
+          "value": 2
+        },
+        {
+          "id": 321,
+          "value": 2
+        },
+        {
+          "id": 322,
+          "value": 2
+        },
+        {
+          "id": 323,
+          "value": 2
+        },
+        {
+          "id": 324,
+          "value": 2
+        },
+        {
+          "id": 325,
+          "value": 2
+        },
+        {
+          "id": 326,
+          "value": 1
+        },
+        {
+          "id": 327,
+          "value": 6
+        },
+        {
+          "id": 328,
+          "value": 4
+        },
+        {
+          "id": 329,
+          "value": 5
+        },
+        {
+          "id": 330,
+          "value": 1
+        },
+        {
+          "id": 331,
+          "value": 6
+        },
+        {
+          "id": 332,
+          "value": 4
+        },
+        {
+          "id": 333,
+          "value": 5
+        },
+        {
+          "id": 339,
+          "value": 4
+        }
+      ],
+      "data": {
+        "steps": [
+          [
+            104,
+            104,
+            100,
+            100,
+            109,
+            109,
+            99,
+            99,
+            104,
+            104,
+            100,
+            100,
+            109,
+            109,
+            99,
+            99,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            119,
+            119,
+            119,
+            119,
+            121,
+            121,
+            118,
+            118,
+            119,
+            118,
+            119,
+            119,
+            121,
+            121,
+            118,
+            118,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            123,
+            123,
+            128,
+            128,
+            124,
+            124,
+            128,
+            127,
+            123,
+            123,
+            128,
+            128,
+            124,
+            124,
+            128,
+            127,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            116,
+            1,
+            1,
+            128,
+            1,
+            1,
+            116,
+            1,
+            112,
+            1,
+            1,
+            124,
+            1,
+            1,
+            112,
+            1,
+            121,
+            1,
+            1,
+            133,
+            1,
+            1,
+            121,
+            1,
+            111,
+            1,
+            1,
+            123,
+            1,
+            1,
+            111,
+            1,
+            116,
+            1,
+            1,
+            128,
+            1,
+            1,
+            116,
+            1,
+            112,
+            1,
+            1,
+            124,
+            1,
+            1,
+            112,
+            1,
+            121,
+            1,
+            1,
+            133,
+            1,
+            1,
+            121,
+            1,
+            111,
+            1,
+            1,
+            123,
+            1,
+            1,
+            111,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            1,
+            1,
+            135,
+            142,
+            143,
+            1,
+            142,
+            1,
+            140,
+            1,
+            1,
+            1,
+            135,
+            1,
+            131,
+            1,
+            1,
+            133,
+            135,
+            136,
+            1,
+            135,
+            1,
+            133,
+            130,
+            1,
+            1,
+            1,
+            139,
+            1,
+            1,
+            1,
+            1,
+            1,
+            135,
+            142,
+            143,
+            1,
+            147,
+            1,
+            148,
+            1,
+            147,
+            1,
+            143,
+            1,
+            140,
+            1,
+            1,
+            1,
+            136,
+            135,
+            133,
+            1,
+            131,
+            1,
+            130,
+            1,
+            140,
+            139,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          [
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "model": "AudioInterface2",
+      "plugin": "Core",
+      "version": "2.6.6",
+      "pos": [
+        118,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        46,
+        0
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        55,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.48
+        },
+        {
+          "id": 1,
+          "value": 0.71
+        },
+        {
+          "id": 2,
+          "value": 0.67
+        },
+        {
+          "id": 3,
+          "value": 0.59
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        71,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.7
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "model": "VCF",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        64,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.399
+        },
+        {
+          "id": 2,
+          "value": 0.15
+        },
+        {
+          "id": 3,
+          "value": 0.13
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        77,
+        0
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": -0.048
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        86,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.76
+        },
+        {
+          "id": 1,
+          "value": 0.74
+        },
+        {
+          "id": 2,
+          "value": 0.72
+        },
+        {
+          "id": 3,
+          "value": 0.77
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        95,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.53
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        101,
+        0
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0.052
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        110,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.79
+        },
+        {
+          "id": 1,
+          "value": 0.7
+        },
+        {
+          "id": 2,
+          "value": 0.76
+        },
+        {
+          "id": 3,
+          "value": 0.78
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        119,
+        0
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.5
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        0,
+        1
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        9,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.26
+        },
+        {
+          "id": 1,
+          "value": 0.57
+        },
+        {
+          "id": 2,
+          "value": 0.16
+        },
+        {
+          "id": 3,
+          "value": 0.53
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        25,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.33
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "model": "VCF",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        18,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.505
+        },
+        {
+          "id": 2,
+          "value": 0.36
+        },
+        {
+          "id": 3,
+          "value": 0.225
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        28,
+        1
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0.014
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        37,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.45
+        },
+        {
+          "id": 1,
+          "value": 0.68
+        },
+        {
+          "id": 2,
+          "value": 0.38
+        },
+        {
+          "id": 3,
+          "value": 0.69
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        46,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.39
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "model": "VCO",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        49,
+        1
+      ],
+      "params": [
+        {
+          "id": 2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "model": "ADSR",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        58,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.23
+        },
+        {
+          "id": 1,
+          "value": 0.57
+        },
+        {
+          "id": 2,
+          "value": 0.1
+        },
+        {
+          "id": 3,
+          "value": 0.65
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "model": "VCA-1",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        67,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.21
+        },
+        {
+          "id": 1,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "model": "VCMixer",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        70,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.69
+        },
+        {
+          "id": 1,
+          "value": 1
+        },
+        {
+          "id": 2,
+          "value": 1
+        },
+        {
+          "id": 3,
+          "value": 1
+        },
+        {
+          "id": 4,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "model": "Delay",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        88,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.7117581349478641
+        },
+        {
+          "id": 1,
+          "value": 0.37
+        },
+        {
+          "id": 2,
+          "value": 0.398
+        },
+        {
+          "id": 3,
+          "value": 0.295
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "model": "VCMixer",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        79,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.69
+        },
+        {
+          "id": 1,
+          "value": 1
+        },
+        {
+          "id": 2,
+          "value": 1
+        },
+        {
+          "id": 3,
+          "value": 1
+        },
+        {
+          "id": 4,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "model": "Delay",
+      "plugin": "Fundamental",
+      "version": "2.6.4",
+      "pos": [
+        97,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.6677353201839438
+        },
+        {
+          "id": 1,
+          "value": 0.37
+        },
+        {
+          "id": 2,
+          "value": 0.398
+        },
+        {
+          "id": 3,
+          "value": 0.295
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "model": "Plateau",
+      "plugin": "Valley",
+      "version": "2.4.5",
+      "pos": [
+        106,
+        1
+      ],
+      "params": [
+        {
+          "id": 0,
+          "value": 0.76
+        },
+        {
+          "id": 1,
+          "value": 0.35
+        },
+        {
+          "id": 2,
+          "value": 0.038
+        },
+        {
+          "id": 3,
+          "value": 5.95
+        },
+        {
+          "id": 4,
+          "value": 8.65
+        },
+        {
+          "id": 5,
+          "value": 0.67
+        },
+        {
+          "id": 6,
+          "value": 9
+        },
+        {
+          "id": 7,
+          "value": 0.685
+        },
+        {
+          "id": 8,
+          "value": 8.3
+        },
+        {
+          "id": 9,
+          "value": 6.5
+        },
+        {
+          "id": 10,
+          "value": 0.13
+        },
+        {
+          "id": 11,
+          "value": 0.5
+        },
+        {
+          "id": 12,
+          "value": 2.4
+        }
+      ]
+    }
+  ],
+  "cables": [
+    {
+      "id": 1,
+      "outputModuleId": 1,
+      "outputId": 0,
+      "inputModuleId": 10,
+      "inputId": 0,
+      "color": "#2abdac"
+    },
+    {
+      "id": 2,
+      "outputModuleId": 1,
+      "outputId": 1,
+      "inputModuleId": 11,
+      "inputId": 4,
+      "color": "#e39162"
+    },
+    {
+      "id": 3,
+      "outputModuleId": 11,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 0,
+      "color": "#e39162"
+    },
+    {
+      "id": 4,
+      "outputModuleId": 10,
+      "outputId": 2,
+      "inputModuleId": 13,
+      "inputId": 3,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 5,
+      "outputModuleId": 11,
+      "outputId": 0,
+      "inputModuleId": 13,
+      "inputId": 0,
+      "color": "#e39162"
+    },
+    {
+      "id": 6,
+      "outputModuleId": 13,
+      "outputId": 0,
+      "inputModuleId": 12,
+      "inputId": 1,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 7,
+      "outputModuleId": 1,
+      "outputId": 4,
+      "inputModuleId": 14,
+      "inputId": 0,
+      "color": "#2abdac"
+    },
+    {
+      "id": 8,
+      "outputModuleId": 1,
+      "outputId": 5,
+      "inputModuleId": 15,
+      "inputId": 4,
+      "color": "#e39162"
+    },
+    {
+      "id": 9,
+      "outputModuleId": 15,
+      "outputId": 0,
+      "inputModuleId": 16,
+      "inputId": 0,
+      "color": "#e39162"
+    },
+    {
+      "id": 10,
+      "outputModuleId": 14,
+      "outputId": 1,
+      "inputModuleId": 16,
+      "inputId": 1,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 11,
+      "outputModuleId": 1,
+      "outputId": 8,
+      "inputModuleId": 18,
+      "inputId": 0,
+      "color": "#2abdac"
+    },
+    {
+      "id": 12,
+      "outputModuleId": 1,
+      "outputId": 9,
+      "inputModuleId": 19,
+      "inputId": 4,
+      "color": "#e39162"
+    },
+    {
+      "id": 13,
+      "outputModuleId": 19,
+      "outputId": 0,
+      "inputModuleId": 20,
+      "inputId": 0,
+      "color": "#e39162"
+    },
+    {
+      "id": 14,
+      "outputModuleId": 18,
+      "outputId": 1,
+      "inputModuleId": 20,
+      "inputId": 1,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 15,
+      "outputModuleId": 1,
+      "outputId": 12,
+      "inputModuleId": 22,
+      "inputId": 0,
+      "color": "#2abdac"
+    },
+    {
+      "id": 16,
+      "outputModuleId": 1,
+      "outputId": 13,
+      "inputModuleId": 23,
+      "inputId": 4,
+      "color": "#e39162"
+    },
+    {
+      "id": 17,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 24,
+      "inputId": 0,
+      "color": "#e39162"
+    },
+    {
+      "id": 18,
+      "outputModuleId": 22,
+      "outputId": 2,
+      "inputModuleId": 25,
+      "inputId": 3,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 19,
+      "outputModuleId": 23,
+      "outputId": 0,
+      "inputModuleId": 25,
+      "inputId": 0,
+      "color": "#e39162"
+    },
+    {
+      "id": 20,
+      "outputModuleId": 25,
+      "outputId": 0,
+      "inputModuleId": 24,
+      "inputId": 1,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 21,
+      "outputModuleId": 1,
+      "outputId": 16,
+      "inputModuleId": 26,
+      "inputId": 0,
+      "color": "#2abdac"
+    },
+    {
+      "id": 22,
+      "outputModuleId": 1,
+      "outputId": 17,
+      "inputModuleId": 27,
+      "inputId": 4,
+      "color": "#e39162"
+    },
+    {
+      "id": 23,
+      "outputModuleId": 27,
+      "outputId": 0,
+      "inputModuleId": 28,
+      "inputId": 0,
+      "color": "#e39162"
+    },
+    {
+      "id": 24,
+      "outputModuleId": 26,
+      "outputId": 1,
+      "inputModuleId": 28,
+      "inputId": 1,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 25,
+      "outputModuleId": 1,
+      "outputId": 20,
+      "inputModuleId": 30,
+      "inputId": 0,
+      "color": "#2abdac"
+    },
+    {
+      "id": 26,
+      "outputModuleId": 1,
+      "outputId": 21,
+      "inputModuleId": 31,
+      "inputId": 4,
+      "color": "#e39162"
+    },
+    {
+      "id": 27,
+      "outputModuleId": 31,
+      "outputId": 0,
+      "inputModuleId": 32,
+      "inputId": 0,
+      "color": "#e39162"
+    },
+    {
+      "id": 28,
+      "outputModuleId": 30,
+      "outputId": 0,
+      "inputModuleId": 32,
+      "inputId": 1,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 29,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 1,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 30,
+      "outputModuleId": 16,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 2,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 31,
+      "outputModuleId": 24,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 3,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 32,
+      "outputModuleId": 28,
+      "outputId": 0,
+      "inputModuleId": 40,
+      "inputId": 4,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 33,
+      "outputModuleId": 40,
+      "outputId": 0,
+      "inputModuleId": 42,
+      "inputId": 4,
+      "color": "#c186cc"
+    },
+    {
+      "id": 34,
+      "outputModuleId": 42,
+      "outputId": 0,
+      "inputModuleId": 44,
+      "inputId": 0,
+      "color": "#c186cc"
+    },
+    {
+      "id": 35,
+      "outputModuleId": 44,
+      "outputId": 0,
+      "inputModuleId": 8,
+      "inputId": 0,
+      "color": "#c186cc"
+    },
+    {
+      "id": 36,
+      "outputModuleId": 12,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 1,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 37,
+      "outputModuleId": 20,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 2,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 38,
+      "outputModuleId": 32,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 3,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 39,
+      "outputModuleId": 28,
+      "outputId": 0,
+      "inputModuleId": 41,
+      "inputId": 4,
+      "color": "#82a3d8"
+    },
+    {
+      "id": 40,
+      "outputModuleId": 41,
+      "outputId": 0,
+      "inputModuleId": 43,
+      "inputId": 4,
+      "color": "#c186cc"
+    },
+    {
+      "id": 41,
+      "outputModuleId": 43,
+      "outputId": 0,
+      "inputModuleId": 44,
+      "inputId": 1,
+      "color": "#c186cc"
+    },
+    {
+      "id": 42,
+      "outputModuleId": 44,
+      "outputId": 1,
+      "inputModuleId": 8,
+      "inputId": 1,
+      "color": "#c186cc"
+    }
+  ]
+}

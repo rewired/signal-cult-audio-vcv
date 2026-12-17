@@ -1,0 +1,34 @@
+# Signal Cult Audio · Notices
+
+## Software
+
+Copyright © 2026 rewired-vfx and contributors. The Drift plugin source, manual code, original written documentation and technical patch wiring are licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE). The software comes without warranty. The source corresponding to the Windows binary is available alongside the release at [v0.0.5](https://github.com/rewired/signal-cult-audio-vcv/tree/v0.0.5).
+
+## Music and recordings
+
+Music, arrangements, composed patterns, musical sequences, MIDI performances and sound recordings © 2026 Signal Cult. All rights reserved. These works are excluded from the software license, including musical data in the example patches, scene banks, lab template, transcriptions, FLAC files, bass MIDI, tutorials and both editions of the manual. This covers Four Scenes, Stereo Canon, Call and Response, Black Vespers, Blacker Vespers and Druckkammer.
+
+You may download, play and study the examples and share the unmodified examples with their notices as part of this collection or its manual. No license to sample, publish or redistribute the music separately is granted here. This reservation concerns the supplied works. It does not claim ownership of music you create with Drift.
+
+## Code and assets
+
+| Material | Origin and terms |
+| --- | --- |
+| Sequencer and editor | Drift implements seeded scale selection, mutation, rhythmic distribution, pitch mapping, editing and scene playback in src/. The browser demonstrator is in docs/lab.js. |
+| Integer mixer | The shifts and multipliers in the mix function in src/line.hpp and its JavaScript counterpart match lowbias32 from Chris Wellons’ [hash-prospector](https://github.com/skeeto/hash-prospector). [Unlicense](licenses/hash-prospector.txt). |
+| Panels and diagrams | Signal Cult Audio panel templates in res/Drift*.svg and original signal-flow diagrams in docs/media are covered by the project GPL. |
+| Shared marks | The two res/brand/signal-cult-*.svg files match the [Signal Cult Video marks](https://github.com/rewired/signal-cult-video-vcv/tree/v0.6.1/res/brand). Copyright © 2026 rewired-vfx and contributors. [BSD 3-Clause with Commons Clause 1.0](licenses/Signal-Cult.txt) applies to those separate assets. It does not restrict the GPL code. |
+| Oxanium SemiBold | Copyright 2019 [The Oxanium Project Authors](https://github.com/sevmeyer/oxanium). [SIL Open Font License 1.1](licenses/Oxanium-OFL.txt). The font is included in res/brand and in the manual. Rack supplies its UI font, Share Tech Mono, DSEG7 and Nunito at runtime. |
+| Host and SDK | [VCV Rack Free 2.6.6](https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE.md), copyright © 2016–2023 VCV, GPL-3.0-or-later with the VCV Rack Non-Commercial Plugin License Exception. The SDK supplies API headers, including the controls, DSP utilities and drawing interfaces. Rack supplies the engine, GUI and library services. No SDK or host binary is included. See [Rack dependency notices](https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE-dist.md). |
+| Compiler runtime | MinGW-w64 GCC and libstdc++ with the [GCC Runtime Library Exception 3.1](licenses/GCC-Runtime-Exception.txt). |
+| Rack captures | docs/captures and the example PNGs show real Rack sessions. Component Library artwork © 2016–2023 [VCV](https://vcvrack.com/), [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). The manual adds interactive markers over the panel. Core and [Fundamental](https://github.com/VCVRack/Fundamental/blob/v2/LICENSE.md) module designs © VCV, [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/). Designs remain the property of their respective authors. |
+
+## Patch dependencies
+
+The files in examples/ contain Rack configuration, wiring and musical data. Install the referenced plugins separately. Their binaries, presets and asset libraries are not bundled.
+
+- [VCV Free](https://library.vcvrack.com/Fundamental) 2.6.4, GPL-3.0-or-later source, and Rack Core 2.6.6.
+- [Valley](https://github.com/ValleyAudio/ValleyRackFree) 2.4.5, Plateau by Dale Johnson / Valley Audio Soft, GPL-3.0-or-later.
+- [Vult Modules Free](https://library.vcvrack.com/VultModulesFree) 2.0.17 by Leonardo Laguna Ruiz / Vult-DSP, proprietary. The two full-track tutorials use original routing diagrams. No Trummor panel files are included.
+
+Recordings were rendered from the patches and prepared with FFmpeg. The encoder, Python, Node.js, Playwright and the test browser are external tools. VCV and other product names identify compatibility and their respective owners. Signal Cult Audio is independent of VCV.

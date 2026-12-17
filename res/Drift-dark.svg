@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="690" height="380" viewBox="0 0 690 380">
+<defs><linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#242425"/><stop offset="1" stop-color="#181819"/></linearGradient></defs>
+<rect width="690" height="380" fill="url(#face)"/>
+<path d="M0 0H690V41H0Z M0 356H690V380H0Z" fill="#252527"/>
+<path d="M0 41.5H481 M0 355.5H690" stroke="#363638" stroke-width=".75"/>
+<rect x="7" y="47" width="135" height="304" rx="5" fill="#19191A"/>
+<rect x="12" y="50" width="37" height="298" rx="5" fill="#1D1D1F"/>
+<rect x="147" y="47" width="237" height="304" rx="5" fill="#10100E"/>
+<rect x="389" y="47" width="86" height="304" rx="5" fill="#19191A"/>
+<rect x="90" y="2" width="119" height="38" rx="5" fill="#1D1D1F"/>
+<rect x="214" y="2" width="139" height="38" rx="5" fill="#1D1D1F"/>
+<path d="M486 3H669Q674 3 674 8V37Q674 42 679 42Q683 42 683 47V346Q683 351 678 351H486Q481 351 481 346V8Q481 3 486 3Z" fill="#F3F3F0"/>
+<path d="M50 85h87 M394 85h76 M50 123h87 M394 123h76 M50 161h87 M394 161h76 M50 199h87 M394 199h76 M50 237h87 M394 237h76 M50 275h87 M394 275h76 M50 313h87 M394 313h76" fill="none" stroke="#363638" stroke-width=".6"/>
+</svg>
