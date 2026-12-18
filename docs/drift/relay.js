@@ -12,7 +12,7 @@ function relayExercise(){
  <div class="relayChords">${['Dm(add9)','B♭maj7','F/A','Csus4'].map((c,i)=>`<button data-bar="${i}"><small>Bar ${i+1}</small>${c}</button>`).join('')}</div>
  <div class="formActions"><button id="relayPatch">↓ Velvet Relay.vcv</button><button id="openGroove">▶ Hear the fill</button><a id="relayFile" download="Drift - Velvet Relay.flac">↓ Stereo FLAC</a></div>
  <details><summary>1 · Connect the two clocks and check the bass</summary>
- <p>Use the build with GROOVE + FILLS, Atomic, VCV Free, Valley and Vult Modules Free. Choose your device in Audio 2 and start quietly. The yellow Drift sends CLK OUT (clock output) to CLK IN on the turquoise one. Pulses resets both and Atomic SEQ together.</p>
+ <p>Use the build with GROOVE + FILLS, Atomic, VCV Free, Valley and Vult Modules Free. Choose your device in Audio 2 and start quietly. The yellow Drift sends CLK OUT (clock output) to CLK IN on the turquoise one. RUN starts both Drifts. RST uses Pulses to reset both and Atomic SEQ together.</p>
  <p>Eight Atomic QNT piano rolls supply two rounds of the four chords. Keep the modules touching SEQ. Track 8 on yellow advances SEQ once per bar. SEQ sends polyphonic pitch to CHRD. Select Smooth under Chord voice leading. Track 1 follows the lowest pitch. Listen to bar 3 for A under F major. Tracks 2 and 3 hold the common F across the first three chords.</p>
  <p>On turquoise, set track 1 LOW to F♯1 and HIGH to F2. The yellow track 7 DRIFT output moves OCT (octave) while the range keeps the bass in one register. Unplug CHRD to compare the local pattern. Reconnect and reset.</p></details>
  <details><summary>2 · Move the snare without changing its notes</summary>

@@ -108,7 +108,7 @@ function recordChapter(i){
  <div class="formActions"><button id="recordPatch">↓ Rack patch</button><a id="recordAudio" download="Drift - ${song.title}.flac">↓ Stereo FLAC</a><a href="#ensemble">Try the arp →</a></div>
  <details open><summary>Set up the two Drifts</summary>
  <p>Use Drift >= 0.0.8 with Inklen Cable Colour Key, VCV Free, Atomic, Vult Modules Free, Valley Plateau, Surge XT and PUNO Vintage. Choose a device in Audio 2 and start at low volume. The buttons above seek the recording. To hear changes in Rack, open the patch separately.</p>
- <p>Yellow runs the clock and percussion. Its eighth track advances Atomic SEQ once per bar. Eight QNT modules to the left of SEQ supply chord pitches. The polyphonic output feeds CHRD on turquoise. Press the top Pulses button to restart both Drifts and SEQ together. After the arrangement ends, reopen the saved patch to replay it.</p>
+ <p>Yellow runs the clock and percussion. Its eighth track advances Atomic SEQ once per bar. Eight QNT modules to the left of SEQ supply chord pitches. The polyphonic output feeds CHRD on turquoise. Press RUN to start. Tap RST to restart both Drifts and SEQ together. After the arrangement ends, reopen the saved patch to replay it.</p>
  <p>Both FORM chains recall local BANK scenes. Edits can change at the next scene. To work on one passage, turn FORM off on both modules while it plays, then store a copy of the scene before experimenting.</p></details>
  ${song.lessons.map(([h,p],k)=>'<details><summary>'+(k+1)+' · '+h+'</summary><p>'+p+'</p></details>').join('')}
  </section>`;

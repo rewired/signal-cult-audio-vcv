@@ -1,6 +1,6 @@
 # Verification
 
-Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built DriftLab folder, Inklen-CableColourKey, Fundamental, Valley, Atomic, VultModulesFree, SurgeXTRack and PUNOVintage under its plugins/ directory. The test host uses Rack developer mode.
+Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built DriftLab folder, Inklen-CableColourKey, MindMeldModular, Stoermelder-P1, Fundamental, Valley, Atomic, VultModulesFree, SurgeXTRack and PUNOVintage under its plugins/ directory. The test host uses Rack developer mode.
 
 ```sh
 mkdir -p build/profile/plugins
@@ -17,7 +17,7 @@ build/check.exe
 compile_test -DDRIFT_UI_TEST tests/render.cpp -o build/ui.exe
 build/ui.exe "$RACK_HOME" "$PWD/build/profile" "$PWD/tests/wired.vcv"
 compile_test -DDRIFT_PATCH_TEST tests/render.cpp -o build/rackcheck.exe
-build/rackcheck.exe "$RACK_HOME" "$PWD/build/profile" "$PWD"/examples/*.vcv "$PWD/tests/wired.vcv" "$PWD/docs/drift/lab-template.vcv"
+build/rackcheck.exe "$RACK_HOME" "$PWD/build/profile" "$PWD"/examples/*.vcv "$PWD"/examples/filtercult/*.vcv "$PWD/tests/wired.vcv" "$PWD/docs/drift/lab-template.vcv"
 ```
 
 The Velvet Relay probe writes 48 kHz stereo float samples to `build/relay.f32` and checks parameter mapping, chord reconnection and state restore. The legacy fixture exercises the 2.0.0.1 manifest and cable layout. The UI probe logs individual checks. The patch probe requires all modules and cables and checks save/reset/restore for every Drift instance. Run on a desktop with working OpenGL.

@@ -7,6 +7,8 @@ Rack manifest version 2.0.0.8. The plugin, module, port and parameter IDs are un
 - Move FILL IN to the left input bank. Arrange the top buttons as RUN, RST, HOLD, FILL and ALL. ROLL now sits next to SEED on the selected track.
 - Add a shared manual home page, keep old Drift links working and refresh both panel themes, clickable controls and example screenshots.
 - Include Inklen Cable Colour Key and consistent signal colors in all 13 example patches and the Melody Lab template.
+- All public examples and Melody Lab exports open stopped with no audio device selected. Install MindMeld PatchMaster and stoermelder PackOne (GLUE and GOTO), choose an output in Audio 2 and press Shift+1 to find RUN and RST. One press of RUN starts both sequencers in dual-Drift patches.
+- The Patches ZIP includes Drift.html, FilterCult.html and the Inklen preset signal cult.vcvm. Extract the archive before opening either manual.
 
 ## 0.0.7 · 2026-12-18
 

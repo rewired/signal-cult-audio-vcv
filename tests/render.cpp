@@ -79,6 +79,58 @@ int main(int argc,char** argv){
  json_decref(patch);
  e->setSampleRate(48000);
  e->stepBlock(512);
+ engine::Module* transport=nullptr;
+ for(auto id:ids){
+  auto m=e->getModule(id);
+  auto slug=m->model->slug;
+  if(slug=="PatchMaster")transport=m;
+  // The two-module legacy fixture predates the shared transport.
+  if(slug=="Drift" && ids.size()>2){
+   assert(!m->params[0].getValue()&&!m->params[2].getValue());
+   assert(m->outputs[32].getVoltage()==0);
+  }
+  if(slug=="AudioInterface2"){
+   auto data=m->dataToJson();
+   assert(!json_object_get(json_object_get(data,"audio"),"deviceName"));
+   assert(m->inputs[0].isConnected()&&m->inputs[1].isConnected());
+   json_decref(data);
+  }
+  if(slug=="Glue"||slug=="Goto"){
+   auto data=m->dataToJson();
+   auto entries=json_object_get(data,slug=="Glue"?"labels":"jumpPoints");
+   assert(json_array_size(entries)>0);
+   size_t index; json_t* item;
+   json_array_foreach(entries,index,item){
+    auto targets=json_object_get(item,"moduleIds");
+    if(targets && !json_array_size(targets) && index>0)continue;
+    auto target=json_integer_value(targets?json_array_get(targets,0):json_object_get(item,"moduleId"));
+    assert(target==-1||e->getModule(target));
+    if(slug=="Goto"&&index==0)assert(target!=-1 && e->getModule(target)->model->slug=="PatchMaster");
+   }
+   json_decref(data);
+  }
+ }
+ if(ids.size()>2)assert(transport);
+ if(transport){
+  assert(transport->params[0].getValue()==0 && transport->params[1].getValue()==0);
+  transport->params[0].setValue(1);
+  e->stepBlock(512);
+  for(auto id:ids){
+   auto m=e->getModule(id);
+   if(m->model->slug=="Drift")assert(m->params[0].getValue()==1 && m->outputs[32].getVoltage()>0);
+  }
+  transport->params[1].setValue(1);
+  e->stepBlock(512);
+  auto reset=e->getModule(3);
+  if(transport->id==10)reset=e->getModule(12);
+  if(!reset||reset->model->slug!="Pulses")reset=e->getModule(1);
+  int button=transport->id==10?1:reset->id==1?2:0;
+  assert(reset->params[button].getValue()==1);
+  transport->params[1].setValue(0);
+  transport->params[0].setValue(0);
+  e->stepBlock(512);
+  assert(!reset->params[button].getValue());
+ }
  int count=0;
  for(auto id:ids){
   auto m=e->getModule(id);
@@ -99,7 +151,7 @@ int main(int argc,char** argv){
   assert(json_equal(before,after)&&m->params[5].getValue()==bpm);
   json_decref(after);json_decref(before);json_decref(state);
  }
- assert(count);
+ assert(count || transport);
  e->stepBlock(2048);
  fprintf(stderr,"PATCH PASS %d Drift, %zu modules, %zu cables\n",count,ids.size(),e->getCableIds().size());
  }

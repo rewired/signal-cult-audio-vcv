@@ -27,6 +27,7 @@ int main(int argc,char** argv) try {
   json_object_del(obj,"data");
  }
  e->fromJson(patch);
+  if(auto run=e->getModule(601))run->params[0].setValue(1);
  if(e->getModuleIds().size()!=json_array_size(mods)||e->getCableIds().size()!=json_array_size(json_object_get(patch,"cables")))return 3;
  for(int i=100;i<108;i++){
   e->getModule(i)->rightExpander.moduleId=i+1;

@@ -89,6 +89,7 @@ try {
  const saved=JSON.parse(require('fs').readFileSync('build/export.vcv','utf8')).modules[0];
  assert.equal(saved.data.scenes.length,8);assert(saved.data.scenes.every(s=>s.length===1322));
  assert(saved.data.scenes[0][39]);assert.equal(saved.data.scenes[0][8],+await p.inputValue('#lab-seed'));
+ assert.equal(saved.params.find(x=>x.id===0).value,0);
  assert.equal(saved.params.find(x=>x.id===308).value,1);
  await p.selectOption('#span','3');assert.equal(await p.locator('.step').count(),32);
  await p.selectOption('#reply','4');await p.selectOption('#role','3');

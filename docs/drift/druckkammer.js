@@ -30,7 +30,7 @@ function druckkammer(){
  <p class="caption">One column per sixteenth. A dot marks a drum hit, a dash marks no new attack and ×2 marks two hits within one step. The grid shows programmed starts before swing. Pause and step through bars, or switch to Music to see the chord voicings.</p>
  </section>
  <h2>1. Lock both Drifts to the same downbeat</h2>
- <p>Install Signal Cult Audio Drift, VCV Free, Valley and Vult Modules Free. Open the patch and select your device in AUDIO on the middle row. Start with the volume low. Press the top button on PULSES beside the yellow Drift to restart both sequencers on the next beat.</p>
+ <p>Install Signal Cult Audio Drift, VCV Free, Valley and Vult Modules Free. Open the patch and select your device in AUDIO on the middle row. Start with the volume low. Press RUN to start. Tap RST to restart both sequencers on the next beat.</p>
  <div class="rackphoto"><img src="@@TECHIMAGE@@" alt="Druckkammer signal flow. The red Drift controls the music, the yellow Drift controls six drums, and the kick delay and filter sit at the top right."></div>
  <div class="signal"><b>Red CLK OUT</b> → Yellow CLK IN &nbsp; · &nbsp; <b>PULSES GATE 1</b> → Both RST inputs</div>
  <p>Use 130 BPM on the red Drift and check that the yellow one reads EXT. Set both to Mono output grouping, forward playback and 100% Chance. Use E and Phrygian on the red Drift. The F just above E gives the bass and stabs their half-step tension.</p>

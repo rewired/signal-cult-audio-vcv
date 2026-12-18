@@ -63,7 +63,7 @@
       "model": "Merge",
       "version": "2.6.4",
       "pos": [
-        -7,
+        -5,
         0
       ],
       "params": [
@@ -447,14 +447,6 @@
         }
       ],
       "data": {
-        "audio": {
-          "driver": 6,
-          "deviceName": "Line (Steinberg UR816C)",
-          "sampleRate": 48000.0,
-          "blockSize": 256,
-          "inputOffset": 0,
-          "outputOffset": 0
-        },
         "dcFilter": true
       },
       "pos": [
@@ -468,7 +460,7 @@
       "model": "Pulses",
       "version": "2.6.4",
       "pos": [
-        0,
+        -3,
         1
       ],
       "params": []
@@ -505,7 +497,203 @@
         1
       ],
       "params": []
-    },{"id":8200,"plugin":"Inklen-CableColourKey","model":"CableColourKey","version":"2.0.3","pos":[-27,0],"params":[],"data":{"theme":3,"keyMappings":[49,50,51,52,53,54,55,56,57,48],"cableColors":["#f3374b","#ffb437","#00b56e","#3695ef","#8b4ade","#343438","#bf702e","#d1d1d5"]}}
+    },
+    {
+      "id": 8200,
+      "plugin": "Inklen-CableColourKey",
+      "model": "CableColourKey",
+      "version": "2.0.3",
+      "pos": [
+        -27,
+        0
+      ],
+      "params": [],
+      "data": {
+        "theme": 3,
+        "keyMappings": [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          48
+        ],
+        "cableColors": [
+          "#f3374b",
+          "#ffb437",
+          "#00b56e",
+          "#3695ef",
+          "#8b4ade",
+          "#343438",
+          "#bf702e",
+          "#d1d1d5"
+        ]
+      }
+    },
+    {
+      "id": 621,
+      "plugin": "Stoermelder-P1",
+      "model": "Goto",
+      "version": "2.7.0",
+      "pos": [
+        70,
+        0
+      ],
+      "params": [],
+      "data": {
+        "centerModule": 1,
+        "ignoreZoom": false,
+        "smoothTransition": true,
+        "triggerMode": 0,
+        "jumpPoints": [
+          {
+            "moduleId": 10,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          },
+          {
+            "moduleId": -1,
+            "zoom": -0.25
+          }
+        ]
+      }
+    },
+    {
+      "id": 620,
+      "plugin": "Stoermelder-P1",
+      "model": "Glue",
+      "version": "2.7.0",
+      "pos": [
+        73,
+        0
+      ],
+      "params": [],
+      "data": {
+        "labels": [
+          {
+            "moduleId": 1,
+            "x": 225.0,
+            "y": 1,
+            "width": 109,
+            "size": 15,
+            "text": "Filter Cult",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 4,
+            "x": 67.5,
+            "y": 1,
+            "width": 55,
+            "size": 15,
+            "text": "Sweep",
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 5,
+            "x": 97.5,
+            "y": 1,
+            "width": 55,
+            "size": 15,
+            "text": "Scope",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 12,
+            "x": 60.0,
+            "y": 1,
+            "width": 55,
+            "size": 13,
+            "text": "Reset",
+            "color": "#ffe593",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 14,
+            "x": 22.5,
+            "y": 1,
+            "width": 45,
+            "size": 13,
+            "text": "Gate",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          },
+          {
+            "moduleId": 15,
+            "x": 37.5,
+            "y": 1,
+            "width": 64,
+            "size": 15,
+            "text": "Output",
+            "color": "#ffae88",
+            "fontColor": "#121216",
+            "angle": 0.0,
+            "skew": 0.0,
+            "opacity": 1.0,
+            "font": 0
+          }
+        ],
+        "skewLabels": false,
+        "cableLabels": []
+      }
+    }
   ],
   "cables": [
     {

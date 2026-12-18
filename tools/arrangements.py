@@ -77,7 +77,7 @@ def build(song):
  for i in (15,19):adjust(i,{0:[.61,.43,.12][song],3:[.77,.62,.49][song]})
  for i in (16,20):adjust(i,{0:[.43,.34,.25][song]})
  for i in (1,2):
-  p={0:1,5:bpm,6:key,7:3,8:0,12:0,13:4 if i==1 else 1,307:5,308:1,309:0,242:1,358:0,359:1,579:1,580:1}
+  p={0:0,2:0,5:bpm,6:key,7:3,8:0,12:0,13:4 if i==1 else 1,307:5,308:1,309:0,242:1,358:0,359:1,579:1,580:1}
   # Send humanize CV to the short arp steps, never to the bar-long sub.
   if ambient and i==1:p[11]=4
   scenes=[];grooves=[];phrasing=[]

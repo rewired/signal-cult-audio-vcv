@@ -67,7 +67,7 @@ function labPatch(state){
   data.splice(8*164,10,bpm,0,mode,0,0,0,1193,1,3,0);
   return data
  });
- const initial=bank[state.start],params=new Map([[5,bpm],[7,mode],[307,5],[308,+enabled],[309,+loop]]);
+ const initial=bank[state.start],params=new Map([[0,0],[2,0],[5,bpm],[7,mode],[307,5],[308,+enabled],[309,+loop]]);
  const steps=[];
  voices.forEach((v,t)=>{
   const at=t*164;
@@ -124,7 +124,7 @@ function lab(){
  <div class="row" style="margin-top:16px"><div id="trackSize" class="num">2 tracks · 16 steps · ×2</div><button id="save" class="action">↓ Save Rack patch</button></div>
  <div class="try"><div class="cap">Try this</div><p>Press Listen. On Melody, switch Role to Free and compare Rise, Mirror and Reverse. Then choose Triad and listen for the bass to mark each chord change. Set Bars to 1 for faster changes.</p></div>
  <h2>From the lab to Rack</h2><p class="dim">Choose a scene to audition it on its own. This switches the chain off. Seed, Chance, Euclid and pins belong to that scene and track. Role, Steps, Reply and mute follow the track across scenes. Scale and tempo apply to all scenes. The bass starts one octave lower. Selecting 16 steps gives that track 32 steps for a full call and reply. Your changes stay in this tab until you reload.</p>
- <p class="dim">The patch includes both voices, eight editable scenes and your FORM settings. Open it with Drift and VCV Free and choose an audio device. The browser uses soft synth tones. Rack uses two oscillators, envelopes and VCAs, so the timbre differs.</p>`;
+ <p class="dim">The patch includes both voices, eight editable scenes and your FORM settings. Install the linked modules, choose an audio device and press RUN on PatchMaster. The browser uses soft synth tones. Rack uses two oscillators, envelopes and VCAs, so the timbre differs.</p>`;
  const fields=[['scene','Scene',8],['bars','Bars',16],['degree','Degree',12]];
  $('#parts').innerHTML='<span class="cap">Part</span>'+state.parts.map((_,i)=>`<b>${i+1}</b>`).join('')+fields.map(([name,label,max])=>
   `<span>${label}</span>`+state.parts.map((p,i)=>`<select aria-label="Part ${i+1} ${label}" data-part="${i}" data-field="${name}">${Array.from({length:max+1},(_,n)=>n||name!=='bars'?`<option value="${n}">${n||'–'}</option>`:'').join('')}</select>`).join('')

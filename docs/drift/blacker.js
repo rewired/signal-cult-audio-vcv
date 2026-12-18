@@ -41,7 +41,7 @@ function blacker(){
  <p class="caption">Choose a section to play it. Pause and use the arrows to study a single bar. Each column spans an eighth note. A dot marks a hit and ×2 marks two hits. Swing delays some offbeats within their columns.</p>
  </section>
  <h2>1. Start both sequencers together</h2>
- <p>Install Signal Cult Audio Drift, VCV Free, Valley and Vult Modules Free. Open the patch and select a device in AUDIO at the right of the middle row. Start at low volume. Press the top button on PULSES beside the lower Drift to restart both parts on the next beat.</p>
+ <p>Install Signal Cult Audio Drift, VCV Free, Valley and Vult Modules Free. Open the patch and select a device in AUDIO at the right of the middle row. Start at low volume. Press RUN to start. Tap RST to restart both parts on the next beat.</p>
  <div class="rackphoto"><img src="@@SONGIMAGE@@" alt="Blacker Vespers signal flow. The turquoise Drift controls the music. The purple Drift and five Vult drum voices occupy the bottom row."></div>
  <div class="signal"><b>Upper CLK OUT</b> → Lower CLK IN</div>
  <div class="signal"><b>PULSES row 1 GATE</b> → Both RST inputs</div>
