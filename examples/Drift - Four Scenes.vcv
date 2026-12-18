@@ -8,7 +8,7 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "DriftLab",
+      "plugin": "SignalCultAudio",
       "model": "Drift",
       "version": "2.0.0.6",
       "pos": [

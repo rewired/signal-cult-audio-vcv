@@ -1,5 +1,7 @@
 Extract the ZIP before opening Drift.html or FilterCult.html in a browser. Keep the HTML files together.
 
+Older beta patches and presets use DriftLab or SignalCult. Open Signal Cult Migration.html offline to convert copies before loading them with the renamed plugins. Keep your originals.
+
 To apply the Signal Cult palette, enable loading colors and key mappings in Inklen Cable Colour Key and load "signal cult.vcvm" from its preset menu. This changes the global Rack palette.
 
 Keys 1-4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5-8 for video.

@@ -104,7 +104,7 @@ if not site:
                 z.write(path,path.relative_to(examples))
             for path in [root/'LICENSE',root/'NOTICES.md',*sorted((root/'licenses').glob('*.txt'))]:
                 z.write(path,path.relative_to(root))
-            for name in ('START HERE.txt','signal cult.vcvm'):
+            for name in ('START HERE.txt','signal cult.vcvm','Signal Cult Migration.html'):
                 z.write(root/'docs'/name,name)
             for name in manuals:
                 z.write(root/f'{name}.html',f'{name}.html')

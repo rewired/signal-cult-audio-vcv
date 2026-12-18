@@ -1,11 +1,11 @@
 # Verification
 
-Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built DriftLab folder, Inklen-CableColourKey, MindMeldModular, Stoermelder-P1, Fundamental, Valley, Atomic, VultModulesFree, SurgeXTRack and PUNOVintage under its plugins/ directory. The test host uses Rack developer mode.
+Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built SignalCultAudio folder, Inklen-CableColourKey, MindMeldModular, Stoermelder-P1, Fundamental, Valley, Atomic, VultModulesFree, SurgeXTRack and PUNOVintage under its plugins/ directory. The test host uses Rack developer mode.
 
 ```sh
 mkdir -p build/profile/plugins
 make dist
-cp -r dist/DriftLab build/profile/plugins/
+cp -r dist/SignalCultAudio build/profile/plugins/
 export PATH="$RACK_HOME:$PATH"
 compile_test() {
   g++ -D_USE_MATH_DEFINES -std=c++17 -O2 -I"$RACK_DIR/include" -I"$RACK_DIR/dep/include" -L"$RACK_DIR" "$@" -lRack
@@ -39,6 +39,6 @@ done
 node docs/filtercult/check.cjs
 ```
 
-The host resolves both models from the DriftLab plugin. For patch tests it replaces Audio 2 with a passive stereo tap, checks stopped startup, starts playback, checks both channels and the chord pitches, then exercises RST and stops playback. Hardware playback is outside this test.
+The host resolves both models from the SignalCultAudio plugin. For patch tests it replaces Audio 2 with a passive stereo tap, checks stopped startup, starts playback, checks both channels and the chord pitches, then exercises RST and stops playback. Hardware playback is outside this test.
 
 Use `make site` to build both online manuals. The root lists both modules. Drift uses drift/ and Filter Cult uses filtercult/. Old root fragments redirect to Drift. The filter renderer needs a C++20 compiler. The offline checks use the HTML files from `make manual`.

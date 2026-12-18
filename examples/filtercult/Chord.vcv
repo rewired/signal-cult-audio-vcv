@@ -3,7 +3,7 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "DriftLab",
+      "plugin": "SignalCultAudio",
       "model": "FilterCult",
       "version": "2.0.0.7",
       "pos": [

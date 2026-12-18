@@ -9,7 +9,7 @@
     {
       "id": 1,
       "model": "Drift",
-      "plugin": "DriftLab",
+      "plugin": "SignalCultAudio",
       "version": "2.0.0.6",
       "pos": [
         0,
@@ -13587,7 +13587,7 @@
     {
       "id": 2,
       "model": "Drift",
-      "plugin": "DriftLab",
+      "plugin": "SignalCultAudio",
       "version": "2.0.0.6",
       "pos": [
         0,

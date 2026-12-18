@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.0.9 · Plugin ID migration
+
+**Breaking change.** Signal Cult Audio now uses `SignalCultAudio` (formerly `DriftLab`) and Signal Cult Video uses `SignalCultVideo` (formerly `SignalCult`). Module IDs, wiring and parameter numbers stay the same. A patch with the old IDs needs the old plugins until converted.
+
+1. Back up your patches and module presets. Install the new builds of both plugins if your patch uses both.
+2. Extract the Patches ZIP and open **Signal Cult Migration.html** locally. Select one or more original .vcv or .vcvm files and save each converted copy. Keep external media next to the patch as before.
+3. Open the copy in Rack and check the modules and wiring before saving. For presets, use the new module's Load preset command. Keep the old builds until you have checked all copies. Do not save an original with missing modules.
+
 ## 0.0.8 · 2026-12-18
 
 Rack manifest version 2.0.0.8. The plugin, module, port and parameter IDs are unchanged.

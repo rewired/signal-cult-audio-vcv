@@ -64,8 +64,8 @@ int main(int argc,char** argv){
         return 0;
     }
 
-    auto model=plugin::getModel("DriftLab","FilterCult");
-    if(!model || !plugin::getModel("DriftLab","Drift"))return 2;
+    auto model=plugin::getModel("SignalCultAudio","FilterCult");
+    if(!model || !plugin::getModel("SignalCultAudio","Drift"))return 2;
     auto m=model->createModule();
     e->addModule(m);
     engine::Module::ProcessArgs args{48000,1.f/48000,0};

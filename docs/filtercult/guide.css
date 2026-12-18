@@ -3,3 +3,5 @@
 @media(max-width:760px){aside{display:none;width:min(330px,94vw);box-shadow:0 0 0 100vw #0008}aside.open{display:flex}main{margin:0}#menu,.close{display:block}.close{margin-left:auto}header .cap{display:none}.stage{padding-top:20px}.tools button{padding:6px 8px;font-size:12px}.pin{width:15px;height:15px;font-size:9px}.board{min-width:305px}.card{padding:14px}.next{font-size:13px}}
 section{scroll-margin-top:120px}
 #response{display:block;width:100%;margin:0 0 16px}#description .tip{margin-bottom:6px}
+.guide{row-gap:12px}
+#family + #models{margin-top:12px}

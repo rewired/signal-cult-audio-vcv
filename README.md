@@ -1,5 +1,7 @@
 # Signal Cult Audio for VCV Rack
 
+**Upgrading older patches?** Audio 0.0.9 and Video 0.9.1 change the plugin IDs. Back up your files, install both new plugins for mixed patches and use [the offline migration tool](docs/Signal%20Cult%20Migration.html) from the extracted Patches ZIP. [Migration steps](CHANGELOG.md).
+
 > **Open beta · Windows x64 only for now** · **Transparency** — This plugin was coded with AI assistance.
 
 **[Download](https://github.com/rewired/signal-cult-audio-vcv/releases/latest)** · [Manuals](https://rewired.github.io/signal-cult-audio-vcv/) · [Deutsch](README.de.md)
