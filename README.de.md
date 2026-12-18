@@ -2,55 +2,31 @@
 
 > **Offene Beta · Vorerst nur für Windows x64** · **Transparenz** — Dieses Plugin wurde mit KI-Unterstützung programmiert.
 
-**[Modulhandbücher](https://rewired.github.io/signal-cult-audio-vcv/)** · [Melodielabor](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) · [Beispiele anhören](https://rewired.github.io/signal-cult-audio-vcv/drift/#patch) · [English](README.md)
+**[Download](https://github.com/rewired/signal-cult-audio-vcv/releases/latest)** · [Handbücher](https://rewired.github.io/signal-cult-audio-vcv/) · [English](README.md)
 
-**Drift** ist das erste Modul von Signal Cult Audio. Aus einer Tonfolge werden acht Stimmen. Halte den ersten Ton fest, lass eine zweite Spur zwei Schritte später einsetzen und wechsle beim nächsten Takt die Harmonie. Du entscheidest, welche Noten bei jeder Wiederholung gleich bleiben.
+| Drift · Achtspur-Sequenzer · 50 HP | Filter Cult · Stereofilter · 30 HP |
+| --- | --- |
+| <a href="https://rewired.github.io/signal-cult-audio-vcv/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | <a href="https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
+| Schreib eine Melodie und lass eine zweite Stimme darauf antworten. Fixiere einzelne Noten und lass Drift den Rest auf acht Spuren variieren. | Lass einen Tiefpass durch weißes Rauschen wandern oder zupfe mit einem Gate einen Akkord an. Wähle aus 71 Modellen und forme bis zu 16 Stimmen in Stereo. |
+| [Modul erkunden](https://rewired.github.io/signal-cult-audio-vcv/drift/#all) · [Melody Lab](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) · [Patches](https://rewired.github.io/signal-cult-audio-vcv/drift/#patch) | [Modul erkunden](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab) · [Erster Patch](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#start) |
 
-**Filter Cult** ist ein 30-HP-Stereofilter mit 71 Modellen, 16 Stimmen, CV-Ringen und einer Spektrumanzeige. [Handbuch und Hörlabor](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Beispiele](examples/filtercult).
+## Im Browser anhören
 
-Die Rack-Plugin-ID bleibt für bestehende Patches `DriftLab`. Die Modul-IDs sind `Drift` und `FilterCult`. Alle Beispiele verwenden [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Die beiden Filterbeispiele benötigen zusätzlich VCV Free und MindMeld Modular. Prüfe das Audiogerät vor dem Start mit RUN.
+**Filter Cult · [Gezupfte Saiten](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#notes)**
 
-<a href="https://rewired.github.io/signal-cult-audio-vcv/drift/#all">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png">
-    <img alt="Drift · 50 HP · Signal Cult Audio · VCV Rack" src="docs/drift/captures/page0.png">
-  </picture>
-</a>
+Hör dir einen vierstimmigen C-Dur-Akkord an. Jedes Gate zupft im Karplus-Strong-Modell eine virtuelle Saite an. Öffne den Patch in Rack und drehe an **SHAPE**, um die Saiten abzudämpfen oder länger nachklingen zu lassen.
 
-## Drift 0.0.8 · DriftLab 2.0.0.8
+**Drift · [Stereo Canon](https://rewired.github.io/signal-cult-audio-vcv/drift/#canon)**
 
-FILL IN sitzt oben links bei den Eingängen. Die Tastenfolge lautet RUN, RST, HOLD, FILL und ALL. Mit ROLL neben SEED würfelst du nur die gewählte Spur neu.
+Verfolge acht Töne von links nach rechts. Die zweite Stimme setzt zwei Schläge später ein, eine Oktave tiefer. Achte darauf, wie sich der Bass unter der wiederkehrenden Melodie bewegt.
 
-Wähle eine Spur und öffne per Rechtsklick **Start from** für einen musikalischen Einstieg. Unter **Ensemble** wechselst du die Rolle und behältst dabei die geschriebenen Noten. Das Offline-Handbuch enthält unter Ensemble & arp sechzehn hörbare Figuren und erklärt Breath, Memory, Borrow, Conversation und Journey. Drei neue Stücke zeigen die Funktionen im Einsatz. Drift bleibt bei 50 HP.
+## Beide Module installieren
 
-## Downloads für Version 0.0.8
+1. Lade das Windows-Plugin aus dem [aktuellen Release](https://github.com/rewired/signal-cult-audio-vcv/releases/latest) herunter. Dort findest du auch beide Offline-Handbücher und 13 Beispielpatches.
+2. Wähle in Rack **Help → Open user folder** und beende Rack. Kopiere die Datei mit der Endung `.vcvplugin` nach `plugins-win-x64`. Starte Rack neu und suche nach **Signal Cult Audio**.
+3. Klicke mit der rechten Maustaste auf ein Modul und wähle **Manual**. Speichere für die Offline-Nutzung beide HTML-Dateien im selben Ordner.
 
-**Windows x64 · VCV Rack Free 2.6.6 · DriftLab 2.0.0.8**
-
-- [Windows-Plugin für Drift und Filter Cult](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.8/DriftLab-2.0.0.8-win-x64.vcvplugin)
-- [Drift · Offline-Handbuch · HTML](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.8/SignalCultAudio-0.0.8-Drift-Manual.html)
-- [Filter Cult · Offline-Handbuch · HTML](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.8/SignalCultAudio-0.0.8-FilterCult-Manual.html)
-- [13 Beispielpatches · ZIP](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.8/SignalCultAudio-0.0.8-Patches.zip)
-- [SHA-256-Prüfsummen](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.8/SHA256SUMS.txt) · [Versionshinweise](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.8)
-
-Wähle in Rack **Help → Open user folder** und beende Rack. Kopiere die Datei mit der Endung `.vcvplugin` in den Unterordner `plugins-win-x64` und starte Rack neu. Unter **Signal Cult Audio** findest du **Drift** und **Filter Cult**.
-
-Mit **Rechtsklick → Manual** oder **Strg+F1** über dem jeweiligen Modul öffnest du das englische Online-Handbuch. Speichere beide HTML-Dateien im selben Ordner, damit die Links zwischen den Handbüchern auch offline funktionieren.
-
-## Ein Kanon in d-Moll
-
-1. Verkable V/OCT 1 mit V/OCT eines VCO und GATE 1 mit GATE eines ADSR. Verbinde SIN mit dem VCA-Eingang, ENV mit dessen CV-Eingang und den VCA-Ausgang mit AUDIO 1. Beginne leise.
-2. Wähle D, Minor und 80 BPM. Stelle Spur 1 auf Seed 986, Chance 100 %, Länge 8, Rate ×1 und Oktave +1. Aktiviere RUN.
-3. Baue denselben Signalweg für Spur 2 und AUDIO 2. Übernimm Chance, Länge und Rate. Wähle FOLLOW 1, ROTATE −2 und Oktave 0. Die rechte Stimme folgt zwei Schläge später und eine Oktave tiefer.
-4. Öffne [Stereo Canon](https://rewired.github.io/signal-cult-audio-vcv/drift/#canon), um die Akkordflächen und den wandernden Bass zu hören.
-
-## Vom Motiv zum Stück
-
-Mit EDIT zeichnest du Noten und Pausen. PLAY verteilt Anschläge im Raster, setzt Mehrfachschläge und überblendet zwei Motive. BANK speichert acht Szenen. FORM verbindet sie mit Akkorden und musikalischen Antworten. Die acht Spuren haben jeweils bis zu 64 Schritte, 29 Geschwindigkeiten und 15 Laufrichtungen. Tonhöhe, Gate, kontinuierliche Modulation, Sequenzende und Anschlagstärke lassen sich einzeln oder polyphon abgreifen.
-
-[Four Scenes](https://rewired.github.io/signal-cult-audio-vcv/drift/#scenes) zeigt Szenenwechsel, [Call and Response](https://rewired.github.io/signal-cult-audio-vcv/drift/#response) die Antwortfunktion und [Black Vespers](https://rewired.github.io/signal-cult-audio-vcv/drift/#vespers) das Zusammenspiel aus festen Noten und erzeugten Quinten. In [Blacker Vespers](https://rewired.github.io/signal-cult-audio-vcv/drift/#blacker) und [Druckkammer](https://rewired.github.io/signal-cult-audio-vcv/drift/#druckkammer) kannst du Bass und Schlagzeug taktweise verfolgen.
-
-Die elf Beispielpatches benötigen [VCV Free](https://library.vcvrack.com/Fundamental) und [Valley Plateau](https://library.vcvrack.com/Valley/Plateau). Für Blacker Vespers, Druckkammer, Mercy Circuit und Velvet Relay brauchst du zusätzlich [Vult Modules Free](https://library.vcvrack.com/VultModulesFree). Für Mercy Circuit und Velvet Relay brauchst du außerdem [Atomic](https://library.vcvrack.com/Atomic). Für die drei neuen Stücke brauchst du außerdem Atomic, Vult Modules Free, Surge XT und PUNO Vintage. Wähle in AUDIO dein Gerät. Im Browser kannst du die FLAC-Dateien auch ohne Rack abspielen.
+Alle Beispiele verwenden den [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Für die [Filter-Cult-Patches](examples/filtercult) brauchst du zusätzlich VCV Free und MindMeld Modular. Die benötigten Module für Drift stehen im jeweiligen Tutorial. Wähle vor dem Start mit **RUN** dein Audiogerät und stelle die Lautstärke niedrig ein.
 
 ## Selbst kompilieren
 
