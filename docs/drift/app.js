@@ -152,7 +152,7 @@ function panel(arg){
 function patch(){
  view.innerHTML=title('Drift sends pitch, gates and motion. Add an oscillator, an envelope and a VCA to hear the first track.')+`
  <div class="patchbox"><img src="${rackImages[0]}" alt="Four Scenes with seven Drift voices, two delays and Plateau"></div>
- <div class="try"><b>Before you play</b><p>Listen here without installing anything. For the Rack patches, install Signal Cult Audio Drift @@VERSION@@, VCV Free (Fundamental) and Valley for Plateau. Select your device in AUDIO and start at low volume.</p></div>
+ <div class="try"><b>Before you play</b><p>Listen here without installing anything. For the Rack patches, install Signal Cult Audio Drift, VCV Free (Fundamental) and Valley for Plateau. Select your device in AUDIO and start at low volume.</p></div>
  <div class="cards patches">${exampleNames.map((name,i)=>`<section class="card vesper"><div class="cap">Patch 0${i+1} · VCV Free + Valley</div><h3>${name}</h3><p>${albums[i].intro}</p><div id="mix${i}"></div></section>`).join('')}</div>
  <a class="try fullSong" href="#blacker"><div class="cap">Full track · 4:00 · VCV Free + Valley + Vult Modules Free</div><h3>Blacker Vespers</h3>Hear the four-minute arrangement with two Drifts and five drum voices. Follow the bass and drums bar by bar, then download the Rack patch, FLAC and bass MIDI. <b>Open the track →</b></a>
  <a class="try fullSong" href="#relay"><div class="cap">Hands-on · 105 BPM · Atomic + VCV Free + Valley + Vult Modules Free</div><h3>Velvet Relay</h3>Hear four chords in D minor, borrow the hi-hat groove for the snare and trigger a fill. <b>Open the patch and listening exercise →</b></a>

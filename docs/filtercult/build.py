@@ -38,7 +38,7 @@ with open("build/clips.pcm","rb") as f:
 
 page=read("docs/filtercult/guide.in.html")
 assets={"HOME":"../" if site else "https://rewired.github.io/signal-cult-audio-vcv/","DRIFT_LINK":"../drift/#all" if site else "Drift.html#all","CSS":read("docs/filtercult/drift.css")+read("docs/filtercult/guide.css"),"JS":read("docs/filtercult/guide.js"),
-        "VERSION":json.loads(read("plugin.json"))["version"],"DATA":json.dumps(rows),
+        "VERSION":json.loads(read("plugin.json"))["internalVersion"],"DATA":json.dumps(rows),
         "NOTICES":''.join('<details><summary>'+p.name+'</summary><pre>'+html.escape(read(p))+'</pre></details>' for p in [Path("LICENSE"),*sorted(Path("licenses").glob("*.txt"))]),
         "CURVES":json.dumps(curves),"CLIPS":json.dumps(clips)}
 for key,path,mime in [

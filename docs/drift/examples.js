@@ -93,7 +93,7 @@ function arrangement(i){
  <div class="parts">${album.chords.map((chord,j)=>`<button><span>Bars ${2*j+1}–${2*j+2}</span>${chord}</button>`).join('')}</div>
  <p id="cue" aria-live="polite"></p></section>
  <h2>1. Find your way around the rack</h2>
- <p>Install Drift @@VERSION@@, VCV Free and Valley. Download the patch above, open it in Rack and select a device in AUDIO. Start at low volume and press RST. For a closer look, solo one track at a time in ALL.</p>
+ <p>Install Drift, VCV Free and Valley. Download the patch above, open it in Rack and select a device in AUDIO. Start at low volume and press RST. For a closer look, solo one track at a time in ALL.</p>
  <div class="rackphoto demo"><div><img src="${rackImages[i]}" alt="${exampleNames[i]} in Rack, with lead, answer and bass above the two pads, pulse rhythm, accents and stereo mixer"></div></div>
  <p class="caption">Read left to right. Tracks 1–3 sit beside Drift. Tracks 4–7 run along the lower row. Green is pitch, orange is gate or envelope, blue carries individual voices and purple carries the stereo mix.</p>
  <h2>2. Set up ${['the scene changes','the canon','the conversation'][i]}</h2>

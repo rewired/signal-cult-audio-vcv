@@ -39,7 +39,7 @@ function vespers(){
  <p id="cue" aria-live="polite"></p></section>
  <a class="try fullSong" href="#blacker"><b>From loop to full track → Blacker Vespers</b><p>Hear how a new bass line and five drum voices turn these 16 bars into a four-minute arrangement.</p></a>
  <h2>1. Open the patch</h2>
- <p>Install Signal Cult Audio Drift @@VERSION@@, VCV Free (Fundamental) and Valley for Plateau. Download the .vcv above, open it in Rack and select your device in AUDIO at the far right. Start with the volume low. Press RST to return to bar 1.</p>
+ <p>Install Signal Cult Audio Drift, VCV Free (Fundamental) and Valley for Plateau. Download the .vcv above, open it in Rack and select your device in AUDIO at the far right. Start with the volume low. Press RST to return to bar 1.</p>
  <div class="rackphoto"><img src="@@VESPERIMAGE@@" alt="Black Vespers in Rack. Drift, bass and two pads above the pulse, lead, sine voice, two mixers, two delays, Plateau and AUDIO."></div>
  <p class="caption">Read each row from left to right. Green carries pitch, orange carries gates and envelopes, blue carries the voices and purple carries the stereo mix.</p>
  <h2>2. Set the clock and harmony</h2>
