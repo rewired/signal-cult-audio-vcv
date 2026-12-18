@@ -55,7 +55,7 @@ struct Field:app::Knob {
   if(control==Follow)s=x?"TRACK "+s:"Off";
   if(control==Seed){
    if(!m)s="73";
-   else if(m->view[t].pending>=0)s="> "+std::to_string(m->view[t].pending.load());
+   else if(m->view[t].pending>=0)s=">"+std::to_string(m->view[t].pending.load());
   }
   if(paramId==Root)s=keys[m?m->liveRoot.load():x];
   if(paramId==Weight&&m)s=std::to_string(m->liveWeight.load());
@@ -67,7 +67,7 @@ struct Field:app::Knob {
   float w=box.size.x;
   if(control>=0){
    label(g,9,10,title,ink(),parameterLabelSize,NVG_ALIGN_LEFT);
-   label(g,7,25,s,accent(m),s.size()>8?11:13,NVG_ALIGN_LEFT,true);
+   label(g,7,25,s,accent(m),(control==Seed&&s.size()>6)||s.size()>8?11:13,NVG_ALIGN_LEFT,true);
   }else{
    rect(g,0,1,w,18,rgb(0x10100e),3);
    if(paramId==Bpm&&s!="EXT"){
@@ -201,17 +201,22 @@ struct KeyButton:app::Switch {
   if(m&&paramId==Roll)on=m->view[m->val(Selected)].pending>=0;
   circle(g,10,10,10,rgb(0x080808));circle(g,10,10,8.5,on?accent(m,true):rgb(0x48484a));
   circle(g,10,10,5.5,on?accent(m,true):rgb(0x343436));
-  label(g,10,29,name,ink(),headerLabelSize);
+  label(g,10,paramId==Roll?-4:29,name,ink(),headerLabelSize);
  }
 };
 // Keep physical grouping independent of port IDs for patch compatibility.
 struct InputPlace {int id;float x,y;const char* label;};
 constexpr InputPlace inputPlaces[]={
- {FillIn,169,15,"FILL IN"},{0,21,82,"CLK IN"},{1,51,82,"RST"},{3,21,125,"HOLD"},{2,51,125,"ALL"},
+ {FillIn,36,15,"FILL IN"},{0,21,82,"CLK IN"},{1,51,82,"RST"},{3,21,125,"HOLD"},{2,51,125,"ALL"},
  {RootIn,21,198,"ROOT"},{ChordIn,51,198,"CHRD"},
  {4,21,271,"SEED"},{WeightIn,51,271,"WT"},{OctaveIn,21,314,"OCT"},{HumanizeIn,51,314,"HMNZ"}
 };
-constexpr float transportX(int i){return 247.f+39*i;}
+// Position is independent of the IDs stored in patches and automation.
+struct ButtonPlace {int id;float x,y;const char* label;bool momentary;};
+constexpr ButtonPlace buttons[]={
+ {Run,187,15,"RUN",false},{Reset,238,15,"RST",true},{Hold,289,15,"HOLD",false},
+ {FillButton,340,15,"FILL",true},{All,412,15,"ALL",true},{Roll,520,71,"ROLL",true}
+};
 constexpr float outputX(int i){return 595.f+32*i;}
 constexpr float clockOutX=560.f;
 struct Print:widget::TransparentWidget {
@@ -251,7 +256,6 @@ struct Print:widget::TransparentWidget {
   }
   auto color=accent(m);
   drawBrand(g,color);
-  label(g,36,23,"INPUTS",ink(),headerLabelSize);
   label(g,36,57,"SYNC",ink(),headerLabelSize);
   label(g,36,173,"KEY",ink(),headerLabelSize);
   label(g,36,246,"CV",ink(),headerLabelSize);
@@ -289,12 +293,9 @@ struct DriftWidget:ModuleWidget {
    bound->upper=i;bound->box.size={42,37};addParam(bound);
   }
   for(auto p:panel::inputPlaces)addInput(createInputCentered<PJ301MPort>({p.x,p.y},m,p.id));
-  auto fill=createParamCentered<panel::KeyButton>({208,15},m,FillButton);
-  fill->box=Rect(198,5,20,20);fill->momentary=true;fill->name="FILL";addParam(fill);
-  for(int i=0;i<5;i++){
-   auto b=createParamCentered<panel::KeyButton>({panel::transportX(i),15},m,i);
-   b->box=Rect(panel::transportX(i)-10,5,20,20);b->momentary=i>=Reset;
-   const char* names[]={"RUN","HOLD","RST","ROLL","ALL"};b->name=names[i];addParam(b);
+  for(auto p:panel::buttons){
+   auto b=createParam<panel::KeyButton>({p.x-10,p.y-10},m,p.id);
+   b->box.size={20,20};b->momentary=p.momentary;b->name=p.label;addParam(b);
   }
   addOutput(createOutputCentered<PJ301MPort>({panel::clockOutX,17},m,32));
   for(int t=0;t<8;t++){
@@ -303,7 +304,7 @@ struct DriftWidget:ModuleWidget {
    auto dial=createParamCentered<panel::Dial>({122,y},m,pid(0,t));dial->c=t;addParam(dial);
    auto lane=new panel::Lane;lane->m=m;lane->t=t;lane->box=Rect(207,y-19,237,38);addChild(lane);
    auto field=createParam<panel::Field>({449,y-18},m,pid(0,Seed+t));
-   field->box.size={86,36};field->control=Seed+t;field->title=panelNames[Seed+t];addParam(field);
+   field->box.size={t==0?56.f:86.f,36};field->control=Seed+t;field->title=panelNames[Seed+t];addParam(field);
    for(int c=0;c<5;c++)addOutput(createOutputCentered<PJ301MPort>({panel::outputX(c),y},m,c==4?VelOut+t:t*4+c));
   }
   auto field=[&](int i,float x,float w,std::string title){

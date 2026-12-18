@@ -1,0 +1,54 @@
+// Exercise the Pages build at its project subpath with no external requests.
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const fs = require('node:fs')
+const root = path.resolve('_site')
+const base = 'https://rewired.github.io/signal-cult-audio-vcv/'
+const version = require('../plugin.json').internalVersion
+;(async () => {
+ const browser = await chromium.launch({executablePath:process.env.BROWSER_EXE})
+ try {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.setDefaultTimeout(5000)
+  await page.route('**/*', route => {
+   const url = route.request().url()
+   if (!url.startsWith(base)) return route.abort()
+   const name = decodeURIComponent(url.slice(base.length))
+   const file = path.resolve(root, !name || name.endsWith('/') ? name+'index.html' : name)
+   if (!file.startsWith(root+path.sep) || !fs.existsSync(file)) {
+    errors.push(name)
+    return route.abort()
+   }
+   return route.fulfill({path:file})
+  })
+  for (const width of [1440,390]) {
+   await page.setViewportSize({width,height:960})
+   await page.goto(base)
+   await page.evaluate(async () => {
+    await document.fonts.ready
+    await Promise.all([...document.images].map(img=>img.decode()))
+   })
+   assert.equal(await page.locator('article').count(),2)
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   assert((await page.locator('nav a').last().getAttribute('href')).endsWith('/v'+version))
+   await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
+   for (const [module,chapter] of [['drift','all'],['filtercult','tour']]) {
+    await page.click('.panel[href^="'+module+'/"]')
+    await page.waitForURL(base+module+'/#'+chapter)
+    await page.waitForSelector('.board .hot')
+    await page.click('header a.home')
+    await page.waitForURL(base)
+   }
+  }
+  for(const hash of ['all','lab','edit/phrase','mercy/leading']){
+   await page.goto(base+'#'+hash)
+   await page.waitForURL(base+'drift/#'+hash)
+   await page.waitForSelector('#view h1')
+  }
+  assert.deepEqual(errors,[])
+  console.log('Site links, screenshots, layouts and legacy bookmarks passed')
+ } finally {await browser.close()}
+})()

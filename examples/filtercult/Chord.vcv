@@ -505,7 +505,7 @@
         1
       ],
       "params": []
-    }
+    },{"id":8200,"plugin":"Inklen-CableColourKey","model":"CableColourKey","version":"2.0.3","pos":[-27,0],"params":[],"data":{"theme":3,"keyMappings":[49,50,51,52,53,54,55,56,57,48],"cableColors":["#f3374b","#ffb437","#00b56e","#3695ef","#8b4ade","#343438","#bf702e","#d1d1d5"]}}
   ],
   "cables": [
     {
@@ -514,7 +514,7 @@
       "outputId": 0,
       "inputModuleId": 3,
       "inputId": 0,
-      "color": "#ec4978"
+      "color": "#ffb437"
     },
     {
       "id": 2,
@@ -522,7 +522,7 @@
       "outputId": 1,
       "inputModuleId": 3,
       "inputId": 1,
-      "color": "#f4bf1b"
+      "color": "#ffb437"
     },
     {
       "id": 3,
@@ -530,7 +530,7 @@
       "outputId": 2,
       "inputModuleId": 3,
       "inputId": 2,
-      "color": "#39b9aa"
+      "color": "#ffb437"
     },
     {
       "id": 4,
@@ -538,7 +538,7 @@
       "outputId": 3,
       "inputModuleId": 3,
       "inputId": 3,
-      "color": "#668cf7"
+      "color": "#ffb437"
     },
     {
       "id": 5,
@@ -546,7 +546,7 @@
       "outputId": 0,
       "inputModuleId": 1,
       "inputId": 10,
-      "color": "#ec4978"
+      "color": "#ffb437"
     },
     {
       "id": 6,
@@ -554,7 +554,7 @@
       "outputId": 0,
       "inputModuleId": 1,
       "inputId": 9,
-      "color": "#f4bf1b"
+      "color": "#00b56e"
     },
     {
       "id": 7,
@@ -562,7 +562,7 @@
       "outputId": 0,
       "inputModuleId": 6,
       "inputId": 0,
-      "color": "#39b9aa"
+      "color": "#f3374b"
     },
     {
       "id": 8,
@@ -570,7 +570,7 @@
       "outputId": 0,
       "inputModuleId": 5,
       "inputId": 0,
-      "color": "#668cf7"
+      "color": "#f3374b"
     },
     {
       "id": 9,
@@ -578,7 +578,7 @@
       "outputId": 0,
       "inputModuleId": 13,
       "inputId": 0,
-      "color": "#ec4978"
+      "color": "#3695ef"
     },
     {
       "id": 10,
@@ -586,7 +586,7 @@
       "outputId": 1,
       "inputModuleId": 13,
       "inputId": 1,
-      "color": "#f4bf1b"
+      "color": "#3695ef"
     },
     {
       "id": 11,
@@ -594,7 +594,7 @@
       "outputId": 2,
       "inputModuleId": 4,
       "inputId": 2,
-      "color": "#39b9aa"
+      "color": "#3695ef"
     },
     {
       "id": 12,
@@ -602,7 +602,7 @@
       "outputId": 10,
       "inputModuleId": 14,
       "inputId": 0,
-      "color": "#668cf7"
+      "color": "#3695ef"
     },
     {
       "id": 13,
@@ -610,7 +610,7 @@
       "outputId": 3,
       "inputModuleId": 14,
       "inputId": 1,
-      "color": "#ec4978"
+      "color": "#00b56e"
     },
     {
       "id": 14,
@@ -618,7 +618,7 @@
       "outputId": 10,
       "inputModuleId": 15,
       "inputId": 1,
-      "color": "#f4bf1b"
+      "color": "#3695ef"
     },
     {
       "id": 15,
@@ -626,7 +626,7 @@
       "outputId": 0,
       "inputModuleId": 15,
       "inputId": 2,
-      "color": "#39b9aa"
+      "color": "#f3374b"
     },
     {
       "id": 16,
@@ -634,7 +634,7 @@
       "outputId": 0,
       "inputModuleId": 11,
       "inputId": 0,
-      "color": "#668cf7"
+      "color": "#f3374b"
     },
     {
       "id": 17,
@@ -642,7 +642,7 @@
       "outputId": 10,
       "inputModuleId": 15,
       "inputId": 4,
-      "color": "#ec4978"
+      "color": "#3695ef"
     },
     {
       "id": 18,
@@ -650,7 +650,7 @@
       "outputId": 0,
       "inputModuleId": 15,
       "inputId": 5,
-      "color": "#f4bf1b"
+      "color": "#f3374b"
     },
     {
       "id": 19,
@@ -658,7 +658,7 @@
       "outputId": 1,
       "inputModuleId": 11,
       "inputId": 1,
-      "color": "#39b9aa"
+      "color": "#f3374b"
     }
   ]
 }

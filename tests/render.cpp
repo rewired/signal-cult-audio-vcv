@@ -53,6 +53,9 @@ struct Probe:widget::Widget {
 #endif
 int main(int argc,char** argv){
  if(argc<4)return 1;
+#ifdef DRIFT_CAPTURE
+ if(argc==5)capturePatch=argv[4];
+#endif
  settings::devMode=true;asset::systemDir=argv[1];asset::userDir=argv[2];
  system::init();system::resetFpuFlags();asset::init();logger::init();random::init();string::init();
  settings::init();settings::load();settings::showTipsOnLaunch=false;network::init();audio::init();rtaudioInit();midi::init();rtmidiInit();
@@ -81,7 +84,7 @@ int main(int argc,char** argv){
   auto m=e->getModule(id);
   if(m->model->slug!="Drift")continue;
   count++;
-  assert(m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/#all");
+  assert(m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/drift/#all");
   assert(m->getNumInputs()==19&&m->getNumOutputs()==41&&m->getNumParams()==682);
   ui::Menu menu;
   ctx->scene->rack->getModule(id)->appendContextMenu(&menu);
@@ -101,7 +104,11 @@ int main(int argc,char** argv){
  fprintf(stderr,"PATCH PASS %d Drift, %zu modules, %zu cables\n",count,ids.size(),e->getCableIds().size());
  }
 #else
- ctx->engine->startFallbackThread();ctx->scene->addChild(new Probe);ctx->window->run();
+#ifdef DRIFT_CAPTURE
+ if(!capturePatch.empty())
+#endif
+  ctx->engine->startFallbackThread();
+ ctx->scene->addChild(new Probe);ctx->window->run();
 #endif
  delete ctx;contextSet(nullptr);window::destroy();ui::destroy();library::destroy();midi::destroy();audio::destroy();
  plugin::destroy();network::destroy();settings::destroy();logger::destroy();

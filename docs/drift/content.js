@@ -24,8 +24,8 @@ const points=[
  ["Rotate","−63 to +63","Shifts the generated material around the loop. Negative values delay the phrase relative to its source.","PLAY → ROTATE adds a separate shift to the Euclidean rhythm."],
  ["Octave","−3 to +3","Transposes generated notes by whole octaves. Patch OCT to change the register with CV.","Try FOLLOW set to TRACK 1 and OCTAVE at −2 for a low accompaniment."],
  ["TIE % and HUMANIZE","0–100%","Tie joins adjacent hits. Humanize pushes the onset back by up to half a step in a repeatable pattern.","The HMNZ (Humanize) jack adds CV to the HUMANIZE setting. Ratchets take priority over Tie."],
- ["Transport","RUN · HOLD · RST (Reset)","RUN starts or pauses playback. HOLD stops the playheads and raises the audible gates. RST (Reset) restarts on the next beat.","Right-click the panel and choose Clock during freeze to decide whether the clock output keeps running during HOLD."],
- ["New seeds","ROLL · ALL","ROLL changes the selected track. ALL changes all unlocked tracks. Drunk, Random, Clusters and Scatter apply the new seed on the next step.","TRACK LOCK protects a track from ALL. You can still use ROLL on it directly."],
+ ["Transport","RUN · RST (Reset) · HOLD","RUN starts or pauses playback. HOLD stops the playheads and raises the audible gates. RST (Reset) restarts on the next beat.","Right-click the panel and choose Clock during freeze to decide whether the clock output keeps running during HOLD."],
+ ["New seeds","ROLL · ALL","Press ROLL beside SEED to change only the selected track. ALL at the right end of the transport row changes every unlocked track. Drunk, Random, Clusters and Scatter apply the new seed on the next step.","TRACK LOCK protects a track from ALL. You can still use ROLL on it directly."],
  ["CLK IN · Clock input", "Clock pulse · 1 V threshold", "Each time the signal rises from low to 1 V, Drift counts one beat. The display changes from BPM (beats per minute) to EXT (external clock).", "Connect CLK OUT (Clock output) from another Drift. At Rate ×2, the track plays two steps per incoming beat."],
  ["V/OCT · Volts per octave","Pitch output · 1 V per octave","This voltage tells an oscillator which note to play. A rise of one volt means one octave higher at the default gain.","Connect V/OCT to the oscillator’s pitch input. Use GATE on the same row to start each note."],
  ["DRIFT · Smooth modulation","0–10 V or −5 to +5 V","The voltage glides from one value to another as the pattern advances. Choose its range in the right-click menu.","Connect DRIFT to a filter’s cutoff input. Start with a low modulation depth and listen for a gradual change in brightness."],
@@ -33,7 +33,7 @@ const points=[
  ["Tempo and key","20–300 BPM (beats per minute)","Drag BPM to set the internal tempo. EXT means external clock. Click the root or scale to open a list. WT (Weight) favors the root, third and fifth of the selected scale when available.","Open KEY to build your own scale. A cable in ROOT takes priority over the selected root."],
  ["SEED · Melody seed", "0–10 V · Edited track", "The seed is a number that gives the melody a repeatable starting point. This input follows the track you are editing, even if the CV field names another track.", "SEED defaults to 0–999 for existing patches. Send 5 V to queue seed 500. Choose 0–999999 under CV & link for the full range. In Forward mode it takes effect at the next loop. Return to the same voltage to recall the same starting pattern."],
  ["CV ring","−100 to +100%","Drag the center of the knob to set the base value. Drag its outer ring to set modulation depth. Negative depth reverses the response.","With CV connected, the arc shows the modulation range and the bright dot shows the live value."],
- ["Switch tracks","‹  TRACK  ›","Use the arrows to switch tracks without leaving EDIT, PLAY, BANK or KEY. Click X to return to the overview.","The selected track and CV target are independent."],
+ ["Switch tracks","‹  TRACK  ›","Use the arrows to switch tracks without leaving EDIT, PLAY, BANK, KEY or FORM. Click X to return to the overview.","The selected track and CV target are independent."],
  ["Change pages","16 steps per page","Use the arrows beside the step range to move through a longer sequence. Dimmed arrows indicate that there is no further page in that direction.","A 64-step loop has four pages."],
  ["Move the pitch window","OCTAVE − / OCTAVE +","Shift the visible range by one octave. Small arrows indicate notes outside the grid.","Changing the view leaves the notes in place. Use Octave on the right to transpose the track."],
  ["Draw a note","Click or drag","Click a cell or drag across the grid to draw several notes. Drift snaps them to the scale. White notes are pinned.","Right-click a cell to release the pitch of that step."],
@@ -81,7 +81,7 @@ points.push(
 const jackMap=[
  [19,'CLK IN',21,82],[60,'RST',51,82],[61,'HOLD',21,125],[62,'ALL',51,125],
  [63,'ROOT',21,198],[59,'CHRD',51,198],[24,'SEED',21,271],[64,'WT',51,271],
- [65,'OCT',21,314],[66,'HMNZ',51,314],[82,'FILL IN',169,15]
+ [65,'OCT',21,314],[66,'HMNZ',51,314],[82,'FILL IN',36,15]
 ];
 const knobCV=[
  ['Chance','0–10 V','Decides how often generated steps sound.','Set Chance to 25% and add 5 V to reach 75%.'],
@@ -106,7 +106,7 @@ points.push(
 );
 points.push(["Step feel","Probability · Gate length · Microtiming · Condition","Select a step number and click FEEL below the grid. Click a segment to set a value. A means automatic. Right-click a strip to restore automatic control.","Use ARTICULATION for dynamics and flams. CONDITION selects when the note can play. BACK TO GRID keeps your edits. Try the listening exercise below."]);
 points.push(
- ["Fill gate","FILL IN · 1 V or higher","Send a gate from Atomic or another sequencer to open FILL steps on all tracks. Keep it high across the notes you want to hear.","For early notes, raise the gate before the shifted attack. The FILL button lights while the gate is active."],
+ ["Fill gate","FILL IN · 1 V or higher","Patch a gate into FILL IN at the top of the left input column to open FILL steps on all tracks. Keep it high across the notes you want to hear.","For early notes, raise the gate before the shifted attack. The FILL button lights while the gate is active."],
  ["Fill button","FILL · Hold to play","Hold FILL to enable steps marked FILL on every track. Release it to return to the main pattern. The input and button work together.","To make a drum fill, select a snare step in EDIT, open FEEL, set probability to 100% and choose CONDITION then FILL."],
  ["Step conditions","ALWAYS · FIRST · LAST · FILL · PREV · EVERY","Select a step, open FEEL and click CONDITION. FIRST and LAST use the opening and closing bars of a FORM part. Outside FORM they use passes one and four of each four-pass group.","PREV means the preceding step played. EVERY 2 through EVERY 16 count visits to this step. Hold FILL or send a gate to FILL IN for live accents. Right-click CONDITION to restore ALWAYS."]);
 points.push(["Step articulation","ACCENT · GHOST · FLAM","Select a step in EDIT and open FEEL → ARTICULATION. Accent raises velocity. Ghost plays a quieter note. Combine either with a soft flam before the main hit.","Patch VEL (velocity) to the level input of a voltage-controlled amplifier. Right-click ARTICULATION to clear both settings."]);
@@ -118,35 +118,28 @@ points.push(
  ["Contour, gravity and tension","Melody & harmony","Contour shapes pitch. Gravity pulls notes toward chords. Tension introduces an approach to a phrase ending.","Use Relate and Follow to share material between tracks."],
  ["Arrangement and energy","Module menu","Set part names, loop points, transitions and ending behavior. Assign Energy to WT under CV & link.","See Velvet Relay for a live Atomic setup."]);
 const outputIds=[20,76,21,77,78];
+// Absolute Rack panel coordinates (750 × 380). The editor starts at (207, 47).
+const trackHeader=[26,212,51,117,21],trackLock=[33,336,51,73,21];
+const fields=[[3,449,48,56,36],[4,449,86,86,74],[5,449,162,86,36],[6,449,238,86,36]];
 const tour=[
- [[0,149,48,114,36],[1,173,88,160,29],[2,341,54,39,23],[3,389,47,86,38],[4,389,85,86,76],[5,389,161,86,38],[6,389,237,86,38]],
- [[26,152,50,126,24],[27,152,77,114,21],[28,273,77,106,21],[29,171,104,210,156],[30,151,260,229,20],[81,152,281,227,13],[31,152,296,227,22],[32,152,322,227,24],[33,276,51,73,21]],
- [[51,153,77,226,27],[34,152,106,227,25],[35,152,133,227,25],[36,152,160,111,25],[37,268,160,111,25],[38,152,187,111,25],[39,268,187,111,25],[40,151,218,148,25],[41,305,218,74,25],[42,151,268,228,57],[87,152,326,227,21],[33,276,51,73,21]],
- [[43,152,102,227,148],[44,152,257,111,25],[45,268,257,111,25],[46,152,288,227,26],[33,276,51,73,21]],
- [[47,152,101,227,106],[48,152,216,110,30],[49,267,216,111,30],[50,154,277,224,65]],
- [[52,152,79,227,23],[53,152,125,227,23],[54,152,150,227,23],[55,152,175,227,23],[56,152,231,73,44],[57,229,231,73,44],[58,306,231,73,44],[33,276,51,73,21]]
+ [[0,207,48,25,36],[1,232,86,165,36],[2,397,54,46,24],...fields],
+ [trackHeader,[27,212,78,117,21],[28,333,78,106,21],[29,232,104,208,156],[30,232,262,208,18],[81,212,281,227,13],[31,212,296,227,22],[32,212,322,227,24],trackLock],
+ [[51,213,77,226,27],[34,212,106,227,25],[35,212,133,227,25],[36,212,160,111,25],[37,328,160,111,25],[38,212,187,111,25],[39,328,187,111,25],[40,212,219,148,24],[41,365,219,74,24],[42,212,248,227,76],[87,212,326,227,21],trackLock],
+ [[43,212,102,227,148],[44,212,257,111,25],[45,328,257,111,25],[46,212,288,227,26],trackLock],
+ [[47,212,101,227,106],[48,212,217,110,29],[49,328,217,111,29],[50,212,277,224,65]],
+ [[52,212,79,227,23],[53,212,125,227,23],[54,212,150,227,23],[55,212,175,227,23],[56,212,231,73,44],[57,289,231,73,44],[58,366,231,73,44],trackLock]
 ];
 const common=[
- [7,50,49,90,34],
- [8,50,87,90,34],
- [9,50,125,90,34],
- [10,50,163,90,34],
- [11,50,201,90,34],
- [12,50,239,90,34],
- [13,50,277,90,34],
- [14,50,315,90,34],
- [15,389,199,86,38],
- [16,389,275,86,76],
- [79,389,2,42,37],[80,433,2,42,37],
- [83,133,2,30,38],[17,229,3,114,37],
- [18,345,3,76,37],
+ ...knobCV.map((_,i)=>[7+i,138,49+38*i,65,34]),
+ [15,449,200,86,36],[16,449,276,86,74],
+ [79,449,2,42,37],[80,493,2,42,37],
+ [17,164,3,149,37],[83,317,2,46,38],[18,389,3,46,37],
  ...jackMap.map(([id,,x,y])=>[id,x-15,y-14,30,39]),
  [67,541,3,37,43],
- ...outputIds.map((id,i)=>[id,519+32*i,16,32,69]),
- [22,17,358,60,20],
- [23,81,358,242,20],
- [25,46,49,4,34],
- ...knobCV.map((_,i)=>[68+i,16,50+38*i,30,32])
+ ...outputIds.map((id,i)=>[id,579+32*i,16,32,69]),
+ [22,77,358,60,20],[23,141,358,242,20],
+ [25,106,50,32,32],
+ ...knobCV.map((_,i)=>[68+i,76,50+38*i,30,32])
 ];
 const walks=[
  ["Forward","Move through the loop in order."],

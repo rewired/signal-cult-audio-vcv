@@ -1,4 +1,6 @@
 #include <app/ModuleWidget.hpp>
+#include <app/Switch.hpp>
+#include <app/PortWidget.hpp>
 #include <ui/MenuItem.hpp>
 #include <cassert>
 struct UIProbe:widget::Widget {
@@ -17,6 +19,14 @@ struct UIProbe:widget::Widget {
   auto screenshot=[&](const char* f){APP->window->screenshot(asset::user(std::string(f)+".png"));};
   if(frame==3){APP->scene->rackScroll->zoomToModules();settings::preferDarkPanels=true;}
   if(frame==10){
+   auto button=[&](int id,int x,int y,bool momentary){
+    auto b=dynamic_cast<app::Switch*>(panel->getParam(id));
+    return b&&b->box.getCenter()==math::Vec(x,y)&&b->momentary==momentary;
+   };
+   check("RUN RST HOLD FILL ALL positions and modes",button(0,187,15,false)&&button(2,238,15,true)
+    &&button(1,289,15,false)&&button(376,340,15,true)&&button(4,412,15,true));
+   check("ROLL beside SEED",button(3,520,71,true));
+   check("FILL IN in left bank",panel->getInput(18)->box.getCenter()==math::Vec(36,15));
    ui::Menu menu;
    panel->appendContextMenu(&menu);
    int found=0;
@@ -30,7 +40,7 @@ struct UIProbe:widget::Widget {
     }
    }
    check("manual menu",found==1);
-   check("Rack manual target",m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/#all");
+   check("Rack manual target",m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/drift/#all");
   }
   if(frame==18)screenshot("overview");
   if(frame==22)click(375,367);

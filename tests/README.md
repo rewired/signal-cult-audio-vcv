@@ -1,6 +1,6 @@
 # Verification
 
-Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built DriftLab folder, Fundamental, Valley, Atomic, VultModulesFree, SurgeXTRack and PUNOVintage under its plugins/ directory. The test host uses Rack developer mode.
+Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built DriftLab folder, Inklen-CableColourKey, Fundamental, Valley, Atomic, VultModulesFree, SurgeXTRack and PUNOVintage under its plugins/ directory. The test host uses Rack developer mode.
 
 ```sh
 mkdir -p build/profile/plugins
@@ -22,7 +22,7 @@ build/rackcheck.exe "$RACK_HOME" "$PWD/build/profile" "$PWD"/examples/*.vcv "$PW
 
 The Velvet Relay probe writes 48 kHz stereo float samples to `build/relay.f32` and checks parameter mapping, chord reconnection and state restore. The legacy fixture exercises the 2.0.0.1 manifest and cable layout. The UI probe logs individual checks. The patch probe requires all modules and cables and checks save/reset/restore for every Drift instance. Run on a desktop with working OpenGL.
 
-For the manual, install Node.js and Playwright with Chromium or set BROWSER_EXE to the browser executable. Run `make manual` then `node docs/check.cjs`. Set MANUAL_URL to the deployed manual URL, including its trailing slash, to test the online edition. The online server must support byte ranges for FLAC seeking.
+For the manual, install Node.js and Playwright with Chromium or set BROWSER_EXE to the browser executable. Run `make manual` then `node docs/check.cjs`. Set MANUAL_URL to the deployed Drift manual URL (drift/), including its trailing slash, to test the online edition. The online server must support byte ranges for FLAC seeking.
 
 ## Filter Cult and the combined plugin
 
@@ -41,4 +41,4 @@ node docs/filtercult/check.cjs
 
 The host resolves both models from the DriftLab plugin. For patch tests it replaces Audio 2 with a passive stereo tap, checks stopped startup, starts playback, checks both channels and the chord pitches, then exercises RST and stops playback. Hardware playback is outside this test.
 
-Use `make site` to build both online manuals. Drift keeps the root URL and Filter Cult uses the filtercult/ subdirectory. The filter renderer needs a C++20 compiler. The offline checks use the HTML files from `make manual`.
+Use `make site` to build both online manuals. The root lists both modules. Drift uses drift/ and Filter Cult uses filtercult/. Old root fragments redirect to Drift. The filter renderer needs a C++20 compiler. The offline checks use the HTML files from `make manual`.

@@ -32,7 +32,7 @@ def build(song):
   v={x['id']:x['value'] for x in modules[i]['params']}
   v.update(p)
   modules[i]['params']=params(v)
- def cable(src,o,dst,j,color='#eabb4b'):
+ def cable(src,o,dst,j,color='#f3374b'):
   cables.append(dict(id=1+max(c['id'] for c in cables),outputModuleId=src,outputId=o,inputModuleId=dst,inputId=j,color=color))
  for i,notes in enumerate(chords[song]):
   modules[100+i]['params']=params({0:-1,3:1,368:1,369:4,**{184+n:1 for n in notes}})
@@ -41,7 +41,7 @@ def build(song):
   x,y=m['pos']
   if y==1 and x>49:m['pos'][0]+=10
  modules[30].update(plugin='SurgeXTRack',model='SurgeXTOSCFM2',version='2.2.9.0',params=params({1:[.19,.25,.35][song],2:.015,3:.11,4:.025,12:.12}))
- cable(31,0,30,2)
+ cable(31,0,30,2,color='#00b56e')
  data['modules'].append(dict(id=126,plugin='PUNOVintage',model='SWIRL',version='2.3.0',pos=[181,2],params=params({0:.57,1:.43,2:[.24,.39,.56][song],3:.44,4:[.12,.29,.45][song]})))
  for c in cables:
   if c['outputModuleId']==20:c.update(outputModuleId=126)

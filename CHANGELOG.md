@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.8 · 2026-12-18
+
+Rack manifest version 2.0.0.8. The plugin, module, port and parameter IDs are unchanged.
+
+- Move FILL IN to the left input bank. Arrange the top buttons as RUN, RST, HOLD, FILL and ALL. ROLL now sits next to SEED on the selected track.
+- Add a shared manual home page, keep old Drift links working and refresh both panel themes, clickable controls and example screenshots.
+- Include Inklen Cable Colour Key and consistent signal colors in all 13 example patches and the Melody Lab template.
+
 ## 0.0.7 · 2026-12-18
 
 Rack manifest version 2.0.0.7. Drift stays at 50 HP. Parameter IDs through 609 retain their previous meaning.

@@ -17,7 +17,7 @@ def uri(path, mime='image/png'):
         dest=site/'assets'/path.name
         dest.parent.mkdir(exist_ok=True)
         shutil.copyfile(path,dest)
-        return 'assets/'+quote(path.name)
+        return '../assets/'+quote(path.name)
     data=base64.b64encode(path.read_bytes()).decode('ascii')
     return f'data:{mime};base64,{data}'
 def read(path):
@@ -58,14 +58,17 @@ assets={
     'CONTENT':read(docs/'content.js'),'LAB':read(docs/'examples.js')+'\n'+read(docs/'vespers.js')+'\n'+read(docs/'blacker.js')+'\n'+read(docs/'druckkammer.js')+'\n'+read(docs/'mercy.js')+'\n'+read(docs/'lab.js')+'\n'+read(docs/'relay.js')+'\n'+read(docs/'phrase.js')+'\n'+read(docs/'ensemble.js')+'\n'+read(docs/'app.js')
 }
 assert manifest['version']=='2.'+manifest['internalVersion']
-html=read(docs/'guide.in.html')
-html=html.replace('@@FILTER_LINK@@','filtercult/#tour' if site else 'FilterCult.html#tour')
+html=read(docs/'guide.in.html').replace('@@HOME@@', '../' if site else 'https://rewired.github.io/signal-cult-audio-vcv/')
+html=html.replace('@@FILTER_LINK@@','../filtercult/#tour' if site else 'FilterCult.html#tour')
 for key,value in reversed(assets.items()):
     html=html.replace('@@'+key+'@@',value)
 assert not re.search('@@[A-Z]+@@',html)
 if site:
     html=html.replace('preload="metadata"','preload="none"')
-    (site/'index.html').write_text(html,encoding='utf-8')
+    (site/'drift').mkdir(exist_ok=True)
+    (site/'drift/index.html').write_text(html,encoding='utf-8')
+    landing=read(root/'docs/index.html').replace('@@VERSION@@',manifest['internalVersion'])
+    (site/'index.html').write_text(landing,encoding='utf-8')
 else:
     (root/'Drift.html').write_text(html,encoding='utf-8')
 print(f'Manual · {len(html):,} characters')

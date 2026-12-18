@@ -4,7 +4,7 @@ const url=process.env.MANUAL_URL||require('node:url').pathToFileURL(path.resolve
 const browser=await chromium.launch({executablePath:process.env.BROWSER_EXE,headless:true,args:['--disable-background-networking']});
 try {
  const p=await browser.newPage({viewport:{width:1440,height:940},acceptDownloads:true}); p.setDefaultTimeout(15000);
- const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(url))errors.push(r.url())});
+ const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(new URL('../',url).href))errors.push(r.url())});
  const go=async(key)=>{await p.goto(url+'#'+key);await p.waitForFunction(k=>pages[page]===k.split('/')[0],key);await p.waitForTimeout(100)};
  p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url().slice(0,150)])});
  await p.goto(url);await p.evaluate(()=>document.fonts.ready);
@@ -15,10 +15,10 @@ try {
   for(const [i,src] of images.entries()){
    const img=new Image();img.src=src;await img.decode();
    const c=document.createElement('canvas').getContext('2d');
-   c.drawImage(img,597,718,324,29,0,0,324,29);
+   c.canvas.width=img.width;c.canvas.height=img.height;c.drawImage(img,0,0);
    const active=[];
    for(let tab=0;tab<6;tab++){
-    const [r,g]=c.getImageData(5+54*tab,3,1,1).data;
+    const [r,g]=c.getImageData(652+50*tab,702,1,1).data;
     if(g-r>100)active.push(tab);
    }
    results.push(active);
@@ -32,6 +32,44 @@ try {
   await p.click('#next');await p.click('#prev');await p.click('#theme');await p.click('#pins');await p.click('#size');await p.click('#size');
   assert(await p.locator('.board img').evaluate(i=>i.naturalWidth===1250));
   const n=await p.locator('.pin').count();console.log(page,n);
+  for(const size of [1440,390]){
+   await p.setViewportSize({width:size,height:940});
+   for(const zoomed of [false,true]){
+    const misses=await p.evaluate(async zoomed=>{
+     const board=document.querySelector('.board'),v=board.parentElement;
+     await board.querySelector('img').decode();
+     v.classList.toggle('zoom',zoomed);
+     v.scrollIntoView({block:'center'});
+     const errors=[];
+     function at(x,y,id){
+      let r=board.getBoundingClientRect();
+      v.scrollLeft=x*r.width/750-v.clientWidth/2;
+      r=board.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.left+x*r.width/750,r.top+y*r.height/380)?.closest('.hot');
+      if(!hit||Number(hit.dataset.id)!==id)errors.push([x,y,id,hit?.title]);
+     }
+     // Probe absolute panel positions independently of button geometry.
+     for(const [x,y,id] of [[36,15,82],[187,15,17],[238,15,17],[289,15,17],[340,15,83],[412,15,18],[520,71,18],[466,72,3],[470,26,79],[514,26,80],[560,17,67],[51,198,59],[107,368,22],[360,368,23]])at(x,y,id);
+     for(let i=0;i<8;i++){
+      const y=66+38*i;
+      at(91,y,68+i);at(122,y,7+i);at(122,y-13,25);
+      for(const [j,id] of [20,76,21,77,78].entries())at(595+32*j,y,id);
+     }
+     for(const button of board.querySelectorAll('.hot')){
+      let r=board.getBoundingClientRect(),box=button.getBoundingClientRect();
+      v.scrollLeft+=box.left+box.width/2-v.getBoundingClientRect().left-v.clientWidth/2;
+      box=button.getBoundingClientRect();
+      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height*(button.classList.contains('ring')?.1:.5))?.closest('.hot');
+      if(hit!==button)errors.push([button.title,hit?.title]);
+     }
+     v.scrollLeft=0;
+     v.classList.remove('zoom');
+     return errors;
+    },zoomed);
+    assert.deepEqual(misses,[],page+' / '+size+' / '+zoomed+' '+JSON.stringify(misses));
+   }
+  }
+  await p.setViewportSize({width:1440,height:940});
   await p.evaluate(()=>document.querySelectorAll('.hot[data-id]').forEach(x=>x.click()));
  }
  for(const query of ['chord progression','motif reply','chain','hmnz','humanize','cyc chance','cycle chance','mutate','mutation','chance','follow','variation','degrees','rotate','length','direction','morph','ratchet','swing','velocity','spread','octave jump','phase shift','zigzag','rebound','clusters','scatter','return']){

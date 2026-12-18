@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Cult Audio · Module manuals</title>
+<meta name="description" content="Explore Drift and Filter Cult for VCV Rack 2. Interactive panel tours, sound examples, downloadable patches and two listening labs.">
+<script>
+// Drift originally owned every fragment on the site root.
+function openLegacyChapter(){
+  if(location.hash) location.replace('drift/'+location.hash);
+}
+openLegacyChapter();
+addEventListener('hashchange',openLegacyChapter);
+</script>
+<style>
+@font-face{font-family:Ox;src:url("assets/Oxanium-SemiBold.ttf");font-display:swap}
+:root{color-scheme:dark;--accent:#20e6c1;--muted:#b6b6bf;--line:#343439}
+*{box-sizing:border-box}
+body{margin:0;background:#111113;color:#f5f5f1;font:16px/1.5 "Segoe UI",sans-serif}
+header,main,footer{width:min(92%,1320px);margin:auto}
+header,footer,.links,.row,.brand,nav{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid var(--line)}
+.brand{font:24px Ox,sans-serif;gap:12px;letter-spacing:.04em}
+.brand img{width:32px;height:40px}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+a:hover,.links a:hover{color:var(--accent)}
+nav,footer,.links{font-size:14px}
+nav a:last-child{padding:7px 15px;border:1px solid #525259;border-radius:6px}
+main{padding:clamp(28px,4vw,58px) 0}
+.tag,small{font:600 11px/1.5 "Segoe UI",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1,h2{font-family:Ox,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.03em}
+h1{font-size:clamp(38px,5vw,68px);margin:10px 0 32px}
+h2{font-size:clamp(29px,3vw,40px);margin:0}
+.grid{display:grid;grid-template-columns:5fr 3fr;gap:clamp(18px,2.4vw,36px)}
+article{display:flex;flex-direction:column;min-width:0}
+.panel{display:block;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px #0005,0 0 0 1px #49494e;margin-bottom:24px}
+.panel img{position:absolute;display:block}
+.drift{aspect-ratio:750/380}
+.drift img{width:106.4001%;left:-3.2755%;top:-22.4791%}
+.filter{aspect-ratio:450/380}
+.filter img{width:161.08%;left:-30.54%;top:-15.73%}
+.panel:hover{box-shadow:0 0 0 2px var(--accent)}
+small{color:var(--muted)}
+p{color:#c8c8cf;margin:12px 0 22px;max-width:62ch}
+.links{margin-top:auto;gap:18px}
+.links a:first-child{background:var(--accent);color:#08211c;border-radius:6px;padding:9px 16px;font-weight:600}
+.links a:first-child:hover{background:#84ffe4}
+footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
+@media(max-width:820px){.grid{grid-template-columns:1fr;gap:46px}.filter{width:min(100%,520px);align-self:center}.panel{margin-bottom:20px}header{gap:12px}.brand{font-size:21px}nav,footer{gap:12px}.row{gap:8px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><img src="assets/signal-cult-dark.svg" alt="">signal cult audio</div>
+<nav><a href="https://github.com/rewired/signal-cult-audio-vcv">GitHub ↗</a>
+<a href="https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v@@VERSION@@">Downloads · v@@VERSION@@ ↓</a></nav>
+</header>
+<main>
+<div class="tag">VCV Rack 2 &nbsp; / &nbsp; Interactive guides</div>
+<h1>Module manuals</h1>
+<div class="grid">
+<article>
+<a class="panel drift" href="drift/#all"><img src="assets/page0.png" alt="Explore the Drift sequencer panel"></a>
+<div class="row"><h2>Drift</h2><small>Sequencer · 50 HP</small></div>
+<p>Build a melody across eight tracks. Pin individual notes, shape the groove and arrange scenes into a performance.</p>
+<div class="links"><a href="drift/#all">Open manual →</a><a href="drift/#lab">Melody lab</a><a href="drift/#patch">Patches</a></div>
+</article>
+<article>
+<a class="panel filter" href="filtercult/#tour"><img src="filtercult/assets/panel.png" alt="Explore the Filter Cult stereo filter panel"></a>
+<div class="row"><h2>Filter Cult</h2><small>Stereo filter · 30 HP</small></div>
+<p>Compare 71 filters, drag the response curve and play up to 16 voices with pitch and gate signals.</p>
+<div class="links"><a href="filtercult/#tour">Open manual →</a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
+</article>
+</div>
+</main>
+<footer><span>Signal Cult Audio · Windows x64 · Open beta</span><a href="https://github.com/rewired/signal-cult-audio-vcv/blob/main/NOTICES.md">Credits and licenses ↗</a></footer>
+</body>
+</html>

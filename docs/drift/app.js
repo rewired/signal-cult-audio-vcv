@@ -68,47 +68,43 @@ function panel(arg){
   $('#openAtomic').onclick=()=>go('mercy');
  }
  const b=$('.board');
- // Interactive control strip uses the same coordinates as the 50 HP panel.
- const ports=jackMap.map(([,label,x,y])=>[label,x,y]);
- const controls=['RUN','HOLD','RST','ROLL','ALL'];
- b.insertAdjacentHTML('beforeend',`<svg aria-hidden="true" viewBox="0 0 750 380" class="jackStrip">
- <defs><linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".45" stop-color="#a8a8aa"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#76767a"/></linearGradient></defs>
- <rect width="66" height="380" fill="var(--face)"/>
- <rect width="76" height="41" fill="var(--face)"/><rect y="356" width="76" height="24" fill="var(--face)"/>
- <rect x="146" y="1" width="394" height="40" fill="var(--face)"/>
- ${['LOW','HIGH'].map((title,i)=>`<g transform="translate(${449+44*i},2)" text-anchor="middle">
- <text x="21" y="12" font-family="Arial,sans-serif" font-size="8.5" fill="var(--type)">${title}</text>
- <rect y="16" width="42" height="19" rx="3" fill="#10100e"/><text x="21" y="29" font-family="monospace" font-size="12" fill="#b9b9ba">Open</text></g>`).join('')}
- ${[7.5,372.5].map(y=>`<circle cx="7.5" cy="${y}" r="5" stroke="#111" fill="#686869"/><path d="M4 ${y}h7M7.5 ${y-3.5}v7" stroke="#222"/>`).join('')}
- ${[[47,109],[163,66],[236,115]].map(([y,h])=>`<rect x="5" y="${y}" width="60" height="${h}" rx="5" fill="var(--well)"/>`).join('')}
- ${[['INPUTS',23],['SYNC',57],['KEY',173],['CV',246]].map(([t,y])=>`<text x="36" y="${y+3}" text-anchor="middle" fill="var(--type)" font-family="Arial,sans-serif" font-size="8.5">${t}</text>`).join('')}
- ${[...ports,...controls.map((s,i)=>[s,247+39*i,15]),["FILL",208,15]].map(([s,x,y],i)=>`<g transform="translate(${x},${y})">
- ${i<ports.length?'<circle r="11.5" stroke="#888" fill="url(#rim)"/><circle r="8.5" stroke="#555" fill="url(#rim)"/><circle r="5.6" fill="black"/>':`<circle r="10" fill="#101012"/><circle r="8.5" fill="${i===ports.length?'#19dbc4':'#49494c'}"/><circle r="5.6" fill="${i===ports.length?'#14bdaa':'#353538'}"/>`}
- <text y="22" text-anchor="middle" fill="var(--type)" font-family="Arial,sans-serif" font-size="8.5">${s}</text></g>`).join('')}</svg>`);
-
  function hot([id,x,y,w,h],pin,tab=false){
   const button=document.createElement('button');button.className='hot';let name=tab?chapters[id][0]:points[id][0];
   button.title=name;button.setAttribute('aria-label',name);
-  button.style.cssText=`left:${(x+((id===17||id===18||id===67||jackMap.some(([key])=>key===id))?0:60))/7.5}%;top:${y/3.8}%;width:${w/7.5}%;height:${h/3.8}%`;
+  button.style.cssText=`left:${x/7.5}%;top:${y/3.8}%;width:${w/7.5}%;height:${h/3.8}%`;
   if(pin)button.innerHTML=`<span class="pin">${pin}</span>`;
   if(!tab)button.dataset.id=id;
+  if(id===25)button.classList.add('ring');
   button.onclick=()=>tab?go(pages[id]):choose(id,button);
   b.append(button)
  }
- if(page===1)b.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 750 380" class="jackStrip"><rect x="372" y="281" width="68" height="13" fill="#122724"/><text x="433" y="291" text-anchor="end" font-family="monospace" font-size="10" fill="#20dfc4">FEEL &gt;</text></svg>');
- if(page===2)b.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 750 380" class="jackStrip"><rect x="212" y="326" width="227" height="21" rx="3" fill="#29292a"/><text x="325" y="340" text-anchor="middle" font-family="monospace" font-size="11" fill="#eeeeea">GROOVE + FILLS &gt;</text></svg>');
  list.forEach((v,i)=>hot(v,i+1));
  common.forEach(v=>hot(v));
- for(let i=0;i<chapters.length;i++)hot([i,328+i*32,357,32,22],null,true);
- if(page)for(let i=3;i<7;i++)hot(tour[0][i]);
- if(page>1)hot([26,152,50,126,24]);
- if(page===4)hot([33,276,51,73,21]);
- if(page){hot([26,356,50,23,23]);b.lastChild.onclick=()=>go('all');b.lastChild.title='Back to overview'}
- for(let i=1;i<8;i++){
-  if(page===0){hot([0,149,48+i*38,190,36]);hot([2,341,54+i*38,39,23])}
-  outputIds.forEach((id,j)=>hot([id,519+32*j,49+i*38,32,34]))
+ hot([18,505,48,30,36]);
+ b.lastChild.title="ROLL · New seed for the selected track";
+ b.lastChild.setAttribute("aria-label",b.lastChild.title);
+ for(let i=0;i<chapters.length;i++)hot([i,388+i*32,358,32,20],null,true);
+ if(page){
+  fields.forEach(v=>hot(v));
+  if(page!==1)hot(trackHeader);
+  if(page===4)hot(trackLock);
+  hot([0,416,51,23,21],null,true);
+  b.lastChild.title='Back to overview';
+  b.lastChild.setAttribute('aria-label',b.lastChild.title);
  }
-
+ for(let i=0;i<8;i++){
+  const y=66+i*38;
+  // The center above each bipolar ring edits the parameter itself.
+  if(i)hot([25,106,y-16,32,32]);
+  hot([7+i,112,y-10,20,20]);
+  b.lastChild.classList.add('dial');
+  if(page===0){
+   if(i!==0)hot([0,207,y-18,25,36]);
+   if(i!==1)hot([1,232,y-18,165,36]);
+   if(i!==0)hot([2,397,y-12,46,24]);
+  }
+  if(i)outputIds.forEach((id,j)=>hot([id,579+32*j,y-17,32,34]));
+ }
  function choose(id,source){
   stopAudio();
   const inputs=[...jackMap.map(([key])=>key),...knobCV.map((_,i)=>68+i)];
@@ -137,7 +133,7 @@ function panel(arg){
  function update(){
   const source=images[page+(light?chapters.length:0)];
   $('.board img').src=source;
-  b.classList.toggle('day',light);b.classList.toggle('plain',plain);$('.viewport').classList.toggle('zoom',zoom);
+  b.classList.toggle('plain',plain);$('.viewport').classList.toggle('zoom',zoom);
   $('#theme').textContent=light?'Dark':'Light';$('#pins').textContent=plain?'Show pins':'Hide pins';$('#size').textContent=zoom?'1:1':'Zoom +';
  }
  $('#theme').onclick=()=>{light=!light;update()};$('#pins').onclick=()=>{plain=!plain;update()};
@@ -213,6 +209,9 @@ function cv(){
  ...[['Sync',0,4],['Key',4,6],['CV · Control voltage',6,10],['Performance',10,11]].map(([group,a,b])=>[group,jackMap.slice(a,b).map(([id])=>[`<a href="#all/${id}">${points[id][0]} →</a>`,points[id][1]+' · '+points[id][2]])]),
  ['Right outputs',[67,...outputIds].map(id=>[`<a href="#all/${id}">${points[id][0]} →</a>`,points[id][1]+' · '+points[id][2]])]
  ].map(([h,rows])=>`<div class="card"><h3>${h}</h3>${rows.map(([k,v])=>`<p><span class="num">${k}</span><br>${v}</p>`).join('')}</div>`).join('')}</div>
+ <h2>Cable colors in the examples</h2>
+ <p>Follow the signal from its source jack. The <a class="num" href="https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey">Inklen Cable Colour Key</a> sits at the far left of the first row. Your Inklen preferences can override the saved palette.</p>
+ <div class="cards">${[['#f3374b','Audio','Oscillators, effects and stereo outputs'],['#ffb437','Pitch','V/OCT and polyphonic chords'],['#00b56e','Modulation','DRIFT, VEL, envelopes and LFOs'],['#3695ef','Timing and gates','CLK, GATE, EOS, RUN, RST and FILL IN']].map(([color,label,examples],i)=>`<div class="card"><b><span style="display:inline-block;width:2em;border-top:4px solid ${color};vertical-align:middle"></span> ${i+1} · ${label}</b><br><small>${examples}</small></div>`).join('')}</div>
  <h2>How far does CHANCE move?</h2><div class="darkbox"><div class="controls">${[['Base',0,100,35,'%'],['Depth',-100,100,50,'%'],['CV',0,10,7,'V']].map(([n,a,b,v,u],i)=>`<label>${n}<output></output><input type="range" min="${a}" max="${b}" value="${v}" data-unit="${u}"></label>`).join('')}</div><div style="height:14px;background:#303336;position:relative;margin:20px 6px;border-radius:4px"><div id="span" style="position:absolute;background:#118571;height:100%"></div><div id="dot" style="position:absolute;top:-3px;height:20px;width:5px;background:var(--a)"></div></div><div class="num" id="value"></div></div>
  <p class="caption">At full depth, unipolar controls use 0–10 V and bipolar controls use ±5 V. Negative depth reverses the response. The result stays within the parameter range.</p>
  <h2>CHORD IN · CHRD</h2><p>Patch up to 16 pitches at 1 V/oct. FORM sorts them low to high. Free ignores the input, Nearest follows the nearest pitch class, and Bass and Voice 2 through Voice 5 follow the first five pitches plus the track octave. With fewer voices the list wraps. Pinned notes and rests keep priority. Right-click Drift and choose Chord input timing to sample on each note (default), beat or four-beat bar. <a href="#mercy/timing">Compare the three timing modes →</a> · <a href="#mercy/leading">Hear Direct and Smooth voice leading →</a></p>
@@ -332,9 +331,9 @@ function render(){
  const recordIndex=records.findIndex(r=>r.slug===key);
  if(recordIndex>=0||['patch','scenes','canon','response','vespers','blacker','druckkammer','mercy','relay','lab'].includes(key)){
   const tracks=['blacker','druckkammer','mercy'].includes(key);
-  const links=[['SurgeXTRack','SurgeXTOSCFM2','Surge XT FM2'],['PUNOVintage','SWIRL','PUNO SWIRL'],['PUNOVintage','KELVORDIST','PUNO KELVOR DIST'],...['CV','CRV','ATN'].map(id=>['Atomic',id,'Atomic '+id]),['Atomic','SEQ','Atomic SEQ'],['Atomic','QNT','Atomic QNT'],['Core','AudioInterface2','Audio 2'],...['VCO','ADSR','VCA-1','VCF','Mixer','VCMixer','Delay','Pulses'].map((m,i)=>['Fundamental',m,['VCO','ADSR','VCA','VCF','Mix','VCA Mix','Delay','Pulses'][i]]),['Valley','Plateau','Plateau'],...['Trummor','Trummor2','TrummorFM'].map((m,i)=>['VultModulesFree',m,['Trummor','Trummor 2','Trummor FM'][i]])];
+  const links=[['Inklen-CableColourKey','CableColourKey','Inklen Cable Colour Key'],['SurgeXTRack','SurgeXTOSCFM2','Surge XT FM2'],['PUNOVintage','SWIRL','PUNO SWIRL'],['PUNOVintage','KELVORDIST','PUNO KELVOR DIST'],...['CV','CRV','ATN'].map(id=>['Atomic',id,'Atomic '+id]),['Atomic','SEQ','Atomic SEQ'],['Atomic','QNT','Atomic QNT'],['Core','AudioInterface2','Audio 2'],...['VCO','ADSR','VCA-1','VCF','Mixer','VCMixer','Delay','Pulses'].map((m,i)=>['Fundamental',m,['VCO','ADSR','VCA','VCF','Mix','VCA Mix','Delay','Pulses'][i]]),['Valley','Plateau','Plateau'],...['Trummor','Trummor2','TrummorFM'].map((m,i)=>['VultModulesFree',m,['Trummor','Trummor 2','Trummor FM'][i]])];
   const required=new Set((recordIndex>=0?[ensemblePatches[recordIndex]]:key==='patch'?patches:key==='lab'?[]:key==='relay'?[relayPatch]:[tracks?(key==='blacker'?songPatch:key==='mercy'?mercyPatch:pressurePatch):patches[page-8]]).flatMap(p=>p.modules.map(m=>m.plugin+'/'+m.model)));
-  if(key==='lab')['Core/AudioInterface2','Fundamental/VCO','Fundamental/VCA-1','Fundamental/ADSR'].forEach(id=>required.add(id));
+  if(key==='lab')['Inklen-CableColourKey/CableColourKey','Core/AudioInterface2','Fundamental/VCO','Fundamental/VCA-1','Fundamental/ADSR'].forEach(id=>required.add(id));
   view.insertAdjacentHTML('beforeend',`<section class="library card"><div class="cap">Rack modules · VCV Library</div><p>Audio 2 comes with Rack. Install Drift and the other modules used in this example${key==='patch'?' collection':''}.</p>${links.filter(([p,m])=>required.has(p+'/'+m)).map(([p,m,n])=>`<a href="https://library.vcvrack.com/${p}/${m}">${n} ↗</a>`).join(' · ')}</section>`);
  }
  view.insertAdjacentHTML('beforeend',`<footer class="next"><a href="#${pages[(page+pages.length-1)%pages.length]}">← ${titles[(page+pages.length-1)%pages.length]}</a><a href="#${pages[(page+1)%pages.length]}">${titles[(page+1)%pages.length]} →</a></footer>`)
