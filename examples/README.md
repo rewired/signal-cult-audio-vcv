@@ -4,6 +4,8 @@ All patches use [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-Cab
 
 Install [PatchMaster](https://library.vcvrack.com/MindMeldModular/PatchMaster), [GLUE](https://library.vcvrack.com/Stoermelder-P1/Glue) and [GOTO](https://library.vcvrack.com/Stoermelder-P1/Goto). Downloads open stopped with no device selected. Choose an output in Audio 2 and press Shift+1 to find RUN. Press RUN once to start all parts. RST below it restarts the sequence. In two-Drift patches Shift+2 jumps to Drums, Shift+3 to the drum voices and Shift+4 to the drum bus.
 
+Peach labels identify voices and mixing. Yellow marks timing and modulation. Keep GLUE in the rack to display the labels.
+
 ## Filter Cult
 
 [Noise sweep](filtercult/FilterCult.vcv) and [four-note chord](filtercult/Chord.vcv) use Signal Cult Audio, VCV Free and MindMeld Modular. Select your device in Audio 2 before pressing RUN next to Scope. RST restarts the modulation.

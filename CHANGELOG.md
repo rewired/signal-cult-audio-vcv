@@ -10,6 +10,8 @@ Rack manifest version 2.0.0.8. The plugin, module, port and parameter IDs are un
 - All public examples and Melody Lab exports open stopped with no audio device selected. Install MindMeld PatchMaster and stoermelder PackOne (GLUE and GOTO), choose an output in Audio 2 and press Shift+1 to find RUN and RST. One press of RUN starts both sequencers in dual-Drift patches.
 - The Patches ZIP includes Drift.html, FilterCult.html and the Inklen preset signal cult.vcvm. Extract the archive before opening either manual.
 
+- Restore visible PackOne labels in Rack, including downloads from the Drift manual and Melody Lab. The patch controls and sound are unchanged.
+
 ## 0.0.7 · 2026-12-18
 
 Rack manifest version 2.0.0.7. Drift stays at 50 HP. Parameter IDs through 609 retain their previous meaning.

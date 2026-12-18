@@ -2,8 +2,13 @@ const pages=['all','edit','play','bank','key','form','patch','lab','scenes','can
 const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Velvet Relay','Blacker Vespers','Druckkammer','Mercy Circuit',...records.map(r=>r.title),'Ensemble & arp','Playback directions','CV & outputs','Reference'];
 const view=$('#view');
 let page=0,light=false,plain=false,zoom=false,selected=0;
+// PackOne reads real-valued fields with json_real_value. JSON.stringify
+// otherwise turns 15.0 into an integer token and GLUE restores a zero size.
+function rackJSON(patch){
+ return JSON.stringify(patch,null,2).replace(/("(?:x|y|width|size|angle|skew|opacity|zoom)"\s*:\s*-?\d+)(?=\s*[,}])/g,'$1.0')
+}
 function download(p,name){
- const link=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([rackJSON(p)],{type:'application/json'}));
  link.href=url;link.download=name+'.vcv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
 }
 function go(hash){if(location.hash==='#'+hash)render();else location.hash=hash}
@@ -334,7 +339,7 @@ function render(){
   const links=[['MindMeldModular','PatchMaster','PatchMaster'],['Stoermelder-P1','Glue','GLUE'],['Stoermelder-P1','Goto','GOTO'],['Inklen-CableColourKey','CableColourKey','Inklen Cable Colour Key'],['SurgeXTRack','SurgeXTOSCFM2','Surge XT FM2'],['PUNOVintage','SWIRL','PUNO SWIRL'],['PUNOVintage','KELVORDIST','PUNO KELVOR DIST'],...['CV','CRV','ATN'].map(id=>['Atomic',id,'Atomic '+id]),['Atomic','SEQ','Atomic SEQ'],['Atomic','QNT','Atomic QNT'],['Core','AudioInterface2','Audio 2'],...['VCO','ADSR','VCA-1','VCF','Mixer','VCMixer','Delay','Pulses'].map((m,i)=>['Fundamental',m,['VCO','ADSR','VCA','VCF','Mix','VCA Mix','Delay','Pulses'][i]]),['Valley','Plateau','Plateau'],...['Trummor','Trummor2','TrummorFM'].map((m,i)=>['VultModulesFree',m,['Trummor','Trummor 2','Trummor FM'][i]])];
   const required=new Set((recordIndex>=0?[ensemblePatches[recordIndex]]:key==='patch'?patches:key==='lab'?[]:key==='relay'?[relayPatch]:[tracks?(key==='blacker'?songPatch:key==='mercy'?mercyPatch:pressurePatch):patches[page-8]]).flatMap(p=>p.modules.map(m=>m.plugin+'/'+m.model)));
   if(key==='lab')['MindMeldModular/PatchMaster','Stoermelder-P1/Glue','Stoermelder-P1/Goto','Inklen-CableColourKey/CableColourKey','Core/AudioInterface2','Fundamental/VCO','Fundamental/VCA-1','Fundamental/ADSR'].forEach(id=>required.add(id));
-  view.insertAdjacentHTML('beforeend',`<section class="library card"><div class="cap">Rack modules · VCV Library</div><p>Select a device in Audio 2. Press Shift+1 to find PatchMaster, then RUN once to start from the first beat. RST restarts playback on the next beat. ${required.has('Fundamental/Pulses')?'Shift+2 jumps to Drums, Shift+3 to the drum voices and Shift+4 to the drum bus. ':''}Audio 2 comes with Rack. Install Drift and the other modules used in this example${key==='patch'?' collection':''}.</p>${links.filter(([p,m])=>required.has(p+'/'+m)).map(([p,m,n])=>`<a href="https://library.vcvrack.com/${p}/${m}">${n} ↗</a>`).join(' · ')}</section>`);
+  view.insertAdjacentHTML('beforeend',`<section class="library card"><div class="cap">Rack modules · VCV Library</div><p>Select a device in Audio 2. Press Shift+1 to find PatchMaster, then RUN once to start from the first beat. RST restarts playback on the next beat. Peach labels mark the voices and mixers. Yellow labels mark timing and modulation. ${required.has('Fundamental/Pulses')?'Shift+2 jumps to Drums, Shift+3 to the drum voices and Shift+4 to the drum bus. ':''}Audio 2 comes with Rack. Install Drift and the other modules used in this example${key==='patch'?' collection':''}.</p>${links.filter(([p,m])=>required.has(p+'/'+m)).map(([p,m,n])=>`<a href="https://library.vcvrack.com/${p}/${m}">${n} ↗</a>`).join(' · ')}</section>`);
  }
  view.insertAdjacentHTML('beforeend',`<footer class="next"><a href="#${pages[(page+pages.length-1)%pages.length]}">← ${titles[(page+pages.length-1)%pages.length]}</a><a href="#${pages[(page+1)%pages.length]}">${titles[(page+1)%pages.length]} →</a></footer>`)
 }

@@ -86,7 +86,9 @@ try {
  await p.locator('.step').nth(3).click();await p.click('#roll');
  await p.screenshot({path:'build/lab.png'});
  let d=p.waitForEvent('download');await p.click('#save');await (await d).saveAs('build/export.vcv');
- const saved=JSON.parse(require('fs').readFileSync('build/export.vcv','utf8')).modules[0];
+ const raw=require('fs').readFileSync('build/export.vcv','utf8');
+ assert.doesNotMatch(raw,/"(?:width|size|opacity)"\s*:\s*\d+(?=\s*[,}])/);
+ const saved=JSON.parse(raw).modules[0];
  assert.equal(saved.data.scenes.length,8);assert(saved.data.scenes.every(s=>s.length===1322));
  assert(saved.data.scenes[0][39]);assert.equal(saved.data.scenes[0][8],+await p.inputValue('#lab-seed'));
  assert.equal(saved.params.find(x=>x.id===0).value,0);

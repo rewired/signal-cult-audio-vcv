@@ -101,6 +101,11 @@ int main(int argc,char** argv){
    assert(json_array_size(entries)>0);
    size_t index; json_t* item;
    json_array_foreach(entries,index,item){
+    if(slug=="Glue"){
+     assert(json_number_value(json_object_get(item,"width"))>0);
+     assert(json_number_value(json_object_get(item,"size"))>0);
+     assert(json_number_value(json_object_get(item,"opacity"))>0);
+    }
     auto targets=json_object_get(item,"moduleIds");
     if(targets && !json_array_size(targets) && index>0)continue;
     auto target=json_integer_value(targets?json_array_get(targets,0):json_object_get(item,"moduleId"));

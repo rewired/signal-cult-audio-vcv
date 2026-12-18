@@ -195,6 +195,12 @@ def build(song):
   modules[i].update(params=params(p),version='2.0.0.7',data=dict(steps=[scenes[0][t*164+36:(t+1)*164]+[-1]*8 for t in range(8)],scenes=scenes,sceneGrooves=grooves))
   if ambient and i==1:
    modules[i]['data']['scenePhrasing']=phrasing
+ # Velvet Relay supplies the transport and the shared voice labels.
+ labels=modules[620]['data']['labels']
+ for l in labels:
+  if l['moduleId']==30:l.update(text='FM voice',x=90.0,width=86.4)
+ for target,text in [(126,'Swirl')]+([(127,'Drive')] if ambient else []):
+  labels.append(dict(labels[0],moduleId=target,text=text,x=52.5,y=1.0,width=58.5,size=15.0,color='#ffae88'))
  out=folder/('Drift - '+titles[song]+'.vcv')
  out.write_text(json.dumps(data,separators=(',',':'))+'\n',encoding='utf8')
  print(out.name,(7*bars+(4 if club else bars))*240/bpm)
