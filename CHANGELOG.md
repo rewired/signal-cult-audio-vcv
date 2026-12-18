@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.11 · Plugin author
+
+The Rack manifest now lists Signal Cult as the author. Module IDs, controls and patch compatibility are unchanged from v0.0.10.
+
 ## v0.0.10 · Windows build and verification
 
 Drift now uses explicit names for track parameter IDs, note events and repeat counts. Formatting is consistent across the sequencer. The Windows build checks the plugin, compiles the Drift regression suite and runs Filter Cult model tests. Both manuals link back to the Signal Cult project index.
