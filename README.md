@@ -51,7 +51,9 @@ make dist
 python -X utf8 docs/build.py --site _site
 ```
 
-Find the plugin in `dist/`. Run `make manual` for standalone copies of `Drift.html` and `FilterCult.html`. [Tests](tests/README.md) · [Changelog](CHANGELOG.md)
+Find the plugin in `dist/`. Run `make manual` or `python -X utf8 docs/build.py` to build both offline manuals and the release ZIP.
+
+The offline build writes the patches ZIP with both manuals and `signal cult.vcvm` to `release/v<version>/`. It also writes the standalone HTML downloads and `SHA256SUMS.txt` there. Place the built plugin in that folder first to include its checksum. `--site` builds only the web edition. [Tests](tests/README.md) · [Changelog](CHANGELOG.md)
 
 ## License and credits
 

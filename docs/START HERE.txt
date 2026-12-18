@@ -1,0 +1,13 @@
+Extract the ZIP before opening Drift.html or FilterCult.html in a browser. Keep the HTML files together.
+
+To apply the Signal Cult palette, enable loading colors and key mappings in Inklen Cable Colour Key and load "signal cult.vcvm" from its preset menu. This changes the global Rack palette.
+
+Keys 1-4 follow Omri Cohen’s cable color convention. Signal Cult adds keys 5-8 for video.
+1 Red - audio
+2 Yellow - pitch
+3 Green - modulation and other CV
+4 Blue - clocks, gates and triggers
+5 Purple - video
+6 Charcoal - masks and key
+7 Burnt orange - distance fields
+8 Light gray - color channels and alpha

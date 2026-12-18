@@ -1,7 +1,7 @@
 """Build the portable Drift field guide from local Rack captures and example patches."""
 from pathlib import Path
 from html import escape
-import argparse, base64, json, re, shutil
+import argparse, base64, hashlib, json, re, shutil, tempfile, zipfile
 from urllib.parse import quote
 args=argparse.ArgumentParser()
 args.add_argument('--site',type=Path,help='Build the online manual here, with separate media')
@@ -79,4 +79,52 @@ import subprocess, sys
 cmd=[sys.executable,'-X','utf8',str(root/'docs/filtercult/build.py')]
 if site:
     cmd.extend(['--site',str(site.resolve()/'filtercult')])
+del html,assets
 subprocess.run(cmd,check=True)
+
+def sha256(path):
+    digest=hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+if not site:
+    version=manifest['internalVersion']
+    release=root/'release'/f'v{version}'
+    release.mkdir(parents=True,exist_ok=True)
+    prefix=f'SignalCultAudio-{version}'
+    manuals={name:f'{prefix}-{name}-Manual.html' for name in ('Drift','FilterCult')}
+    patches=sorted(examples.rglob('*.vcv'))
+    with tempfile.TemporaryDirectory(dir=release) as folder:
+        stage=Path(folder)
+        archive=stage/f'{prefix}-Patches.zip'
+        with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
+            for path in [*patches,examples/'README.md']:
+                z.write(path,path.relative_to(examples))
+            for path in [root/'LICENSE',root/'NOTICES.md',*sorted((root/'licenses').glob('*.txt'))]:
+                z.write(path,path.relative_to(root))
+            for name in ('START HERE.txt','signal cult.vcvm'):
+                z.write(root/'docs'/name,name)
+            for name in manuals:
+                z.write(root/f'{name}.html',f'{name}.html')
+
+        # Standalone downloads use versioned names. Inside the ZIP the links stay relative.
+        for name,filename in manuals.items():
+            page=(root/f'{name}.html').read_bytes()
+            for other,target in manuals.items():
+                if other==name:
+                    continue
+                link=f'href="{other}.html#'.encode()
+                if link not in page:
+                    raise ValueError(f'Missing offline link to {other} in {name}')
+                page=page.replace(link,f'href="{target}#'.encode())
+            (stage/filename).write_bytes(page)
+        outputs=[archive,*(stage/f for f in manuals.values())]
+        files=outputs+list(release.glob('*.vcvplugin'))
+        sums=stage/'SHA256SUMS.txt'
+        sums.write_text(''.join(f'{sha256(f)}  {f.name}\n'
+                                for f in sorted(files,key=lambda p:p.name)),encoding='ascii')
+        for path in [*outputs,sums]:
+            path.replace(release/path.name)
+    print(f'{len(patches)} example patches · {release/archive.name}')

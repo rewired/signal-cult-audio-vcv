@@ -51,7 +51,9 @@ make dist
 python -X utf8 docs/build.py --site _site
 ```
 
-Das Paket liegt in `dist/`. `make manual` erzeugt `Drift.html` und `FilterCult.html` separat. [Tests](tests/README.md) · [Änderungen](CHANGELOG.md)
+Das Plugin liegt in `dist/`. Mit `make manual` oder `python -X utf8 docs/build.py` erstellst du beide Offline-Handbücher und das Release-ZIP.
+
+Der Offline-Build legt das ZIP mit den Beispielpatches, beiden Handbüchern und `signal cult.vcvm` unter `release/v<Version>/` ab. Dort entstehen auch die separaten HTML-Downloads und `SHA256SUMS.txt`. Lege das fertige Plugin vor dem Build in diesen Ordner, damit seine Prüfsumme enthalten ist. `--site` erzeugt nur die Webfassung. [Tests](tests/README.md) · [Änderungen](CHANGELOG.md)
 
 ## Lizenz und Mitwirkende
 
