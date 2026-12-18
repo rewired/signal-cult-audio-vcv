@@ -6,7 +6,7 @@ static void ensembleTests(){
   assert(k>=0&&k<n);
  }
  Drift m;
- m.put(pid(0,Chance),100);m.put(pid(0,Rate),20);m.put(Scale,3);m.put(Root,2);
+ m.put(trackParamId(0,Chance),100);m.put(trackParamId(0,Rate),20);m.put(Scale,3);m.put(Root,2);
  m.readMap();m.readControls(0);
  auto step=[&](int j){return m.sound(0,j,m.source(0));};
  m.put(Ensemble,5);m.put(ArpSpan,3);

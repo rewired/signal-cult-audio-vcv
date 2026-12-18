@@ -2,7 +2,7 @@
   "slug": "SignalCultAudio",
   "name": "Signal Cult Audio",
   "brand": "Signal Cult Audio",
-  "version": "2.0.0.9",
+  "version": "2.0.0.10",
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult Audio",
   "modules": [
@@ -31,7 +31,7 @@
       "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"
     }
   ],
-  "internalVersion": "0.0.9",
+  "internalVersion": "0.0.10",
   "pluginUrl": "https://github.com/rewired/signal-cult-audio-vcv",
   "sourceUrl": "https://github.com/rewired/signal-cult-audio-vcv",
   "changelogUrl": "https://github.com/rewired/signal-cult-audio-vcv/blob/main/CHANGELOG.md",

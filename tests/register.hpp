@@ -16,7 +16,7 @@ static void registerTests(){
   assert(m.val(RangeLow+t)==-120&&m.val(RangeHigh+t)==120);
   assert(!m.getParamQuantity(RangeLow+t)->randomizeEnabled);
  }
- m.put(Scale,2);m.put(pid(0,Chance),100);m.readMap();m.readControls(0);
+ m.put(Scale,2);m.put(trackParamId(0,Chance),100);m.readMap();m.readControls(0);
  auto first=[&](){return m.sound(0,0,m.source(0)).event;};
  m.pattern[0].cell[0]=Cell{132}.pack();
  m.storeScene(0);
@@ -38,7 +38,7 @@ static void registerTests(){
  // Verify real gate/pitch behavior with octave CV from an external module.
  Drift d;
  for(auto& o:d.outputs)o.channels=1;
- d.put(pid(0,Chance),100);d.put(RangeLow,-24);d.put(RangeHigh,-13);
+ d.put(trackParamId(0,Chance),100);d.put(RangeLow,-24);d.put(RangeHigh,-13);
  d.inputs[OctaveIn].channels=1;d.inputs[OctaveIn].setVoltage(5.f);
  d.process({48000,1.f/48000,0});
  float pitch=d.outputs[0].getVoltage()*12;

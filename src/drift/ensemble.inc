@@ -56,7 +56,7 @@ int past(int t, int back, int slot) {
         return 0;
     return Cell::unpack(tape[t][wrap(barStart - 16 * back + wrap(slot, 16), historySize)]).pitch;
 }
-void arrange(int t, int j, const Line& l, Line::Event& ev, int& why, int& vel) {
+void arrange(int t, int j, const Line& l, Line::Event& noteEvent, int& why, int& vel) {
     int job = val(Ensemble + t), breath = val(Breath + t), memory = val(Memory + t), colour = val(Colour + t);
     int reply = val(Dialogue + t), journey = val(Journey + t);
     if (!(job || breath || memory || colour || reply || journey))
@@ -67,9 +67,9 @@ void arrange(int t, int j, const Line& l, Line::Event& ev, int& why, int& vel) {
     unsigned pass = l.pass - (!l.index && l.pass ? 1u : 0u);
     unsigned h = mix(1291u * l.p[Seed] + pass * 5113u + j * 79u);
     auto rest = [&](int reason) {
-        if (ev.hit) {
+        if (noteEvent.hit) {
             why = reason;
-            ev.hit = false;
+            noteEvent.hit = false;
         }
     };
     auto near = [&](int p) { return chord.count ? chord.voice(p, 1, 0) : map.snap(p - root); };
@@ -79,38 +79,40 @@ void arrange(int t, int j, const Line& l, Line::Event& ev, int& why, int& vel) {
     auto test = [&](int amount) { return int(h % 100) < amount; };
     int slot = int(std::round(4 * j / rates[l.p[Rate]])) % 16;
     if (job == 1) {
-        ev.semi = tonic(root + 12 * (l.p[Octave] - 1));
+        noteEvent.semi = tonic(root + 12 * (l.p[Octave] - 1));
         if (!chord.count && pos == span - 1 && test(40))
-            ev.semi = shiftDegree(map.notes(), root, ev.semi, -1);
+            noteEvent.semi = shiftDegree(map.notes(), root, noteEvent.semi, -1);
         if (pos == 0)
             vel += 12;
     } else if (job == 2) {
         if (pos == span - 1)
-            ev.semi = chord.count ? near(ev.semi) : voiceChord(map.notes(), root, ev.semi, degree, 1);
+            noteEvent.semi =
+                chord.count ? near(noteEvent.semi) : voiceChord(map.notes(), root, noteEvent.semi, degree, 1);
         if (pos == 0)
             vel += 8;
     } else if (job == 3) {
         int src = from >= 0 && from != t ? from : (t ? 0 : 1);
         int p = recordingExternal ? 0 : past(src, 1, slot);
         if (p > 1)
-            ev.semi = near(2 * (root + 12 * l.p[Octave]) - (p - 128));
+            noteEvent.semi = near(2 * (root + 12 * l.p[Octave]) - (p - 128));
         else
-            ev.semi = near(2 * (root + 12 * l.p[Octave]) - ev.semi);
+            noteEvent.semi = near(2 * (root + 12 * l.p[Octave]) - noteEvent.semi);
     } else if (job == 4) {
         int part = t % 3;
-        ev.semi = chord.count ? chordPitch(ev.semi, 2 + part, l.p[Octave])
-                              : voiceChord(map.notes(), root, root + 12 * l.p[Octave], degree, 2 + part);
+        noteEvent.semi = chord.count
+                             ? chordPitch(noteEvent.semi, 2 + part, l.p[Octave])
+                             : voiceChord(map.notes(), root, root + 12 * l.p[Octave], degree, 2 + part);
         if (pos && pos % 4)
             rest(RoleRest);
     } else if (job == 5)
-        ev.semi = arpNote(t, j, l);
+        noteEvent.semi = arpNote(t, j, l);
     else if (job == 6) {
-        ev.semi = tonic(root + 12 * l.p[Octave]);
+        noteEvent.semi = tonic(root + 12 * l.p[Octave]);
         vel += pos ? -8 : 10;
     } else if (job == 7) {
         if (pos < span - 2 || !test(45 + energy / 2))
             rest(RoleRest);
-        ev.semi = near(ev.semi + 12);
+        noteEvent.semi = near(noteEvent.semi + 12);
         vel -= 18;
     }
     if (journey) {
@@ -118,12 +120,12 @@ void arrange(int t, int j, const Line& l, Line::Event& ev, int& why, int& vel) {
         if (pos && job != 4 && test(std::max(0, 55 - energy)))
             rest(RoleRest);
         if ((job == 2 || job == 5 || job == 7) && energy > 65 && test(energy - 60))
-            ev.semi += 12;
+            noteEvent.semi += 12;
     }
     if (memory && recordedBars >= 4 && !recordingExternal) {
         int p = past(t, 4, slot);
         if (p > 1 && test(memory))
-            ev.semi = near(p - 128);
+            noteEvent.semi = near(p - 128);
         if (p == 1 && test(memory))
             rest(RecallRest);
     }
@@ -141,19 +143,19 @@ void arrange(int t, int j, const Line& l, Line::Event& ev, int& why, int& vel) {
         }
         if (last) {
             if (reply == 1 && prev && pos == 1)
-                ev.semi = near(last - 128 + (last - prev));
+                noteEvent.semi = near(last - 128 + (last - prev));
             if (reply == 2 && past(from, 1, slot) <= 1)
                 rest(ReplyRest);
             if (reply == 3 && pos == 0)
-                ev.semi = near(last - 128 + (last >= prev ? 2 : -2));
+                noteEvent.semi = near(last - 128 + (last >= prev ? 2 : -2));
             if (reply == 4 && pos == span - 1)
-                ev.semi = tonic(last - 128);
+                noteEvent.semi = tonic(last - 128);
             if (reply == 5 && pos < span / 2)
                 rest(ReplyRest);
         }
     }
     if (colour && !chord.count && job != 5 && !(chordDegree.load() && val(RoleAt + t))) {
-        int pc = wrap(ev.semi - root, 12);
+        int pc = wrap(noteEvent.semi - root, 12);
         if (colour <= 3) {
             int mode = colour == 1 ? 9 : colour == 2 ? 4 : 5;
             int best = 12;
@@ -162,20 +164,20 @@ void arrange(int t, int j, const Line& l, Line::Event& ev, int& why, int& vel) {
                 if (std::abs(delta) < std::abs(best))
                     best = delta;
             }
-            ev.semi += colour == 3 && pc == 2                                  ? -1
-                       : (colour == 1 && pc == 10) || (colour == 2 && pc == 8) ? 1
-                                                                               : best;
+            noteEvent.semi += colour == 3 && pc == 2                                  ? -1
+                              : (colour == 1 && pc == 10) || (colour == 2 && pc == 8) ? 1
+                                                                                      : best;
         }
         if (colour == 4 && test(35)) {
             if (pc == 3 || pc == 8)
-                ++ev.semi;
+                ++noteEvent.semi;
             else if (pc == 4 || pc == 9)
-                --ev.semi;
+                --noteEvent.semi;
         }
         if (colour == 5 && pos == span - 2)
-            ev.semi = tonic(ev.semi) - 1;
+            noteEvent.semi = tonic(noteEvent.semi) - 1;
         if (colour == 5 && pos == span - 1)
-            ev.semi = tonic(ev.semi);
+            noteEvent.semi = tonic(noteEvent.semi);
     }
     if (breath) {
         int peers = 0;
@@ -194,15 +196,15 @@ void arrange(int t, int j, const Line& l, Line::Event& ev, int& why, int& vel) {
         for (int u = 0; u < 8; u++)
             if (t != u && priorGate[u]) {
                 int floor = priorNote[u];
-                if (val(Ensemble + u) == 1 && ev.semi <= floor) {
-                    int up = ev.semi + 12 * (1 + (floor - ev.semi) / 12);
+                if (val(Ensemble + u) == 1 && noteEvent.semi <= floor) {
+                    int up = noteEvent.semi + 12 * (1 + (floor - noteEvent.semi) / 12);
                     if (up <= val(RangeHigh + t))
-                        ev.semi = up;
-                } else if (u < t && ev.semi == floor && ev.semi + 12 <= val(RangeHigh + t))
-                    ev.semi += 12;
+                        noteEvent.semi = up;
+                } else if (u < t && noteEvent.semi == floor && noteEvent.semi + 12 <= val(RangeHigh + t))
+                    noteEvent.semi += 12;
             }
     }
-    ev.semi = std::clamp(ev.semi, -120, 120);
+    noteEvent.semi = std::clamp(noteEvent.semi, -120, 120);
     vel = std::clamp(vel, 1, 100);
 }
 bool priorGate[8]{};

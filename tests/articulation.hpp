@@ -11,7 +11,7 @@ static void articulationTests(){
   assert(d.art[0]==a.pack()&&d.rule[0]==RuleCount-1&&Cell::unpack(d.b[0]).velocity==100);
  }
  d.loadB(0,128|(OnFill<<19));assert(!d.art[0]&&d.rule[0]==OnFill);
- m.put(pid(0,Length),4);m.put(pid(0,Tie),100);
+ m.put(trackParamId(0,Length),4);m.put(trackParamId(0,Tie),100);
  d.cell[0]=Cell{128,2,70,15,9}.pack();d.rule[0]=Always;
  d.art[0]=Articulation{2,6}.pack();
  d.cell[1]=Cell{128,1,80,15,9,-2}.pack();d.art[1]=Articulation{5,4}.pack();
@@ -44,7 +44,7 @@ static void articulationTests(){
  Drift fast;
  for(auto& o:fast.outputs)o.channels=1;
  fast.inputs[0].channels=1;fast.inputs[0].setVoltage(10);
- fast.put(pid(0,Rate),20);
+ fast.put(trackParamId(0,Rate),20);
  fast.pattern[0].cell[0]=Cell{128,8,80,15,9}.pack();
  fast.pattern[0].art[0]=Articulation{0,15}.pack();
  rises=0;last=false;

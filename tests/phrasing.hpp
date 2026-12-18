@@ -11,7 +11,7 @@ static void phrasingTests(){
   Drift m;
   for(auto& o:m.outputs)o.channels=1;
   auto& d=m.pattern[0];
-  m.put(pid(0,Length),3);
+  m.put(trackParamId(0,Length),3);
   d.cell[0]=Cell{128,0,80,15,9}.pack();
   d.cell[1]=Cell{140,1,80,15,9}.pack();
   d.cell[2]=1;

@@ -4,7 +4,7 @@ static void chordTests(){
  Drift m;
  for(auto& o:m.outputs)o.channels=1;
  auto& in=m.inputs[ChordIn];
- m.put(Scale,2);m.put(pid(0,Chance),100);m.put(RoleAt,2);
+ m.put(Scale,2);m.put(trackParamId(0,Chance),100);m.put(RoleAt,2);
  in.channels=4;
  int pitches[]={5,0,-15,9};
  for(int i=0;i<4;i++)in.setVoltage(pitches[i]/12.f,i);
@@ -33,7 +33,7 @@ static void chordTests(){
  assert(m.outputs[1].getVoltage()==10&&m.outputs[0].getVoltage()==-1.25f);
  in.setVoltage(1.f);for(int i=100;i<500;i++)m.process({48000,1.f/48000,i});
  assert(m.outputs[0].getVoltage()==-1.25f);
- m.launch(0);assert(m.val(RoleAt)==2&&m.val(pid(0,Octave))==0);
+ m.launch(0);assert(m.val(RoleAt)==2&&m.val(trackParamId(0,Octave))==0);
  puts("CHORD inversion, roles, pins, 16 channels, clock settling, latch and fallback OK");
 }
 static void chordTimingTests(){
@@ -41,8 +41,8 @@ static void chordTimingTests(){
  for(int timing=0;timing<3;timing++){
   Drift m;
   assert(m.val(ChordTiming)==0);
-  m.put(ChordTiming,timing);m.put(RoleAt,2);m.put(pid(0,Chance),100);
-  m.put(pid(0,Rate),17);m.put(Bpm,120);
+  m.put(ChordTiming,timing);m.put(RoleAt,2);m.put(trackParamId(0,Chance),100);
+  m.put(trackParamId(0,Rate),17);m.put(Bpm,120);
   for(auto& o:m.outputs)o.channels=1;
   auto& in=m.inputs[ChordIn];in.channels=1;
   for(int i=0;i<100000;i++){
@@ -74,7 +74,7 @@ static void voiceLeadingTests(){
   m.put(VoiceLeading,1);m.put(ChordTiming,mode);
   for(auto& o:m.outputs)o.channels=1;
   for(int t=0;t<3;t++){
-   m.put(RoleAt+t,2+t);m.put(pid(t,Chance),100);m.put(pid(t,Rate),13);
+   m.put(RoleAt+t,2+t);m.put(trackParamId(t,Chance),100);m.put(trackParamId(t,Rate),13);
   }
   auto& in=m.inputs[ChordIn];in.channels=1;m.inputs[0].channels=1;
   int travel=0,direct=0,prev[2]{},frame=0;
@@ -134,7 +134,7 @@ static void formTests(){
  Drift m;
  for(auto& o:m.outputs)o.channels=1;
  assert(!m.val(FormOn)&&!m.val(ReplyAt)&&!m.val(RoleAt));
- m.put(Scale,2);m.put(pid(0,Chance),100);m.readMap();m.readControls(0);
+ m.put(Scale,2);m.put(trackParamId(0,Chance),100);m.readMap();m.readControls(0);
  auto pitch=[&](int j){return m.sound(0,j,m.source(0)).event.semi;};
  m.pattern[0].cell[0]=Cell{128}.pack();
  m.pattern[0].cell[1]=Cell{132}.pack();
@@ -153,8 +153,8 @@ static void formTests(){
  }
  m.put(Scale,13);m.put(Mask,1);m.readMap();
  for(int i=1;i<=12;i++){m.chordDegree=i;assert(wrap(pitch(5),12)==0);}
- m.put(Scale,2);m.put(pid(0,Seed),10);m.storeScene(0);
- m.put(pid(0,Seed),20);m.storeScene(1);
+ m.put(Scale,2);m.put(trackParamId(0,Seed),10);m.storeScene(0);
+ m.put(trackParamId(0,Seed),20);m.storeScene(1);
  m.put(FormOn,1);m.put(SceneAt,1);m.put(BarsAt,2);m.put(ChordAt,1);
  m.put(SceneAt+1,8);m.put(SceneAt+2,2);m.put(ChordAt+2,5);
  int frame=0;
@@ -162,11 +162,11 @@ static void formTests(){
  auto beat=[&](){
   for(float v:{0.f,10.f,0.f}){m.inputs[0].setVoltage(v);m.process({48000,1.f/48000,frame++});}
  };
- beat();assert(m.formPos==0&&m.formBar==1&&m.val(pid(0,Seed))==10);
+ beat();assert(m.formPos==0&&m.formBar==1&&m.val(trackParamId(0,Seed))==10);
  m.put(Hold,1);for(int i=0;i<8;i++)beat();assert(m.formBar==1);
  m.put(Hold,0);for(int i=0;i<4;i++)beat();assert(m.formBar==2);
  for(int i=0;i<4;i++)beat();
- assert(m.formPos==2&&m.val(pid(0,Seed))==20&&m.chordDegree==5);
+ assert(m.formPos==2&&m.val(trackParamId(0,Seed))==20&&m.chordDegree==5);
  m.put(Reset,1);beat();assert(m.formPos==0&&m.formBar==1);
  m.put(Reset,0);for(int i=0;i<12;i++)beat();assert(m.formPos==0&&m.formBar==1);
  m.put(FormLoop,0);for(int i=0;i<12;i++)beat();

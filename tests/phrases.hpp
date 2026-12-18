@@ -3,8 +3,8 @@ static void phraseTests(){
  Drift m;
  for(auto& o:m.outputs)o.channels=1;
  m.put(Scale,3);m.put(Root,2);m.put(PhraseAt,1);m.put(Landing,2);
- m.put(pid(0,Chance),100);m.put(pid(0,Length),8);
- m.put(pid(1,Length),2);
+ m.put(trackParamId(0,Chance),100);m.put(trackParamId(0,Length),8);
+ m.put(trackParamId(1,Length),2);
  m.readMap();for(int i=0;i<8;i++)m.readControls(i);
  auto s=[&](int j){return m.sound(0,j,m.source(0));};
  auto& d=m.pattern[0];
@@ -39,7 +39,7 @@ static void phraseTests(){
  assert(!a.playing&&!s(0).event.hit&&m.v[0].line.p[Length]==8);
  m.put(extra(0,Protect),1);m.takeCommand(0,Keep);assert(a.ready&&d.cell[0]==1);
  m.put(extra(0,Protect),0);m.takeCommand(0,Keep);
- assert(a.undo&&d.rule[0]==Always&&m.val(pid(0,Length))==32);
- m.takeCommand(0,UndoTake);assert(!a.undo&&d.cell[0]==1&&d.rule[0]==Previous&&m.val(pid(0,Length))==8);
+ assert(a.undo&&d.rule[0]==Always&&m.val(trackParamId(0,Length))==32);
+ m.takeCommand(0,UndoTake);assert(!a.undo&&d.cell[0]==1&&d.rule[0]==Previous&&m.val(trackParamId(0,Length))==8);
  puts("Step diagnostics, landing, leave space and non-destructive take comparison OK");
 }

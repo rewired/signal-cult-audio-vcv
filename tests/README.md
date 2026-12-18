@@ -1,5 +1,7 @@
 # Verification
 
+The Windows workflow packages both modules, runs the Filter Cult model checks and compiles the Drift regression program. Run the latter locally with Rack on PATH. The SDK supplies an import library only. Use clang-format 19.1.7 with the repository configuration for files under `src/drift`. Run `node tests/migration.cjs` with Node 24 and Playwright to verify offline conversion of compressed patches and presets.
+
 Run from the repository root in MSYS2 MinGW64 with RACK_DIR set to Rack SDK 2.6.6. Set RACK_HOME to the Rack Free 2.6.6 application directory. Use an isolated test directory with the freshly built SignalCultAudio folder, Inklen-CableColourKey, MindMeldModular, Stoermelder-P1, Fundamental, Valley, Atomic, VultModulesFree, SurgeXTRack and PUNOVintage under its plugins/ directory. The test host uses Rack developer mode.
 
 ```sh

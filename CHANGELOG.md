@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.0.10 · Windows build and verification
+
+Drift now uses explicit names for track parameter IDs, note events and repeat counts. Formatting is consistent across the sequencer. The Windows build checks the plugin, compiles the Drift regression suite and runs Filter Cult model tests. Both manuals link back to the Signal Cult project index.
+
+No module IDs, controls or patch wiring changed from the previous release. Patches from before Audio 0.0.9 or Video 0.9.1 still require the migration below.
+
 ## v0.0.9 · Plugin ID migration
 
 **Breaking change.** Signal Cult Audio now uses `SignalCultAudio` (formerly `DriftLab`) and Signal Cult Video uses `SignalCultVideo` (formerly `SignalCult`). Module IDs, wiring and parameter numbers stay the same. A patch with the old IDs needs the old plugins until converted.

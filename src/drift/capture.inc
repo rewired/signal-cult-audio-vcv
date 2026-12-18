@@ -76,9 +76,9 @@ void recallBars(int t) {
         d.art[j] = 0;
         d.rule[j] = Always;
     }
-    put(pid(t, Length), bars * 16);
-    put(pid(t, Rate), 20);
-    put(pid(t, Direction), 0);
+    put(trackParamId(t, Length), bars * 16);
+    put(trackParamId(t, Rate), 20);
+    put(trackParamId(t, Direction), 0);
     v[t].line.lastSeed = -1;
 }
 struct Transport {

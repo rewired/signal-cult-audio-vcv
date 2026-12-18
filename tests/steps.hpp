@@ -6,7 +6,7 @@ static void stepTests(){
  }
  Drift m;
  for(auto& o:m.outputs)o.channels=1;
- m.put(pid(0,Length),4);m.put(pid(0,Chance),0);
+ m.put(trackParamId(0,Length),4);m.put(trackParamId(0,Chance),0);
  auto& cells=m.pattern[0].cell;
  cells[0]=Cell{0,0,0,15,5,0}.pack();
  cells[1]=Cell{132,0,0,15,5,-5}.pack();
@@ -43,7 +43,7 @@ static void stepTests(){
  // then two ratchets straddle the next cycle without a boundary retrigger.
  Drift ext;
  for(auto& o:ext.outputs)o.channels=1;
- ext.inputs[0].channels=1;ext.put(pid(0,Length),2);
+ ext.inputs[0].channels=1;ext.put(trackParamId(0,Length),2);
  ext.pattern[0].cell[0]=Cell{128,2,0,15,5,-5}.pack();
  ext.pattern[0].cell[1]=Cell{1}.pack();
  int rises[]={0,12000,44400,56400};

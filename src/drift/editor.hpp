@@ -97,8 +97,8 @@ struct Editor : widget::OpaqueWidget {
         if (m) {
             if (m->takes[track()].ready)
                 detail = choosingRule = artOpen = phraseOpen = false;
-            stepIndex =
-                std::min(stepIndex, (m->takes[track()].playing ? 32 : m->val(pid(track(), Length))) - 1);
+            stepIndex = std::min(
+                stepIndex, (m->takes[track()].playing ? 32 : m->val(trackParamId(track(), Length))) - 1);
         }
         Widget::step();
     }
@@ -144,7 +144,7 @@ struct Editor : widget::OpaqueWidget {
         if (pos.x < 25 || pos.x >= 233 || pos.y < 57 || pos.y >= 213)
             return;
         int t = track(), j = stepIndex / 16 * 16 + int((pos.x - 25) / 13);
-        if (j >= m->val(pid(t, Length)))
+        if (j >= m->val(trackParamId(t, Length)))
             return;
         stepIndex = j;
         Cell c = Cell::unpack(m->pattern[t].cell[j]);
@@ -186,7 +186,7 @@ struct Editor : widget::OpaqueWidget {
                 setValue(m, Page, 0);
             return;
         }
-        int n = m->takes[t].playing ? 32 : m->val(pid(t, Length));
+        int n = m->takes[t].playing ? 32 : m->val(trackParamId(t, Length));
         if (page == 1 && m->takes[t].ready && y >= 55) {
             if (y >= 249 && y < 271) {
                 if (x >= 5 && x < 113)
@@ -469,7 +469,7 @@ struct Editor : widget::OpaqueWidget {
             auto q = m->getParamQuantity(dragId);
             dragAmount += delta.x - delta.y;
             float maximum =
-                dragId == extra(track(), Pulses) ? float(m->val(pid(track(), Length))) : q->maxValue;
+                dragId == extra(track(), Pulses) ? float(m->val(trackParamId(track(), Length))) : q->maxValue;
             float range = maximum - q->minValue;
             m->params[dragId].setValue(clamp(
                 std::round(std::min(float(original), maximum) + dragAmount * std::max(.12f, range / 125)),
@@ -495,7 +495,7 @@ struct Editor : widget::OpaqueWidget {
         if (!m || !m->val(Page))
             return;
         auto g = args.vg;
-        int t = track(), page = m->val(Page), n = m->val(pid(t, Length));
+        int t = track(), page = m->val(Page), n = m->val(trackParamId(t, Length));
         auto col = accent(m, true), white = rgb(0xefefed), muted = rgb(0xa6a6a4), black = rgb(0x10100e);
         auto txt = [&](float x, float y, std::string s, NVGcolor c, float size = 11) {
             label(g, x, y, s, c, size, NVG_ALIGN_CENTER, true);

@@ -2,7 +2,7 @@
 static void musicTests(){
  Drift m;
  for(auto& o:m.outputs)o.channels=1;
- m.put(pid(0,Length),2);m.put(pid(1,Length),2);
+ m.put(trackParamId(0,Length),2);m.put(trackParamId(1,Length),2);
  auto& a=m.pattern[0];auto& b=m.pattern[1];
  a.cell[0]=Cell{128,0,40}.pack();a.cell[1]=Cell{140,0,60}.pack();
  b.cell[0]=Cell{135,0,80,0,5,3}.pack();b.cell[1]=Cell{135,0,100,0,5,-3}.pack();
@@ -31,14 +31,14 @@ static void musicTests(){
   }
   int expected[]={1,2,4,2,0};assert(count==expected[style]);
  }
- m.put(pid(0,Seed),999999);m.readControls(0);assert(m.v[0].line.p[Seed]==999999);
+ m.put(trackParamId(0,Seed),999999);m.readControls(0);assert(m.v[0].line.p[Seed]==999999);
  m.perform(SaveIdea);assert(m.motifs[0].length==2);
  a.cell[0]=a.cell[1]=0;m.put(music(0,Idea),3);
  assert(m.sound(0,0,m.source(0)).event.semi==12);
  m.storeScene(0);auto data=m.dataToJson();m.dataFromJson(data);json_decref(data);
  m.perform(EraseIdea);m.launch(0);assert(m.motifs[0].length==2&&m.val(music(0,Idea))==3);
  m.put(music(0,ReturnAfter),1);assert(m.sound(0,0,m.source(0)).event.semi==0);
- m.put(pid(0,Follow),2);m.put(music(0,Idea),0);m.put(music(0,Relation),3);m.readControls(0);
+ m.put(trackParamId(0,Follow),2);m.put(music(0,Idea),0);m.put(music(0,Relation),3);m.readControls(0);
  b.cell[0]=1;assert(m.sound(0,0,m.source(0)).event.hit);
  b.cell[0]=128;assert(!m.sound(0,0,m.source(0)).event.hit);
  Drift f;f.put(ChordAt,1);f.put(ChordAt+1,3);f.put(BarsAt,1);f.put(RepeatsAt,2);
@@ -53,7 +53,7 @@ static void musicTests(){
  }
  assert(h.recordedBars==1);h.recallBars(0);
  assert(Cell::unpack(h.pattern[0].cell[0]).pitch==134&&h.pattern[0].cell[1]==1);
- assert(h.val(pid(0,Length))==16&&h.val(pid(0,Rate))==20);
+ assert(h.val(trackParamId(0,Length))==16&&h.val(trackParamId(0,Rate))==20);
  Drift lead,slave;
  lead.rightExpander.module=&slave;slave.leftExpander.module=&lead;
  slave.put(LinkLeft,1);lead.storeScene(3);slave.storeScene(3);

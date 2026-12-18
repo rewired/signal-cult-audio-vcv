@@ -183,7 +183,7 @@ void readMap() {
 }
 void storeTrack(int t, int* dest) {
     for (int i = 0; i < trackParamCount; i++)
-        *dest++ = val(pid(t, i));
+        *dest++ = val(trackParamId(t, i));
     for (int i = 0; i < ExtraCount; i++)
         *dest++ = val(extra(t, i));
     for (auto& cell : pattern[t].cell)
@@ -202,7 +202,7 @@ void loadTrack(int t, const int* src) {
     for (auto& w : view[t].why)
         w = Unheard;
     for (int i = 0; i < trackParamCount; i++)
-        put(pid(t, i), *src++);
+        put(trackParamId(t, i), *src++);
     for (int i = 0; i < ExtraCount; i++) {
         if (i != Protect)
             put(extra(t, i), *src);
@@ -256,7 +256,7 @@ void launch(int slot) {
         v[t].started = false;
         v[t].count = 0;
         v[t].phase = 0;
-        v[t].ev = {};
+        v[t].noteEvent = {};
     }
     for (int i = 0; i < 10; i++)
         put(currentGlobals[i], data[8 * perTrack + i]);
@@ -306,7 +306,7 @@ Sound sound(int t, int j, const Line& src, bool playback = true, const Line* pre
     const auto& l = preview ? *preview : x.line;
     auto& d = pattern[t];
     auto notes = map.notes();
-    auto ev = l.event(j, src, map.mode, map.root, map.weight, notes);
+    auto noteEvent = l.event(j, src, map.mode, map.root, map.weight, notes);
     int reply = val(ReplyAt + t), span = phraseSteps[val(PhraseAt + t)];
     if (reply && (j / span) % 2) {
         // Pair adjacent blocks. Only pitch is borrowed; the answer keeps its own rhythm.
@@ -321,36 +321,36 @@ Sound sound(int t, int j, const Line& src, bool playback = true, const Line* pre
             p = shiftDegree(notes, map.root, p, reply == 2 ? 2 : -2);
         if (reply == 4)
             p = map.snap(2 * pitchAt(start) - p - map.root);
-        ev.semi = p;
+        noteEvent.semi = p;
     }
     int n = l.p[Length], hits = std::min(n, x.fx[Pulses]);
     auto cell = Cell::unpack(playback ? playedCell(t, j) : d.cell[j].load());
     if (playback && cell.probability)
-        ev.hit = true;
+        noteEvent.hit = true;
     if (hits)
-        ev.hit = wrap((j - x.fx[Rotation] + l.p[Shift]) * hits, n) < hits;
+        noteEvent.hit = wrap((j - x.fx[Rotation] + l.p[Shift]) * hits, n) < hits;
     int why = hits ? MaskMiss : ChanceMiss;
-    int rat = x.fx[Repeats];
+    int repeatCount = x.fx[Repeats];
     int vel = baseVelocity(t, j, l.p[Seed]);
     int amount = playback ? x.fx[Morph] : 0;
     if (amount) {
         auto b = Cell::unpack(d.b[j].load());
         if (b.pitch) {
             if (b.pitch > 1)
-                ev.semi = map.snap(int(
-                    std::round(((ev.semi - map.root) * (100 - amount) + (b.pitch - 128) * amount) / 100.f)));
+                noteEvent.semi = map.snap(int(std::round(
+                    ((noteEvent.semi - map.root) * (100 - amount) + (b.pitch - 128) * amount) / 100.f)));
             if (int(mix(7907 + j) % 100) < amount) {
                 why = MorphRest;
-                ev.hit = b.pitch != 1;
-                rat = std::max(1, b.repeats);
+                noteEvent.hit = b.pitch != 1;
+                repeatCount = std::max(1, b.repeats);
             }
             vel = (vel * (100 - amount) + b.velocity * amount + 50) / 100;
         }
     }
     if (playback && !native) {
-        bool prior = ev.hit;
-        compose(t, j, l, ev);
-        if (prior && !ev.hit)
+        bool prior = noteEvent.hit;
+        compose(t, j, l, noteEvent);
+        if (prior && !noteEvent.hit)
             why = IdeaRest;
     }
     int degree = chordDegree.load(), role = val(RoleAt + t);
@@ -358,22 +358,22 @@ Sound sound(int t, int j, const Line& src, bool playback = true, const Line* pre
     if (inversion)
         role = 2 + wrap(role - 2 + inversion, chord.count ? chord.count : 5);
     if (chord.count && role)
-        ev.semi = chordPitch(ev.semi, role, l.p[Octave]);
+        noteEvent.semi = chordPitch(noteEvent.semi, role, l.p[Octave]);
     else if (degree && role)
-        ev.semi = voiceChord(notes, map.root, ev.semi, degree - 1, role);
+        noteEvent.semi = voiceChord(notes, map.root, noteEvent.semi, degree - 1, role);
     if (role)
-        ev.semi = std::clamp(ev.semi + 12 * val(music(t, Spacing)), -120, 120);
+        noteEvent.semi = std::clamp(noteEvent.semi + 12 * val(music(t, Spacing)), -120, 120);
     if (cell.pitch) {
         why = WrittenRest;
-        ev.hit = cell.pitch != 1;
-        if (ev.hit)
-            ev.semi = map.snap(cell.pitch - 128);
+        noteEvent.hit = cell.pitch != 1;
+        if (noteEvent.hit)
+            noteEvent.semi = map.snap(cell.pitch - 128);
     }
     if (playback && !native && !cell.pitch) {
-        arrange(t, j, l, ev, why, vel);
-        land(t, j, l, ev, why);
-        if (ev.hit && yieldStep(t, j, l)) {
-            ev.hit = false;
+        arrange(t, j, l, noteEvent, why, vel);
+        land(t, j, l, noteEvent, why);
+        if (noteEvent.hit && yieldStep(t, j, l)) {
+            noteEvent.hit = false;
             why = SpaceRest;
         }
     }
@@ -382,28 +382,28 @@ Sound sound(int t, int j, const Line& src, bool playback = true, const Line* pre
     if (playback && !display && cell.probability) {
         unsigned visit = l.pass * unsigned(l.period()) + l.index;
         unsigned roll = mix(0xb871u + l.p[Seed] * 101u + j * 997u + visit * 65537u);
-        if (ev.hit && int(roll % 100) >= Cell::chances[cell.probability]) {
-            ev.hit = false;
+        if (noteEvent.hit && int(roll % 100) >= Cell::chances[cell.probability]) {
+            noteEvent.hit = false;
             why = ProbabilityMiss;
         }
     }
     // SET B captures the phrase before output limiting. Never bake a temporary
     // octave shift or an out-of-range rest into the stored pattern.
-    if (playback && ev.hit && !fitRegister(ev.semi, val(RangeLow + t), val(RangeHigh + t))) {
+    if (playback && noteEvent.hit && !fitRegister(noteEvent.semi, val(RangeLow + t), val(RangeHigh + t))) {
         why = Outside;
-        ev.hit = false;
-        ev.tied = false;
+        noteEvent.hit = false;
+        noteEvent.tied = false;
     }
     if (cell.velocity)
         vel = cell.velocity;
     if (cell.repeats)
-        rat = cell.repeats;
+        repeatCount = cell.repeats;
     // Keep B neutral so recalling a capture cannot apply the accent twice.
     auto art = Articulation::unpack(playback && !takes[t].playing ? d.art[j].load() : 0);
     vel = art.velocity(vel);
-    rat = art.count(rat, l.p[Seed], j, x.visits[j]);
-    if (rat > 1 || cell.gate || art.flam)
-        ev.tied = false;
+    repeatCount = art.count(repeatCount, l.p[Seed], j, x.visits[j]);
+    if (repeatCount > 1 || cell.gate || art.flam)
+        noteEvent.tied = false;
     int gate = Cell::lengths[cell.gate];
     if (playback && !native && !cell.pitch && !gate) {
         int job = val(Ensemble + t);
@@ -415,7 +415,7 @@ Sound sound(int t, int j, const Line& src, bool playback = true, const Line* pre
             gate = std::max(gate, l.p[Gate] + (98 - l.p[Gate]) * val(Breath + t) / 100);
     }
     bool odd = preview ? !x.odd : x.odd;
-    float shift = stepDelay(t, cell, odd, ev.delay);
+    float shift = stepDelay(t, cell, odd, noteEvent.delay);
     int from = playback ? grooveFrom(t) : -1;
     if (from >= 0) {
         const auto& donor = v[from].line;
@@ -442,7 +442,7 @@ Sound sound(int t, int j, const Line& src, bool playback = true, const Line* pre
     }
     if (playback && val(MacroInput) == 1)
         vel = std::clamp(vel + macroLevel() * val(music(t, Energy)) / 200, 1, 100);
-    return {ev, rat, vel, gate, shift, 5 * art.flam, art, ev.hit ? Played : why};
+    return {noteEvent, repeatCount, vel, gate, shift, 5 * art.flam, art, noteEvent.hit ? Played : why};
 }
 void perform(int code) {
     int t = (code >> 4) & 7, arg = code >> 8;
@@ -501,8 +501,8 @@ void perform(int code) {
             put(PhraseAt + t, clipboard[perTrack + 2]);
             put(RangeLow + t, clipboard[perTrack + 3]);
             put(RangeHigh + t, clipboard[perTrack + 4]);
-            if (val(pid(t, Follow)) == t + 1)
-                params[pid(t, Follow)].setValue(0);
+            if (val(trackParamId(t, Follow)) == t + 1)
+                params[trackParamId(t, Follow)].setValue(0);
         }
         break;
     case CaptureB: {

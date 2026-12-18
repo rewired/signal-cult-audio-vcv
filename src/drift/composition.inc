@@ -92,7 +92,7 @@ void renderIdea(int t) {
     for (int j = 0; j < n; j++)
         pattern[t].cell[j] = notes[j];
 }
-void compose(int t, int j, const Line& l, Line::Event& ev) {
+void compose(int t, int j, const Line& l, Line::Event& noteEvent) {
     auto get = [&](int c) { return val(music(t, c)); };
     int root = map.root, n = l.p[Length], span = phraseSteps[val(PhraseAt + t)];
     const int* scale = map.notes();
@@ -103,11 +103,11 @@ void compose(int t, int j, const Line& l, Line::Event& ev) {
         auto other = sound(follow, k, source(follow), true, nullptr, true, true).event;
         if (rel == 1 || rel == 2) {
             int p = rel == 2 ? map.snap(root - other.semi) : map.snap(other.semi - root);
-            ev.semi = shiftDegree(scale, root, p, get(Interaction));
+            noteEvent.semi = shiftDegree(scale, root, p, get(Interaction));
         } else if (rel == 3)
-            ev.hit = !other.hit;
+            noteEvent.hit = !other.hit;
         else
-            ev.hit = ev.hit && !other.hit;
+            noteEvent.hit = noteEvent.hit && !other.hit;
     }
     unsigned pass = l.pass - (!l.index && l.pass ? 1u : 0u);
     int cycle = get(ReturnAfter);
@@ -124,8 +124,8 @@ void compose(int t, int j, const Line& l, Line::Event& ev) {
                 k = j % std::min(len, get(Fragment));
         }
         int p = motifs[t].notes[k];
-        ev.hit = p > 1;
-        if (ev.hit) {
+        noteEvent.hit = p > 1;
+        if (noteEvent.hit) {
             int offset = p - 128;
             if (mode == 2 && !home) {
                 for (int q = 0; q < len; q++) {
@@ -136,10 +136,10 @@ void compose(int t, int j, const Line& l, Line::Event& ev) {
                     }
                 }
             }
-            ev.semi = map.snap(offset);
+            noteEvent.semi = map.snap(offset);
             if (!home)
-                ev.semi =
-                    shiftDegree(scale, root, ev.semi, get(TransposeIdea) + (mode == 6 && j % 4 == 2 ? 1 : 0));
+                noteEvent.semi = shiftDegree(scale, root, noteEvent.semi,
+                                             get(TransposeIdea) + (mode == 6 && j % 4 == 2 ? 1 : 0));
         }
     }
     if (home)
@@ -164,10 +164,11 @@ void compose(int t, int j, const Line& l, Line::Event& ev) {
     int pos = j % span;
 
     if (steps)
-        ev.semi = shiftDegree(scale, root, map.snap(ev.semi - root), steps);
+        noteEvent.semi = shiftDegree(scale, root, map.snap(noteEvent.semi - root), steps);
     if (gravity && int(mix(h + 4) % 100) < gravity)
-        ev.semi = chord.count ? chord.voice(ev.semi, 1, 0)
-                              : voiceChord(scale, root, ev.semi, std::max(0, chordDegree.load() - 1), 1);
+        noteEvent.semi =
+            chord.count ? chord.voice(noteEvent.semi, 1, 0)
+                        : voiceChord(scale, root, noteEvent.semi, std::max(0, chordDegree.load() - 1), 1);
     // One decision for the pair. Approach a stable target from a neighbor
     // or suspend the preceding degree, then resolve at the phrase boundary.
     unsigned pair = mix(503u + l.p[Seed] * 29u + (j / span) * 73u + pass * 311u);
@@ -175,14 +176,14 @@ void compose(int t, int j, const Line& l, Line::Event& ev) {
         int anchor = 12 * l.p[Octave] + root;
         int target = chord.count ? chord.voice(anchor, 1, 0)
                                  : voiceChord(scale, root, anchor, std::max(0, chordDegree.load() - 1), 2);
-        ev.semi = target;
+        noteEvent.semi = target;
         if (pos == span - 2) {
             int dir = (pair & 256) ? 1 : -1;
-            ev.semi = shiftDegree(scale, root, map.snap(target - root), dir);
+            noteEvent.semi = shiftDegree(scale, root, map.snap(target - root), dir);
             if ((pair & 512) && j > 0) {
                 auto previous = l.event(j - 1, source(t), map.mode, root, map.weight, scale);
                 if (previous.semi != target && std::abs(previous.semi - target) <= 3)
-                    ev.semi = previous.semi;
+                    noteEvent.semi = previous.semi;
             }
         }
     }

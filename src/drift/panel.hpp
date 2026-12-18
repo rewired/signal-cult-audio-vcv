@@ -36,7 +36,7 @@ struct Field : app::Knob {
     }
     void step() override {
         if (module && control >= 0)
-            paramId = pid(static_cast<Drift*>(module)->val(Selected), control);
+            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), control);
         Knob::step();
     }
     void onAction(const ActionEvent&) override {
@@ -164,13 +164,13 @@ struct Dial : app::Knob {
     }
     void step() override {
         if (module)
-            paramId = pid(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
+            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
         Knob::step();
     }
     void onButton(const ButtonEvent& e) override {
         if (module && e.action == GLFW_PRESS) {
             depth = e.pos.minus(Vec(16, 16)).norm() > 10;
-            paramId = pid(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
+            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
         }
         Knob::onButton(e);
     }
@@ -189,8 +189,8 @@ struct Dial : app::Knob {
         int t = m ? m->val(Selected) : 0;
         bool active = m && m->patched(5 + c) && (!m->val(Target) || m->val(Target) == t + 1);
         auto s = spec[c];
-        int x = m ? m->val(pid(t, c)) : s.initial;
-        int d = m ? m->val(pid(t, Count + c)) : 100;
+        int x = m ? m->val(trackParamId(t, c)) : s.initial;
+        int d = m ? m->val(trackParamId(t, Count + c)) : 100;
         int live = active ? m->view[t].live[c].load() : x;
         float base = float(x - s.lo) / (s.hi - s.lo);
         auto angle = [](float u) { return -4.08f + clamp(u, 0.f, 1.f) * 5.02f; };
@@ -236,7 +236,7 @@ struct Lane : widget::OpaqueWidget {
     int t = 0;
     void onButton(const ButtonEvent& e) override {
         if (m && e.action == GLFW_PRESS && e.button == GLFW_MOUSE_BUTTON_LEFT) {
-            int i = e.pos.x >= 213 ? Solo : e.pos.x >= 193 ? pid(t, Mute) : Selected;
+            int i = e.pos.x >= 213 ? Solo : e.pos.x >= 193 ? trackParamId(t, Mute) : Selected;
             if (i == Selected && m->val(Selected) == t) {
                 setValue(m, Page, 1);
                 e.consume(this);
@@ -260,7 +260,7 @@ struct Lane : widget::OpaqueWidget {
         auto col = accent(m, true);
         auto white = rgb(0xf3f3f0);
         bool focus = m ? m->val(Selected) == t : t == 0;
-        bool muted = m && m->val(pid(t, Mute)), solo = m && m->val(Solo) == t + 1;
+        bool muted = m && m->val(trackParamId(t, Mute)), solo = m && m->val(Solo) == t + 1;
         bool dim = muted || (m && (m->view[t].sleeping || (m->val(Solo) && !solo)));
         if (focus) {
             rect(g, 1, 1, 235, 36, nvgTransRGBA(col, 29), 4);
@@ -269,7 +269,7 @@ struct Lane : widget::OpaqueWidget {
         if (t)
             rect(g, 7, 0, 223, .5, rgb(0x363638));
         label(g, 15, 17, std::to_string(t + 1), focus ? col : white, 15, NVG_ALIGN_CENTER, true);
-        int follow = m ? m->val(pid(t, Follow)) : 0;
+        int follow = m ? m->val(trackParamId(t, Follow)) : 0;
         if (m && m->val(extra(t, Protect)))
             rect(g, 10, 5, 10, 2, col);
         if (follow)
@@ -455,7 +455,7 @@ struct DriftWidget : ModuleWidget {
         for (int t = 0; t < 8; t++) {
             float y = 66 + 38 * t;
             addInput(createInputCentered<PJ301MPort>({91, y}, m, 5 + t));
-            auto dial = createParamCentered<panel::Dial>({122, y}, m, pid(0, t));
+            auto dial = createParamCentered<panel::Dial>({122, y}, m, trackParamId(0, t));
             dial->c = t;
             addParam(dial);
             auto lane = new panel::Lane;
@@ -463,7 +463,7 @@ struct DriftWidget : ModuleWidget {
             lane->t = t;
             lane->box = Rect(207, y - 19, 237, 38);
             addChild(lane);
-            auto field = createParam<panel::Field>({449, y - 18}, m, pid(0, Seed + t));
+            auto field = createParam<panel::Field>({449, y - 18}, m, trackParamId(0, Seed + t));
             field->box.size = {t == 0 ? 56.f : 86.f, 36};
             field->control = Seed + t;
             field->title = panelNames[Seed + t];
@@ -557,8 +557,8 @@ struct DriftWidget : ModuleWidget {
                             m->params[id].setValue(value);
                         };
                         change(Ensemble + t, job);
-                        change(pid(t, Rate), rate);
-                        change(pid(t, Gate), gate);
+                        change(trackParamId(t, Rate), rate);
+                        change(trackParamId(t, Gate), gate);
                         change(Breath + t, air);
                         change(Memory + t, memory);
                         change(ArpMode + t, arp);
@@ -589,7 +589,7 @@ struct DriftWidget : ModuleWidget {
                                                                : "Alternating notes"));
                     std::string path;
                     for (int j = 0; j < 8; j++)
-                        path += char('1' + arpIndex(i, j, 4, m->val(pid(t, Seed))));
+                        path += char('1' + arpIndex(i, j, 4, m->val(trackParamId(t, Seed))));
                     arp->addChild(
                         createMenuItem(std::string(m->val(ArpMode + t) == i ? "* " : "") + arpNames[i], path,
                                        [=]() { panel::setValue(m, ArpMode + t, i); }));
@@ -605,7 +605,7 @@ struct DriftWidget : ModuleWidget {
             pick(sub, Colour + t, "Borrow", {colours, colours + 6});
             pick(sub, Journey + t, "Journey", {journeys, journeys + 8});
             sub->addChild(createMenuLabel("Conversation listens to the last bar of Follow"));
-            pick(sub, pid(t, Follow), "Follow", {"Off", "1", "2", "3", "4", "5", "6", "7", "8"});
+            pick(sub, trackParamId(t, Follow), "Follow", {"Off", "1", "2", "3", "4", "5", "6", "7", "8"});
             pick(sub, Dialogue + t, "Conversation", {dialogues, dialogues + 6});
         }));
         menu->addChild(createSubmenuItem("Melody & harmony", "", [=](Menu* sub) {
@@ -623,7 +623,7 @@ struct DriftWidget : ModuleWidget {
             slider(sub, music(t, VoiceShift));
             slider(sub, music(t, Spacing));
             sub->addChild(createMenuLabel("Relate uses the source set in Follow"));
-            pick(sub, pid(t, Follow), "Follow", {"Off", "1", "2", "3", "4", "5", "6", "7", "8"});
+            pick(sub, trackParamId(t, Follow), "Follow", {"Off", "1", "2", "3", "4", "5", "6", "7", "8"});
             pick(sub, music(t, Relation), "Relate", {relations, relations + 5});
             slider(sub, music(t, Interaction));
         }));
@@ -712,11 +712,11 @@ struct DriftWidget : ModuleWidget {
         }));
         menu->addChild(
             createMenuItem("Clear step edits on this track", "", [=]() { m->send(ClearEdits, t); }));
-        choice(pid(t, Direction), "Direction", {walks, walks + 15});
-        choice(pid(t, Follow), "Follow", {"Off", "1", "2", "3", "4", "5", "6", "7", "8"});
+        choice(trackParamId(t, Direction), "Direction", {walks, walks + 15});
+        choice(trackParamId(t, Follow), "Follow", {"Off", "1", "2", "3", "4", "5", "6", "7", "8"});
         for (int c = drift::Level; c <= Offset; c++) {
             auto s = new ui::Slider;
-            s->quantity = m->getParamQuantity(pid(t, c));
+            s->quantity = m->getParamQuantity(trackParamId(t, c));
             s->box.size.x = 240;
             menu->addChild(s);
         }

@@ -33,12 +33,12 @@ enum {
     Base
 };
 constexpr int trackParamCount = Count + 8;
-int pid(int t, int c) {
+int trackParamId(int t, int c) {
     return Base + t * trackParamCount + c;
 }
 #include "performance.hpp"
 struct Voice {
-    int fx[ExtraCount]{}, rat = 1, velocity = 0;
+    int fx[ExtraCount]{}, repeatCount = 1, velocity = 0;
     bool odd = false;
     unsigned visits[64]{};
     bool previous = false, earlyBlocked = false, fillPending = false;
@@ -55,9 +55,9 @@ struct Voice {
     float glideFrom = 0, glidePos = 1, edges[9]{};
     float pulsePhase(float phase) const {
         if (!uneven || phase < 0 || phase >= 1)
-            return phase * rat;
+            return phase * repeatCount;
         int i = 0;
-        while (i + 1 < rat && phase >= edges[i + 1])
+        while (i + 1 < repeatCount && phase >= edges[i + 1])
             ++i;
         return i + (phase - edges[i]) / (edges[i + 1] - edges[i]);
     }
@@ -70,7 +70,7 @@ struct Voice {
     int lastRate = -1;
     int pending = -1, count = 0, chordWait = 0;
     float pitch = 0, start = 0, current = 0, end = 0, next = 0;
-    Line::Event ev{};
+    Line::Event noteEvent{};
     bool tieIn = false, eos = false, started = false;
 };
 struct View {
@@ -186,13 +186,14 @@ struct Drift : Module {
                 auto s = spec[c];
                 auto name = prefix + controlName(c);
                 if (c == Direction)
-                    configSwitch(pid(t, c), 0, 14, 0, name, {walks, walks + 15});
+                    configSwitch(trackParamId(t, c), 0, 14, 0, name, {walks, walks + 15});
                 else if (c == Rate)
-                    configSwitch(pid(t, c), 0, 28, t % 3 == 1 ? 11 : 13, name, {ratios, ratios + 29});
+                    configSwitch(trackParamId(t, c), 0, 28, t % 3 == 1 ? 11 : 13, name,
+                                 {ratios, ratios + 29});
                 else
-                    integer(pid(t, c), s.lo, s.hi, c == Seed ? 73 + 107 * t : s.initial, name);
+                    integer(trackParamId(t, c), s.lo, s.hi, c == Seed ? 73 + 107 * t : s.initial, name);
                 if (c < 8)
-                    integer(pid(t, Count + c), -100, 100, 100, name + " CV depth %");
+                    integer(trackParamId(t, Count + c), -100, 100, 100, name + " CV depth %");
             }
             const char* out[] = {"V/OCT - Pitch (volts per octave)", "Gate", "Drift",
                                  "EOS - End of sequence"};
@@ -224,13 +225,13 @@ struct Drift : Module {
     void readControls(int t) {
         auto& l = v[t].line;
         for (int c = 0; c < Count; c++) {
-            int x = val(pid(t, c));
+            int x = val(trackParamId(t, c));
             if (c < 8) {
                 int target = val(Target);
                 auto& in = inputs[5 + c];
                 if (in.isConnected() && (!target || target == t + 1)) {
                     float volts = target ? in.getVoltage() : in.getPolyVoltage(t);
-                    x += int(std::round(clamp(volts, -10.f, 10.f) * val(pid(t, Count + c)) *
+                    x += int(std::round(clamp(volts, -10.f, 10.f) * val(trackParamId(t, Count + c)) *
                                         (spec[c].hi - spec[c].lo) / 1000));
                 }
                 x = std::clamp(x, spec[c].lo, spec[c].hi);
@@ -309,7 +310,7 @@ struct Drift : Module {
         if (oneButton.process(val(Roll)) || all)
             for (int t = 0; t < 8; t++)
                 if (all ? !val(extra(t, Protect)) : t == sel)
-                    v[t].pending = (val(pid(t, Seed)) + 1 + random::u32() % 999999) % 1000000;
+                    v[t].pending = (val(trackParamId(t, Seed)) + 1 + random::u32() % 999999) % 1000000;
         if (inputs[4].isConnected()) {
             int s = std::round(clamp(inputs[4].getVoltage(), 0.f, 10.f) * (val(WideSeed) ? 99999.9f : 99.9f));
             if (s != seedCV || seedTrack != sel) {
@@ -438,7 +439,7 @@ struct Drift : Module {
                 x.phase = 0;
                 x.started = false;
                 x.count = 0;
-                x.ev = {};
+                x.noteEvent = {};
                 x.odd = false;
             }
             // Use measured time only between pulses. At each edge recompute the
@@ -467,7 +468,7 @@ struct Drift : Module {
                 x.odd = x.started ? !x.odd : false;
                 x.started = true;
                 if (x.pending >= 0 && (!l.index || l.freeWalk())) {
-                    params[pid(t, Seed)].setValue(x.pending);
+                    params[trackParamId(t, Seed)].setValue(x.pending);
                     l.p[Seed] = x.pending;
                     x.pending = -1;
                 }
@@ -526,7 +527,7 @@ struct Drift : Module {
 
         for (int t = 0; t < 8; t++) {
             priorGate[t] = !restart && view[t].gate.load(std::memory_order_relaxed);
-            priorNote[t] = v[t].ev.semi;
+            priorNote[t] = v[t].noteEvent.semi;
         }
         int group = 1 << val(Poly);
         int solo = val(Solo);
@@ -540,24 +541,24 @@ struct Drift : Module {
                 return transition == 2 ? TransitionRest : l.p[Mute] ? MutedTrack : OtherSolo;
             };
             auto startEvent = [&](Sound s, float shift) {
-                x.tieIn = x.ev.hit && x.ev.tied;
-                x.ev = s.event;
-                x.rat = s.repeats;
+                x.tieIn = x.noteEvent.hit && x.noteEvent.tied;
+                x.noteEvent = s.event;
+                x.repeatCount = s.repeats;
                 x.velocity = s.velocity;
                 x.gateOverride = s.gate;
                 x.legato = s.art.legato;
                 if (x.legato)
-                    x.ev.tied = true;
-                x.uneven = x.rat > 1 && s.art.spacing;
+                    x.noteEvent.tied = true;
+                x.uneven = x.repeatCount > 1 && s.art.spacing;
                 if (x.uneven)
-                    for (int i = 0; i <= x.rat; i++)
-                        x.edges[i] = s.art.boundary(i, x.rat);
+                    for (int i = 0; i <= x.repeatCount; i++)
+                        x.edges[i] = s.art.boundary(i, x.repeatCount);
                 x.glideMs = glideTimes[s.art.glide];
                 x.onset = true;
                 x.flamMs = s.flamMs;
                 x.mainStart = 0;
-                x.ev.delay = shift;
-                x.next = clamp(x.ev.semi * l.p[Gain] / 1200.f + l.p[Offset] * .1f, -10.f, 10.f);
+                x.noteEvent.delay = shift;
+                x.next = clamp(x.noteEvent.semi * l.p[Gain] / 1200.f + l.p[Offset] * .1f, -10.f, 10.f);
             };
             if (due[t] || refresh) {
                 const auto& src = source(t);
@@ -565,17 +566,17 @@ struct Drift : Module {
                     if (x.earlyHead < 0 || x.earlyBlocked) {
                         auto s = sound(t, l.head, src);
                         startEvent(s, std::max(0.f, s.timing));
-                        x.fillPending = x.ev.delay > 0 && playedRule(t, l.head) == OnFill;
-                        x.ev.hit &= !l.sleeping && !x.earlyBlocked && (x.fillPending || allows(t, l));
+                        x.fillPending = x.noteEvent.delay > 0 && playedRule(t, l.head) == OnFill;
+                        x.noteEvent.hit &= !l.sleeping && !x.earlyBlocked && (x.fillPending || allows(t, l));
                         if (!x.earlyBlocked)
-                            ui.why[l.head] = !audible       ? int(muteReason())
-                                             : l.sleeping   ? int(SkippedCycle)
-                                             : !s.event.hit ? s.why
-                                             : !x.ev.hit    ? RuleMiss + playedRule(t, l.head)
-                                                            : int(WaitingAttack);
+                            ui.why[l.head] = !audible           ? int(muteReason())
+                                             : l.sleeping       ? int(SkippedCycle)
+                                             : !s.event.hit     ? s.why
+                                             : !x.noteEvent.hit ? RuleMiss + playedRule(t, l.head)
+                                                                : int(WaitingAttack);
                     }
                     ++x.visits[l.head];
-                    x.previous = x.earlyHead >= 0 && x.ev.hit && audible;
+                    x.previous = x.earlyHead >= 0 && x.noteEvent.hit && audible;
                     x.earlyHead = -1;
                     x.earlyBlocked = false;
                     // Reserve one direction draw so preview and actual playback agree.
@@ -622,7 +623,7 @@ struct Drift : Module {
                     x.earlyHead = next.head;
                     x.earlyBlocked = true;
                 } else if (s.timing < 0 && s.event.hit && !next.sleeping) {
-                    retrigger = ui.gate.load() && !x.ev.tied;
+                    retrigger = ui.gate.load() && !x.noteEvent.tied;
                     x.earlyHead = next.head;
                     x.fillPending = false;
                     startEvent(s, s.timing);
@@ -631,41 +632,41 @@ struct Drift : Module {
             float notePhase = f - (x.earlyHead >= 0 && !x.earlyBlocked ? 1.f : 0.f);
             if (motion) {
                 x.current = x.start + (x.end - x.start) * f * f * (3 - 2 * f);
-                if (!x.chordWait && notePhase >= x.ev.delay) {
+                if (!x.chordWait && notePhase >= x.noteEvent.delay) {
                     if (x.fillPending) {
-                        if (x.ev.hit && !filling.load())
+                        if (x.noteEvent.hit && !filling.load())
                             ui.why[l.head] = RuleMiss + OnFill;
-                        x.ev.hit &= filling.load();
+                        x.noteEvent.hit &= filling.load();
                         x.fillPending = false;
                     }
                     // Sample FILL once at the attack, including shifted and delayed notes.
-                    if (x.onset && x.ev.hit && filling.load()) {
+                    if (x.onset && x.noteEvent.hit && filling.load()) {
                         int style = val(FillStyle + t);
                         if (style == 4) {
                             ui.why[x.earlyHead >= 0 ? x.earlyHead : l.head] = BreakFill;
-                            x.ev.hit = false;
+                            x.noteEvent.hit = false;
                         }
                         if (style > 0 && style < 4) {
-                            x.ev.tied = x.legato = false;
+                            x.noteEvent.tied = x.legato = false;
                             if (style == 3)
                                 x.flamMs = 30;
                             else {
-                                x.rat = style == 1 ? 2 : 4;
+                                x.repeatCount = style == 1 ? 2 : 4;
                                 x.uneven = style == 2;
                                 x.flamMs = 0;
                                 x.gateOverride = 40;
                                 if (x.uneven) {
                                     Articulation rush;
                                     rush.spacing = 1;
-                                    for (int i = 0; i <= x.rat; i++)
-                                        x.edges[i] = rush.boundary(i, x.rat);
+                                    for (int i = 0; i <= x.repeatCount; i++)
+                                        x.edges[i] = rush.boundary(i, x.repeatCount);
                                 }
                             }
                         }
                     }
-                    if (x.onset && x.ev.hit)
+                    if (x.onset && x.noteEvent.hit)
                         ui.why[x.earlyHead >= 0 ? x.earlyHead : l.head] = audible ? Played : muteReason();
-                    if (audible && x.ev.hit) {
+                    if (audible && x.noteEvent.hit) {
                         if (x.onset) {
                             x.onset = false;
                             x.glideFrom = x.pitch;
@@ -682,15 +683,16 @@ struct Drift : Module {
                     }
                 }
             }
-            float local =
-                x.pulsePhase((notePhase - x.ev.delay) / std::max(.01f, 1.f - std::max(0.f, x.ev.delay)));
+            float local = x.pulsePhase((notePhase - x.noteEvent.delay) /
+                                       std::max(.01f, 1.f - std::max(0.f, x.noteEvent.delay)));
             // Split only the first ratchet. Measure from the actual attack, including
             // any CHRD settling delay. Leave room for a distinct low and main gate.
             bool grace = false;
-            if (x.flamMs && motion && !x.chordWait && audible && x.ev.hit && local >= 0 && local < 1) {
+            if (x.flamMs && motion && !x.chordWait && audible && x.noteEvent.hit && local >= 0 && local < 1) {
                 if (!x.mainStart) {
-                    float increment = delta * rates[l.p[Rate]] * (x.uneven ? 1.f / x.edges[1] : x.rat) /
-                                      std::max(.01f, 1.f - std::max(0.f, x.ev.delay));
+                    float increment = delta * rates[l.p[Rate]] *
+                                      (x.uneven ? 1.f / x.edges[1] : x.repeatCount) /
+                                      std::max(.01f, 1.f - std::max(0.f, x.noteEvent.delay));
                     float gap = std::min((1 - local) * .4f, increment * a.sampleRate * x.flamMs * .001f);
                     if (gap < 5 * increment)
                         x.flamMs = 0;
@@ -709,13 +711,14 @@ struct Drift : Module {
             float part = local - std::floor(local);
             bool high =
                 local < 0 ? x.tieIn
-                          : ((x.ev.tied && (!x.legato || local >= x.rat - 1)) ||
-                             (local < x.rat &&
+                          : ((x.noteEvent.tied && (!x.legato || local >= x.repeatCount - 1)) ||
+                             (local < x.repeatCount &&
                               part < std::min(.999f, (x.gateOverride ? x.gateOverride : l.p[Gate]) * .01f)));
             if (grace)
                 high = local - x.graceStart < (x.mainStart - x.graceStart) * .45f;
             bool gate = !retrigger && run && audible &&
-                        (freeze || (x.chordWait ? (x.ev.hit && x.ev.tied) : (x.ev.hit && x.started && high)));
+                        (freeze || (x.chordWait ? (x.noteEvent.hit && x.noteEvent.tied)
+                                                : (x.noteEvent.hit && x.started && high)));
             if (ext && (!locked || elapsed >= period) && !freeze)
                 gate = false;
             if (motion)

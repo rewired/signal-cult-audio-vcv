@@ -3,7 +3,7 @@ static void conditionTests(){
  Drift m;
  for(auto& o:m.outputs)o.channels=1;
  auto& d=m.pattern[0];
- m.put(pid(0,Length),6);
+ m.put(trackParamId(0,Length),6);
  for(int j=0;j<6;j++)d.cell[j]=Cell{128}.pack();
  d.rule[0]=FirstBar;d.rule[1]=Previous;d.rule[2]=OnFill;
  d.rule[3]=Previous;d.rule[4]=LastBar;d.rule[5]=EveryTwo+1;
@@ -42,7 +42,7 @@ static void conditionTests(){
  // A gate arriving after an early attack cannot make it fire on the grid.
  Drift e;
  for(auto& o:e.outputs)o.channels=1;
- e.put(pid(0,Length),3);
+ e.put(trackParamId(0,Length),3);
  e.pattern[0].cell[0]=1;
  e.pattern[0].cell[1]=Cell{128,0,0,15,5,-5}.pack();e.pattern[0].rule[1]=OnFill;
  e.pattern[0].cell[2]=128;e.pattern[0].rule[2]=Previous;
