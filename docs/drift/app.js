@@ -1,5 +1,5 @@
-const pages=['all','edit','play','bank','key','form','patch','lab','scenes','canon','response','vespers','relay','blacker','druckkammer','mercy','walk','cv','ref'];
-const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Velvet Relay','Blacker Vespers','Druckkammer','Mercy Circuit','Playback directions','CV & outputs','Reference'];
+const pages=['all','edit','play','bank','key','form','patch','lab','scenes','canon','response','vespers','relay','blacker','druckkammer','mercy','silence','saints','beton','ensemble','walk','cv','ref'];
+const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Velvet Relay','Blacker Vespers','Druckkammer','Mercy Circuit',...records.map(r=>r.title),'Ensemble & arp','Playback directions','CV & outputs','Reference'];
 const view=$('#view');
 let page=0,light=false,plain=false,zoom=false,selected=0;
 function download(p,name){
@@ -8,7 +8,7 @@ function download(p,name){
 }
 function go(hash){if(location.hash==='#'+hash)render();else location.hash=hash}
 function links(){
- $('#nav').innerHTML=pages.map((key,i)=>`${i===0?'<h4>Explore the panel</h4>':i===6?'<h4>Hands-on</h4>':i===8?'<h4>Example patches</h4>':i===13?'<h4>Full tracks</h4>':i===16?'<h4>Reference</h4>':''}<a class="${page===i?'current':''}" href="#${key}" ${page===i?'aria-current="page"':''}><span>${String(i+1).padStart(2,'0')}</span>${titles[i]}</a>`).join('')
+ $('#nav').innerHTML=pages.map((key,i)=>`${i===0?'<h4>Explore the panel</h4>':i===6?'<h4>Hands-on</h4>':i===8?'<h4>Example patches</h4>':i===13?'<h4>Full tracks</h4>':i===19?'<h4>Musical tools</h4>':i===20?'<h4>Reference</h4>':''}<a class="${page===i?'current':''}" href="#${key}" ${page===i?'aria-current="page"':''}><span>${String(i+1).padStart(2,'0')}</span>${titles[i]}</a>`).join('')
 }
 function section(id){
  if(id>=87&&id<=91)return "play/"+id;
@@ -25,6 +25,7 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 $('#search').oninput=e=>{
  const q=norm(e.target.value.trim());$('#nav').hidden=!!q;
  let rows=[...titles.map((x,i)=>[x,pages[i],'Chapter',x]),...points.map((a,i)=>[a[0],section(i),a[1],a.join(' ')]),...walks.map((w,i)=>[w[0],'walk/'+i,'Direction',w.join(' ')]),...extras.map((w,i)=>[w[0],'ref/f'+i,'Help',w.join(' ')])];
+ rows.push(...['Arpeggiator','Arp patterns','Breath','Memory','Conversation','Journey','Borrow','Start from','Suggested takes'].map(name=>[name,'ensemble','Ensemble',name]));
  rows.push(...['Keep Take','Land on','Leave Space','Why silent?'].map(name=>[name,'edit/phrase','Phrase exercise',name]));
  let hits=rows.filter(x=>norm(x[3]).includes(q)).sort((a,b)=>Number(norm(b[0]).includes(q))-Number(norm(a[0]).includes(q)));
  $('#results').innerHTML=q?hits.map(x=>`<button data-go="${x[1]}">${x[0]}<small>${x[2]}</small></button>`).join('')||'<p class="caption">No results. Try “Seed” or “Clock”.</p>':'';
@@ -46,7 +47,10 @@ function panel(arg){
   stepExercise();phraseExercise();
   if(arg==='phrase')requestAnimationFrame(()=>$('#phraseLab')?.scrollIntoView({block:'start'}));
  }
- if(page===2)relayExercise();
+ if(page===2){
+  relayExercise();
+  $('#relay').insertAdjacentHTML('beforebegin','<a class="try fullSong" href="#ensemble"><b>Ensemble &amp; arp →</b> Hear all sixteen patterns and try three octave ranges.</a>');
+ }
  if(page===5){
   const exercise=$('.try');exercise.className='try formExercise';
   const chords=(name,notes)=>`<div><span class="cap">${name}</span><div class="chordRow">${notes.map(note=>`<b>${note}</b>`).join('')}</div></div>`;
@@ -158,6 +162,7 @@ function patch(){
  <a class="try fullSong" href="#relay"><div class="cap">Hands-on · 105 BPM · Atomic + VCV Free + Valley + Vult Modules Free</div><h3>Velvet Relay</h3>Hear four chords in D minor, borrow the hi-hat groove for the snare and trigger a fill. <b>Open the patch and listening exercise →</b></a>
  <a class="try fullSong" href="#mercy"><div class="cap">Full track · 2:26 · Atomic + VCV Free + Valley + Vult Modules Free</div><h3>Mercy Circuit</h3>Patch eight chords into CHORD, follow the bass through an inversion and build the drum groove at 105 BPM. <b>Open the track →</b></a>
  <a class="try fullSong" href="#druckkammer"><div class="cap">Full track · 3:56 · VCV Free + Valley + Vult Modules Free</div><h3>Druckkammer</h3>Build a 130 BPM techno groove. Follow the shifting 15-step metal pattern and loop the drop to study the bass, drums and acid line. <b>Open the track →</b></a>
+ ${records.map(song=>`<a class="try fullSong" href="#${song.slug}"><div class="cap">Full track · ${song.bpm} BPM · ${song.key} · Surge XT + PUNO Vintage</div><h3>${song.title}</h3>${song.lead} <b>Open the track →</b></a>`).join('')}
  <h2>Patch it yourself</h2>
  <div class="signal"><b>Drift V/OCT 1</b> → <b>VCO V/OCT</b></div>
  <div class="signal"><b>Drift GATE 1</b> → <b>ADSR GATE</b><b>ADSR ENV</b> → <b>VCA CV</b></div>
@@ -171,7 +176,7 @@ const extras=[
  ['The knob does not move with CV','Check the CV target at the bottom left. The pointer shows the base value. The dot and numerical readout show the modulation. Drag the outer ring to adjust depth.'],
  ['The scene will not launch','Exit STORE mode before recalling a scene. GRID BAR waits for the next four-beat boundary. Turn on RUN, turn off HOLD and check TRACK LOCK.'],
  ['The last output sounds different','Each jack in row eight carries eight channels by default. A mono receiver often reads only channel one. Choose Output grouping → Mono in the module menu or use a splitter.'],
- ['Module menu and accent color','Right-click an empty area of the panel. Manual or Ctrl+F1 opens this module online. Open visual manual reads the bundled copy offline. Accent color applies to this instance. Scale sets the shared key map. Output grouping selects Mono, Pairs, Groups of four or All on 8. Drift range selects 0 to 10 V or −5 to 5 V. Clock during freeze keeps CLK OUT running or stops it during HOLD. On the selected track, Direction changes playback order. Follow borrows the seed and mutations from another track. Clear step edits removes the written overrides. Gate voltage sets the high level from 1 to 10 V. Pitch gain scales the pitch output from 5% to 200%. Pitch offset adds −10 to +10 V in 0.1 V units. The final pitch is limited to ±10 V.'],
+ ['Module menu and accent color','Right-click an empty area of the panel. Manual or Ctrl+F1 opens this module online. Open visual manual opens the same online guide. Accent color applies to this instance. Scale sets the shared key map. Output grouping selects Mono, Pairs, Groups of four or All on 8. Drift range selects 0 to 10 V or −5 to 5 V. Clock during freeze keeps CLK OUT running or stops it during HOLD. On the selected track, Direction changes playback order. Follow borrows the seed and mutations from another track. Clear step edits removes the written overrides. Gate voltage sets the high level from 1 to 10 V. Pitch gain scales the pitch output from 5% to 200%. Pitch offset adds −10 to +10 V in 0.1 V units. The final pitch is limited to ±10 V.'],
  ['Changing values','Drag a knob or number vertically. Right-click a standard parameter field for direct entry. In PLAY, right-click resets a value. In the grid it releases a pitch.'],
  ['Saving a patch','Save the Rack patch to keep parameters, custom scale, step edits, capture B, seed history and scenes. Playback position, mutation progress and the clipboard reset on reload.'],
  ['Scales','Choose Minor pent., Major pent., Major, Minor, Dorian, Phrygian, Lydian, Mixolydian, Locrian, Harm. minor, In-Sen, Whole tone, Chromatic or Custom.'],
@@ -323,11 +328,12 @@ function stepExercise(){
 }
 function render(){
  view.querySelectorAll("audio").forEach(a=>a.pause());stopAudio();const hash=location.hash.slice(1);const [key,arg]=(hash==='range'?'mercy/range':hash).split('/');page=Math.max(0,pages.indexOf(key));hideNav();links();scrollTo(0,0);
- if(page<chapters.length)panel(arg);else [patch,lab,()=>arrangement(0),()=>arrangement(1),()=>arrangement(2),vespers,relayChapter,blacker,druckkammer,mercy,walk,cv,reference][page-chapters.length](arg);
- if(['patch','scenes','canon','response','vespers','blacker','druckkammer','mercy','relay','lab'].includes(key)){
+ if(page<chapters.length)panel(arg);else [patch,lab,()=>arrangement(0),()=>arrangement(1),()=>arrangement(2),vespers,relayChapter,blacker,druckkammer,mercy,()=>recordChapter(0),()=>recordChapter(1),()=>recordChapter(2),ensembleLab,walk,cv,reference][page-chapters.length](arg);
+ const recordIndex=records.findIndex(r=>r.slug===key);
+ if(recordIndex>=0||['patch','scenes','canon','response','vespers','blacker','druckkammer','mercy','relay','lab'].includes(key)){
   const tracks=['blacker','druckkammer','mercy'].includes(key);
-  const links=[...['CV','CRV','ATN'].map(id=>['Atomic',id,'Atomic '+id]),['Atomic','SEQ','Atomic SEQ'],['Atomic','QNT','Atomic QNT'],['Core','AudioInterface2','Audio 2'],...['VCO','ADSR','VCA-1','VCF','Mixer','VCMixer','Delay','Pulses'].map((m,i)=>['Fundamental',m,['VCO','ADSR','VCA','VCF','Mix','VCA Mix','Delay','Pulses'][i]]),['Valley','Plateau','Plateau'],...['Trummor','Trummor2','TrummorFM'].map((m,i)=>['VultModulesFree',m,['Trummor','Trummor 2','Trummor FM'][i]])];
-  const required=new Set((key==='patch'?patches:key==='lab'?[]:key==='relay'?[relayPatch]:[tracks?(key==='blacker'?songPatch:key==='mercy'?mercyPatch:pressurePatch):patches[page-8]]).flatMap(p=>p.modules.map(m=>m.plugin+'/'+m.model)));
+  const links=[['SurgeXTRack','SurgeXTOSCFM2','Surge XT FM2'],['PUNOVintage','SWIRL','PUNO SWIRL'],['PUNOVintage','KELVORDIST','PUNO KELVOR DIST'],...['CV','CRV','ATN'].map(id=>['Atomic',id,'Atomic '+id]),['Atomic','SEQ','Atomic SEQ'],['Atomic','QNT','Atomic QNT'],['Core','AudioInterface2','Audio 2'],...['VCO','ADSR','VCA-1','VCF','Mixer','VCMixer','Delay','Pulses'].map((m,i)=>['Fundamental',m,['VCO','ADSR','VCA','VCF','Mix','VCA Mix','Delay','Pulses'][i]]),['Valley','Plateau','Plateau'],...['Trummor','Trummor2','TrummorFM'].map((m,i)=>['VultModulesFree',m,['Trummor','Trummor 2','Trummor FM'][i]])];
+  const required=new Set((recordIndex>=0?[ensemblePatches[recordIndex]]:key==='patch'?patches:key==='lab'?[]:key==='relay'?[relayPatch]:[tracks?(key==='blacker'?songPatch:key==='mercy'?mercyPatch:pressurePatch):patches[page-8]]).flatMap(p=>p.modules.map(m=>m.plugin+'/'+m.model)));
   if(key==='lab')['Core/AudioInterface2','Fundamental/VCO','Fundamental/VCA-1','Fundamental/ADSR'].forEach(id=>required.add(id));
   view.insertAdjacentHTML('beforeend',`<section class="library card"><div class="cap">Rack modules · VCV Library</div><p>Audio 2 comes with Rack. Install Drift and the other modules used in this example${key==='patch'?' collection':''}.</p>${links.filter(([p,m])=>required.has(p+'/'+m)).map(([p,m,n])=>`<a href="https://library.vcvrack.com/${p}/${m}">${n} ↗</a>`).join(' · ')}</section>`);
  }

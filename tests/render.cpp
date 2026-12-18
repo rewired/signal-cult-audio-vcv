@@ -29,7 +29,7 @@
 #include <window/Window.hpp>
 using namespace rack;
 #ifdef DRIFT_CAPTURE
-#include "../docs/capture.hpp"
+#include "../docs/drift/capture.hpp"
 using Probe=ManualProbe;
 #elif defined(DRIFT_UI_TEST)
 #include "ui.hpp"
@@ -82,7 +82,7 @@ int main(int argc,char** argv){
   if(m->model->slug!="Drift")continue;
   count++;
   assert(m->model->getManualUrl()=="https://rewired.github.io/signal-cult-audio-vcv/#all");
-  assert(m->getNumInputs()==19&&m->getNumOutputs()==41&&m->getNumParams()==610);
+  assert(m->getNumInputs()==19&&m->getNumOutputs()==41&&m->getNumParams()==682);
   ui::Menu menu;
   ctx->scene->rack->getModule(id)->appendContextMenu(&menu);
   assert(menu.children.size()>=14);

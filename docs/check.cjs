@@ -109,7 +109,7 @@ try {
    const event=p.waitForEvent('download');await p.click('#preview '+selector);
    const file=await event,fs=require('node:fs');
    assert.equal(file.suggestedFilename(),'Drift - '+['Four Scenes','Stereo Canon','Call and Response'][i]+'.'+ext);
-   const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/media',file.suggestedFilename()));
+   const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/drift/media',file.suggestedFilename()));
    if(ext==='vcv')assert.deepEqual(JSON.parse(got),JSON.parse(original));
    else assert(got.equals(original));
   }
@@ -132,7 +132,7 @@ try {
   const event=p.waitForEvent('download');await p.click('#listen '+selector);
   const file=await event,fs=require('node:fs');
   assert.equal(file.suggestedFilename(),'Drift - Black Vespers.'+ext);
-  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/media',file.suggestedFilename()));
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/drift/media',file.suggestedFilename()));
   if(ext==='vcv')assert.deepEqual(JSON.parse(got),JSON.parse(original));
   else assert(got.equals(original));
  }
@@ -161,7 +161,7 @@ try {
  for(const sel of ['#songPatch','#songAudio','a[download$=".mid"]']){
   const event=p.waitForEvent('download',{timeout:15000});await p.click(sel);
   const file=await event,fs=require('node:fs');
-  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/media',file.suggestedFilename()));
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/drift/media',file.suggestedFilename()));
   if(sel==='#songPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
   else assert(got.equals(original));
  }
@@ -188,7 +188,7 @@ try {
  for(const sel of ['#techPatch','#techFull','#techCut']){
   const event=p.waitForEvent('download',{timeout:15000});await p.click(sel);
   const file=await event,fs=require('node:fs');
-  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/media',file.suggestedFilename()));
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(file.suggestedFilename().endsWith('.vcv')?'examples':'docs/drift/media',file.suggestedFilename()));
   if(sel==='#techPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
   else assert(got.equals(original));
  }
@@ -215,7 +215,7 @@ try {
  for(const sel of ['#mercyPatch','#mercyFile']){
   const event=p.waitForEvent('download');await p.click(sel);
   const file=await event,fs=require('node:fs');
-  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(sel==='#mercyPatch'?'examples':'docs/media',file.suggestedFilename()));
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(sel==='#mercyPatch'?'examples':'docs/drift/media',file.suggestedFilename()));
   if(sel==='#mercyPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
   else assert(got.equals(original));
  }
@@ -298,16 +298,36 @@ try {
  for(const sel of ['#relayPatch','#relayFile']){
   const event=p.waitForEvent('download');await p.click(sel);
   const file=await event,fs=require('node:fs');
-  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(sel==='#relayPatch'?'examples':'docs/media',file.suggestedFilename()));
+  const got=fs.readFileSync(await file.path()),original=fs.readFileSync(path.join(sel==='#relayPatch'?'examples':'docs/drift/media',file.suggestedFilename()));
   if(sel==='#relayPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
   else assert(got.equals(original));
  }
  await p.locator('#relay').screenshot({path:'build/relay-tutorial.png'});
+ await go('ensemble');
+ for(let i=0;i<16;i++){
+  await p.selectOption('#arpPath',String(i));
+  assert.equal(await p.locator('#arpChart i').count(),16);
+ }
+ await p.selectOption('#arpSpan','3');await p.click('#arpPlay');await p.waitForSelector('#arpChart .now');await p.click('#arpStop');
+ await p.locator('#arpLab').screenshot({path:'build/arp-lab.png'});
+ for(const key of ['silence','saints','beton']){
+  await go(key);
+  assert.equal(await p.locator('.songSections button').count(),8);
+  await p.locator('.songSections button').nth(3).click();
+  await p.waitForFunction(()=>{const a=document.querySelector('#record audio');return a.currentTime>45&&!a.paused});
+  await p.waitForFunction(()=>document.querySelector('.songSections button:nth-child(4)').classList.contains('selected'));
+  await p.locator('#record').screenshot({path:'build/'+key+'.png'});
+  for(const sel of ['#recordAudio','#recordPatch']){
+   const ev=p.waitForEvent('download');await p.click(sel);const f=await ev,fs=require('node:fs');
+   const actual=fs.readFileSync(await f.path()),original=fs.readFileSync(path.join(sel==='#recordAudio'?'docs/drift/media':'examples',f.suggestedFilename()));
+   if(sel==='#recordAudio')assert(actual.equals(original));else assert.deepEqual(JSON.parse(actual),JSON.parse(original));
+  }
+ }
  await go('walk');for(let b of await p.locator('.pills button').all()){await b.click();assert.equal(await p.locator('.walk span').count(),16)}
  await go('cv');await p.locator('input[type=range]').first().press('ArrowRight');
  await go('ref');assert.equal(await p.locator('details.entry').count(),102);
  await p.setViewportSize({width:390,height:844});
- for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','mercy','relay','walk','cv','ref','all']){
+ for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','mercy','relay','silence','saints','beton','ensemble','walk','cv','ref','all']){
   await go(key);
   let w=await p.evaluate(()=>document.documentElement.scrollWidth);if(w>390)errors.push([key,w]);
  }

@@ -1,0 +1,250 @@
+#include "../shared/plugin.hpp"
+#include "../shared/panel.hpp"
+#include <bit>
+#include <cstring>
+#include "channel.hpp"
+using namespace rack;
+using namespace cult;
+
+namespace {
+constexpr int COLOR=2*COUNT, LEFT=COUNT, RIGHT=COUNT+1, GATE=COUNT+2, NOTE=COUNT+3;
+constexpr float defaults[]={7, .60f, .22f, 0, .5f, .5f, 1};
+const char* titles[]={"Type","Cutoff","Resonance","Drive","Shape","Detail","Mix"};
+const char* colors[]={"Red","Yellow","Green","Blue","Turquoise","Purple"};
+std::string narrow(const wchar_t* w) {
+    return w ? std::string(w,w+std::wcslen(w)) : "";
+}
+std::string modeName(int mode){
+    return mode<kFilterModeCount?narrow(kFilterModeNames[mode]):newModes[mode-kFilterModeCount].title;
+}
+std::string extra(int mode, int i) {
+    if(mode>=kFilterModeCount){
+        auto& info=newModes[mode-kFilterModeCount];
+        return i==SHAPE?info.shape:info.detail;
+    }
+    if(mode==kVowelXY) return i==SHAPE?"Vowel X":"Vowel Y";
+    auto e=FilterExtraLabels(mode);
+    return narrow(i==SHAPE?e.shape:e.detail);
+}
+struct ExtraQuantity : ParamQuantity {
+    std::string getLabel() override;
+};
+struct Sample { float dry, wet; int channel; };
+// A negative tag identifies the exact set of unhidden channels, including
+// the empty sum. Single-voice monitoring uses the channel number instead.
+inline int sumTag(int count,unsigned hidden){
+    return -1-int(((1u<<count)-1)&~hidden);
+}
+
+// Invert the measured LP24 tuning once. Normalized cutoff spans ten octaves.
+struct Tuning {
+    double ladder[128];
+    Tuning() {
+        for(int i=0;i<128;i++)ladder[i]=log2(tables::kLadderCutoffHz[i]/18.);
+    }
+    double knob(int m,double v) const {
+        if(m==kClassicLow24) {
+            double oct=v*10;
+            int k=std::clamp(int(std::lower_bound(ladder,ladder+127,oct)-ladder),1,126);
+            return k-1+(oct-ladder[k-1])/(ladder[k]-ladder[k-1]);
+        }
+        if(m<kClassicDiode)return std::min(125.,12.624*(v*10+log2(18./16.7)));
+        if(m==kNjm2069Low24)return std::clamp(36+12.7*(v*10+log2(18./130.81278265)),0.,127.);
+        return 127*v;
+    }
+};
+struct FilterCult : Module {
+    Channel channels[32];
+    int active=0;
+    float envelope[16]{};
+    struct VoiceView {
+        std::atomic<float> values[COUNT]{};
+        std::atomic<bool> gate{false},visible{false};
+        int tail=0;
+    } view[16];
+    std::atomic<int> selected{-1};
+    std::atomic<unsigned> hidden{0};
+    void toggleVisibility(int ch,bool invert){
+        int n=voices.load();
+        if(n<2||ch<0||ch>=n)return;
+        unsigned bits=invert?(1u<<n)-1:1u<<ch;
+        unsigned mask=hidden.fetch_xor(bits)^bits;
+        int focus=selected.load();
+        if(focus>=0&&(mask&(1u<<focus)))selected=-1;
+    }
+    void visualSolo(int ch){
+        int n=voices.load();
+        if(n<2||ch<0||ch>=n)return;
+        hidden.store(((1u<<n)-1)&~(1u<<ch));
+        selected=-1; // Keep SUM available to restore all voices.
+    }
+    int foreground() const {
+        int ch=selected.load(std::memory_order_relaxed);
+        int n=voices.load(std::memory_order_acquire);
+        if(ch>=0&&ch<n)return ch;
+        unsigned shownMask=((1u<<n)-1)&~hidden.load();
+        if(shownMask&&!(shownMask&(shownMask-1)))return std::countr_zero(shownMask);
+        return 0;
+    }
+    float shown(int param) const {
+        return view[foreground()].values[param].load(std::memory_order_relaxed);
+    }
+    std::atomic<int> voices{1};
+    Tuning tuning;
+    dsp::RingBuffer<Sample,16384> scope;
+
+    std::atomic<bool> notes{false};
+    int angles[4];
+    int divider=0;
+    FilterCult() {
+        config(COLOR+1,NOTE+1,2);
+        for(int& a:angles)a=random::u32()%90;
+        std::vector<std::string> names;
+        for(int i=0;i<ModeCount;i++)names.push_back(modeName(i));
+        configSwitch(TYPE,0,ModeCount-1,defaults[TYPE],titles[TYPE],names);
+        configParam(CUT,0,1,defaults[CUT],"Nominal cutoff"," Hz",1024,18);
+        for(int i=RES;i<COUNT;i++) {
+            if(i==SHAPE||i==DETAIL)configParam<ExtraQuantity>(i,0,1,defaults[i],titles[i]," %",0,100);
+            else configParam(i,0,1,defaults[i],titles[i]," %",0,100);
+        }
+        for(int i=0;i<COUNT;i++) {
+            configParam(COUNT+i,-1,1,i==CUT?1:0,std::string(titles[i])+" CV depth"," %",0,100);
+            configInput(i,i==CUT?"Cutoff (1 V/oct)":std::string(titles[i])+" CV");
+            for(auto& voice:view)voice.values[i]=defaults[i];
+        }
+        configSwitch(COLOR,0,5,0,"Accent",{colors,colors+6})->randomizeEnabled=false;
+        configInput(LEFT,"Left / mono"); configInput(RIGHT,"Right");
+        configInput(GATE,"Gate / pluck / freeze");
+        configInput(NOTE,"Polyphonic pitch (1 V/oct, C4 at default cutoff)");
+        configOutput(0,"Left"); configOutput(1,"Right");
+        configBypass(LEFT,0); configBypass(RIGHT,1);
+    }
+    json_t* dataToJson() override {
+        auto j=json_object(), a=json_array();
+        json_object_set_new(j,"hiddenVoices",json_integer(hidden.load()));
+        json_object_set_new(j,"notes",json_boolean(notes.load()));
+        for(int angle:angles)json_array_append_new(a,json_integer(angle));
+        json_object_set_new(j,"angles",a);
+        return j;
+    }
+    void dataFromJson(json_t* j) override {
+        hidden=json_integer_value(json_object_get(j,"hiddenVoices"))&0xffffu;
+        selected=-1;
+        notes=json_is_true(json_object_get(j,"notes"));
+        auto a=json_object_get(j,"angles");
+        for(int i=0;i<4;i++)if(auto v=json_array_get(a,i))angles[i]=json_integer_value(v)%90;
+    }
+    void onSampleRateChange(const SampleRateChangeEvent& e) override {
+        for(auto& c:channels)c.prepare(e.sampleRate);
+    }
+    void onReset(const ResetEvent& e) override {
+        Module::onReset(e);
+        active=0;
+        selected=-1;
+        hidden=0;
+        for(auto& c:channels)c.reset();
+    }
+    static Setting setting(const float* v,bool gate,const Tuning& tuning) {
+        Setting s;
+        s.p.mode=std::lround(v[TYPE]);
+        s.cutoff=tuning.knob(s.p.mode,v[CUT]);
+        s.p.resonance=v[RES]*127;
+        s.p.drive=std::lround(v[DRIVE]*127);
+        s.p.shape=std::lround(v[SHAPE]*127);
+        s.p.detail=std::lround(v[DETAIL]*127);
+        s.mix=v[MIX]; s.held=gate;
+        return s;
+    }
+    int voiceCount(){
+        int n=1;
+        for(auto& input:inputs)n=std::max(n,input.getChannels());
+        return std::min(n,16);
+    }
+    void process(const ProcessArgs& args) override {
+        int n=voiceCount();
+        for(int i=active;i<n;i++){
+            channels[2*i].reset();channels[2*i+1].reset();
+            envelope[i]=0;
+            view[i].tail=0;
+        }
+        int monitor=selected.load(std::memory_order_relaxed);
+        if(monitor>=n||(n==1&&monitor==0)){selected.store(-1,std::memory_order_relaxed);monitor=-1;}
+        unsigned mask=hidden.load(std::memory_order_relaxed);
+        if(monitor<0)monitor=n>1?sumTag(n,mask):0;
+        Sample tap{0,0,monitor};
+        bool leftTap=inputs[LEFT].isConnected();
+        active=n;
+        outputs[0].setChannels(n);outputs[1].setChannels(n);
+        bool pitched=inputs[NOTE].isConnected(),patched=inputs[GATE].isConnected();
+        if(++divider==32)divider=0;
+        for(int ch=0;ch<n;ch++){
+            float v[COUNT];
+            for(int i=0;i<COUNT;i++){
+                float cv=inputs[i].getPolyVoltage(ch)*params[COUNT+i].getValue()*.1f;
+                v[i]=params[i].getValue()+cv*(i==TYPE?ModeCount-1:1);
+                if(i==CUT&&pitched){
+                    constexpr float base=.38614347f; // log2(C4 / 18 Hz) / 10
+                    v[i]+=base-defaults[CUT]+.1f*inputs[NOTE].getPolyVoltage(ch);
+                }
+                v[i]=std::clamp(v[i],0.f,i==TYPE?float(ModeCount-1):1.f);
+            }
+            bool gate=inputs[GATE].getNormalPolyVoltage(10,ch)>=1;
+            auto s=setting(v,gate,tuning);
+            s.patched=patched;
+            float l=inputs[LEFT].getPolyVoltage(ch),r=inputs[RIGHT].getNormalPolyVoltage(l,ch);
+            float dryL=l,dryR=r;
+            // Gate the excitation, leaving the resonator free to ring on release.
+            if(pitched&&patched&&!IsGateFilter(s.p.mode)&&s.p.mode!=Freeze){
+                float& env=envelope[ch];
+                env+=((gate?1.f:0.f)-env)/(1+args.sampleRate*(gate?.0008f:.004f));
+                l*=env;r*=env;
+            }else envelope[ch]=1;
+            double mix=s.mix;
+            s.mix=1;
+            auto render=[&](int side,float dry,float excitation){
+                double wet=5*channels[2*ch+side].tick(excitation*.2,s);
+                return std::clamp(float(dry+mix*(wet-dry)),-12.f,12.f);
+            };
+            float a=render(0,dryL,l),b=render(1,dryR,r);
+            bool visible;
+            {
+                auto& snapshot=view[ch];
+                bool gated=patched&&(IsGateFilter(s.p.mode)||(pitched&&s.p.mode!=Freeze));
+                if(gated&&!gate&&std::max(std::abs(a),std::abs(b))>.002f)
+                    snapshot.tail=int(.06f*args.sampleRate);
+                else if(snapshot.tail>0)--snapshot.tail;
+                visible=!gated||gate||snapshot.tail>0;
+                if(!divider){
+                    for(int i=0;i<COUNT;i++)snapshot.values[i].store(v[i],std::memory_order_relaxed);
+                    snapshot.gate.store(gate,std::memory_order_relaxed);
+                    snapshot.visible.store(visible,std::memory_order_release);
+                }
+            }
+            outputs[0].setVoltage(a,ch);outputs[1].setVoltage(b,ch);
+            if(ch==monitor||(monitor<0&&visible&&!(mask&(1u<<ch)))){
+                tap.dry+=leftTap?dryL:dryR;
+                tap.wet+=leftTap?a:b;
+            }
+        }
+        if(!scope.full())scope.push(tap);
+        if(!divider)voices.store(n,std::memory_order_release);
+    }
+    void processBypass(const ProcessArgs&) override {
+        int n=voiceCount();
+        outputs[0].setChannels(n);outputs[1].setChannels(n);
+        for(int ch=0;ch<n;ch++){
+            float l=inputs[LEFT].getPolyVoltage(ch);
+            outputs[0].setVoltage(l,ch);
+            outputs[1].setVoltage(inputs[RIGHT].getNormalPolyVoltage(l,ch),ch);
+        }
+    }
+};
+std::string ExtraQuantity::getLabel() {
+    auto title=extra(std::lround(static_cast<FilterCult*>(module)->shown(TYPE)),paramId);
+    return title.empty()?name+" (inactive)":title;
+}
+#include "panel.hpp"
+}
+void registerFilterCult(Plugin* p) {
+    p->addModel(createModel<FilterCult,FilterWidget>("FilterCult"));
+}

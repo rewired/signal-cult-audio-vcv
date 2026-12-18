@@ -2,7 +2,7 @@
   "slug": "DriftLab",
   "name": "Signal Cult Audio",
   "brand": "Signal Cult Audio",
-  "version": "2.0.0.6",
+  "version": "2.0.0.7",
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult Audio",
   "modules": [
@@ -17,9 +17,21 @@
         "Clock"
       ],
       "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/#all"
+    },
+    {
+      "slug": "FilterCult",
+      "name": "Filter Cult",
+      "description": "Polyphonic stereo filter with 71 models, modulation rings and a spectrum analyzer",
+      "tags": [
+        "Filter",
+        "Polyphonic",
+        "Stereo",
+        "Spectrum analyzer"
+      ],
+      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"
     }
   ],
-  "internalVersion": "0.0.6",
+  "internalVersion": "0.0.7",
   "pluginUrl": "https://github.com/rewired/signal-cult-audio-vcv",
   "sourceUrl": "https://github.com/rewired/signal-cult-audio-vcv",
   "changelogUrl": "https://github.com/rewired/signal-cult-audio-vcv/blob/main/CHANGELOG.md",

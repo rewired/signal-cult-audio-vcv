@@ -6,6 +6,8 @@
  std::atomic<int> recordedBars{0};
  void resetHistory(){
   writePos=subdivision=barStart=-1;recordedBars=0;
+  barNumber=0;nextScan=8;
+  for(auto& row:finds)for(auto& f:row){f.score=0;f.end=-1;}
   std::fill_n(lastGate,8,false);
  }
  void stepHistory(bool tick,bool ext){
@@ -14,7 +16,7 @@
   if(tick){
    subdivision=0;
    if(clockCount==1){
-    if(barStart>=0&&recordedBars<64)++recordedBars;
+    if(barStart>=0){if(recordedBars<64)++recordedBars;++barNumber;nextScan=0;}
     barStart=(barStart<0?0:(barStart+16)%historySize);
     for(auto& row:tape)std::fill_n(row+barStart,16,1);
    }

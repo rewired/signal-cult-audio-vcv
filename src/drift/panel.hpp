@@ -1,38 +1,16 @@
 #pragma once
 #include <cstring>
-#include <filesystem>
-#include <osdialog.h>
 namespace panel {
 constexpr float headerLabelSize=8.5f;
 constexpr float parameterLabelSize=9.5f;
-void openManual(){
- const auto file=asset::plugin(pluginInstance,"Drift.html");
- if(!rack::system::isFile(file)){
-  osdialog_message(OSDIALOG_WARNING,OSDIALOG_OK,"Drift.html is missing. Please reinstall the Drift package.");
-  return;
- }
- // Encode the UTF-8 path before passing the local URL to the browser.
- auto path=std::filesystem::u8path(file).generic_u8string();
- std::string url=path.front()=='/'?"file://":"file:///";
- constexpr char hex[]="0123456789ABCDEF";
- for(unsigned char c:path){
-  if((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||std::strchr("/:-._~",c))
-   url+=c;
-  else {url+='%';url+=hex[c>>4];url+=hex[c&15];}
- }
- rack::system::openBrowser(url+"#all");
-}
-NVGcolor rgb(int c,int a=255){return nvgRGBA(c>>16,c>>8,c,a);}
-NVGcolor ink(){return rgb(settings::preferDarkPanels?0xefefed:0x252525);}
+using signalcult::rgb;
+using signalcult::ink;
+using signalcult::circle;
 NVGcolor accent(Drift* m,bool glass=false){
- static const int colors[][2]={{0xff5b53,0xac2524},{0xffd714,0x7c5c00},{0x47d56b,0x117237},{0x6491ff,0x264dbc},{0x20e6c1,0x007062},{0xe36cf4,0x902e9f}};
- return rgb(colors[m?m->val(Color):4][!glass&&!settings::preferDarkPanels]);
+ return signalcult::paletteColor(m?m->val(Color):4,glass);
 }
 void rect(NVGcontext* g,float x,float y,float w,float h,NVGcolor c,float r=0){
  nvgBeginPath(g);nvgRoundedRect(g,x,y,w,h,r);nvgFillColor(g,c);nvgFill(g);
-}
-void circle(NVGcontext* g,float x,float y,float r,NVGcolor c){
- nvgBeginPath(g);nvgCircle(g,x,y,r);nvgFillColor(g,c);nvgFill(g);
 }
 void label(NVGcontext* g,float x,float y,std::string s,NVGcolor color,float size=11,int align=NVG_ALIGN_CENTER,bool mono=false){
  auto f=mono?APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf")):APP->window->uiFont;
@@ -191,10 +169,12 @@ struct Lane:widget::OpaqueWidget {
   if(m&&m->val(extra(t,Protect)))rect(g,10,5,10,2,col);
   if(follow)label(g,15,29,"<"+std::to_string(follow),col,9,NVG_ALIGN_CENTER,true);
   int n=m?m->view[t].n.load():16,head=m?m->view[t].head.load():t+2;
-  float dx=163.f/n;
+  int job=m?m->val(Ensemble+t):0;
+  if(job)label(g,46,9,jobs[job],dim?rgb(0x909095):white,9,NVG_ALIGN_CENTER,true);
+  float dx=(job?125.f:163.f)/n;
   for(int j=0;j<n;j++){
    int semi=m?m->view[t].notes[j].load():int(mix(j+t*101)%25)-12;
-   float x=26+j*dx,w=dx*.8f;
+   float x=(job?64:26)+j*dx,w=dx*.8f;
    if(m&&Cell::unpack(m->pattern[t].cell[j]).pitch)rect(g,x,32,w,2,white);
    if(j==head)rect(g,x,4,w,30,nvgTransRGBA(col,64),1);
    float y=semi==999?29:19-std::tanh(semi/15.f)*14;
@@ -347,7 +327,9 @@ struct DriftWidget:ModuleWidget {
    }));
   };
   menu->addChild(new MenuSeparator);
-  menu->addChild(createMenuItem("Open visual manual","",panel::openManual));
+  menu->addChild(createMenuItem("Open visual manual","",[url=m->model->getManualUrl()]{
+   rack::system::openBrowser(url);
+  }));
   menu->addChild(new MenuSeparator);
   choice(Color,"Accent color",{"Red","Yellow","Green","Blue","Turquoise","Purple"});
   choice(Poly,"Output grouping",{"Mono","Pairs","Groups of four","All on 8"});
@@ -357,13 +339,60 @@ struct DriftWidget:ModuleWidget {
   choice(ChordTiming,"Chord input timing",{"Note","Beat","Bar"});
   choice(Scale,"Scale",{modes,modes+14});
   int t=m->val(Selected);
-  menu->addChild(createMenuLabel("Track "+std::to_string(t+1)));
+  menu->addChild(createMenuLabel("Track "+std::to_string(t+1)+" / "+jobs[m->val(Ensemble+t)]));
   auto pick=[=](Menu* sub,int id,std::string name,std::vector<std::string> items){
    sub->addChild(createIndexSubmenuItem(name,items,[=](){return m->val(id);},[=](size_t i){panel::setValue(m,id,int(i));}));
   };
   auto slider=[=](Menu* sub,int id){
    auto s=new ui::Slider;s->quantity=m->getParamQuantity(id);s->box.size.x=290;sub->addChild(s);
   };
+  menu->addChild(createSubmenuItem("Start from","",[=](Menu* sub){
+   sub->addChild(createMenuLabel("Keeps written steps. Undo with Ctrl+Z."));
+   auto start=[=](std::string title,int job,int rate,int gate,int air,int memory,int arp){
+    sub->addChild(createMenuItem(title,"",[=](){
+     auto h=new history::ComplexAction;h->name="set Drift starting point";
+     auto change=[&](int id,int value){
+      auto c=new history::ParamChange;c->moduleId=m->id;c->paramId=id;
+      c->oldValue=m->val(id);c->newValue=value;h->push(c);m->params[id].setValue(value);
+     };
+     change(Ensemble+t,job);change(pid(t,Rate),rate);change(pid(t,Gate),gate);
+     change(Breath+t,air);change(Memory+t,memory);change(ArpMode+t,arp);
+     change(Dialogue+t,0);change(Journey+t,0);change(Colour+t,0);
+     APP->history->push(h);
+    },m->val(extra(t,Protect))));
+   };
+   start("Steady bass",1,17,60,0,0,0);
+   start("Returning lead",2,17,72,20,65,0);
+   start("Sparse counter melody",3,17,48,55,0,0);
+   start("Slow pad",4,11,96,0,0,0);
+   start("Climbing arp",5,20,40,0,0,8);
+   start("Syncopated pulse",6,19,32,28,0,0);
+   start("Airy ornaments",7,20,24,44,30,0);
+  }));
+  menu->addChild(createSubmenuItem("Ensemble",jobs[m->val(Ensemble+t)],[=](Menu* sub){
+   sub->addChild(createMenuLabel("Role shapes generated notes. Free restores them."));
+   pick(sub,Ensemble+t,"Role",{jobs,jobs+8});
+   sub->addChild(createSubmenuItem("Arp pattern",arpNames[m->val(ArpMode+t)],[=](Menu* arp){
+    arp->addChild(createMenuLabel("Choose Arp as the track role to hear these"));
+    for(int i=0;i<16;i++){
+     if(i==0||i==5||i==10)arp->addChild(createMenuLabel(i==0?"Directions":i==5?"Anchors & climbs":"Alternating notes"));
+     std::string path;
+     for(int j=0;j<8;j++)path+=char('1'+arpIndex(i,j,4,m->val(pid(t,Seed))));
+     arp->addChild(createMenuItem(std::string(m->val(ArpMode+t)==i?"* ":"")+arpNames[i],path,[=](){panel::setValue(m,ArpMode+t,i);}));
+    }
+   }));
+   slider(sub,ArpSpan+t);slider(sub,ArpOffset+t);
+   sub->addChild(new ui::MenuSeparator);
+   sub->addChild(createMenuLabel("Breath leaves gaps near phrase endings"));
+   slider(sub,Breath+t);
+   sub->addChild(createMenuLabel("Memory recalls notes from four bars ago"));
+   slider(sub,Memory+t);
+   pick(sub,Colour+t,"Borrow",{colours,colours+6});
+   pick(sub,Journey+t,"Journey",{journeys,journeys+8});
+   sub->addChild(createMenuLabel("Conversation listens to the last bar of Follow"));
+   pick(sub,pid(t,Follow),"Follow",{"Off","1","2","3","4","5","6","7","8"});
+   pick(sub,Dialogue+t,"Conversation",{dialogues,dialogues+6});
+  }));
   menu->addChild(createSubmenuItem("Melody & harmony","",[=](Menu* sub){
    pick(sub,Landing+t,"Land on",{"Off","Root","Third","Rest"});
    pick(sub,PhraseAt+t,"Phrase length",{"2 steps","4 steps","8 steps","16 steps"});
@@ -398,6 +427,13 @@ struct DriftWidget:ModuleWidget {
     sub->addChild(createMenuItem("Keep Take","Last 2 bars > EDIT",[=](){
      panel::setValue(m,Page,1);m->send(TakeAction,t,Grab);
     },m->recordedBars<2));
+    for(int i=0;i<3;i++){
+     int end=m->finds[t][i].end,back=m->barNumber-end;
+     if(end<2||back<0||back>62||end>8000000)continue;
+     sub->addChild(createMenuItem(i==0?"Motif return":i==1?"Rhythm change":"Root landing",string::f("Bars %d-%d",end-1,end),[=](){
+      panel::setValue(m,Page,1);m->send(TakeAction,t,6+end);
+     }));
+    }
    }else sub->addChild(createMenuItem("Compare take in EDIT","",[=](){panel::setValue(m,Page,1);}));
    sub->addChild(new ui::MenuSeparator);
    pick(sub,RecordExternal,"Record",{"Drift outputs","CHRD pitch + FILL IN gate"});

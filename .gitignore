@@ -5,6 +5,7 @@
 /dep/
 /plugin.dll
 /Drift.html
+/FilterCult.html
 *.o
 *.d
 *.log

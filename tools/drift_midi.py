@@ -96,7 +96,7 @@ if __name__ == '__main__':
     parser.add_argument('--instance',type=int,default=1)
     args = parser.parse_args()
     if args.source.suffix.lower() in ('.mid','.midi'):
-        patch = read_patch(Path(__file__).resolve().parents[1]/'docs/lab-template.vcv')
+        patch = read_patch(Path(__file__).resolve().parents[1]/'docs/drift/lab-template.vcv')
         module = next(m for m in patch['modules'] if m['model']=='Drift')
         module['data'] = {'steps':[[1]*64+[0]*64+[-1]*8 for _ in range(8)],'scenes':[[] for _ in range(8)]}
         module['params'] = [{'id':0,'value':1}]

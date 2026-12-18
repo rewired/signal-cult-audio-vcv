@@ -9,7 +9,7 @@ site=args.parse_args().site
 if site:
     site.mkdir(exist_ok=True,parents=True)
 root=Path(__file__).resolve().parents[1]
-docs=root/'docs'
+docs=root/'docs'/'drift'
 media=docs/'media'
 examples=root/'examples'
 def uri(path, mime='image/png'):
@@ -27,7 +27,10 @@ def js(value):
 manifest=json.loads(read(root/'plugin.json'))
 song='Drift - Blacker Vespers'
 tech='Drift - Druckkammer'
+records=['Drift - '+t for t in ['The Architecture of Silence','Saints in Static','Betonherz']]
 assets={
+    'NEWPATCHES':js([json.loads(read(examples/(name+'.vcv'))) for name in records]),
+    'NEWAUDIO':js([uri(media/(name+'.flac'),'audio/flac') for name in records]),
     'RELAYPATCH':js(json.loads(read(examples/'Drift - Velvet Relay.vcv'))),
     'RELAYAUDIO':uri(media/'Drift - Velvet Relay.flac','audio/flac'),
     'MERCYAUDIO':uri(media/'Drift - Mercy Circuit.flac','audio/flac'),
@@ -52,10 +55,11 @@ assets={
     'RACKS':js([uri(media/f'{slug}.png') for slug in ['four-scenes','stereo-canon','call-and-response']]),
     'LABPATCH':js(json.loads(read(docs/'lab-template.vcv'))),
     'PATCHES':js([json.loads(read(examples/f'Drift - {name}.vcv')) for name in ['Four Scenes','Stereo Canon','Call and Response','Black Vespers']]),
-    'CONTENT':read(docs/'content.js'),'LAB':read(docs/'examples.js')+'\n'+read(docs/'vespers.js')+'\n'+read(docs/'blacker.js')+'\n'+read(docs/'druckkammer.js')+'\n'+read(docs/'mercy.js')+'\n'+read(docs/'lab.js')+'\n'+read(docs/'relay.js')+'\n'+read(docs/'phrase.js')+'\n'+read(docs/'app.js')
+    'CONTENT':read(docs/'content.js'),'LAB':read(docs/'examples.js')+'\n'+read(docs/'vespers.js')+'\n'+read(docs/'blacker.js')+'\n'+read(docs/'druckkammer.js')+'\n'+read(docs/'mercy.js')+'\n'+read(docs/'lab.js')+'\n'+read(docs/'relay.js')+'\n'+read(docs/'phrase.js')+'\n'+read(docs/'ensemble.js')+'\n'+read(docs/'app.js')
 }
 assert manifest['version']=='2.'+manifest['internalVersion']
 html=read(docs/'guide.in.html')
+html=html.replace('@@FILTER_LINK@@','filtercult/#tour' if site else 'FilterCult.html#tour')
 for key,value in reversed(assets.items()):
     html=html.replace('@@'+key+'@@',value)
 assert not re.search('@@[A-Z]+@@',html)
@@ -65,3 +69,10 @@ if site:
 else:
     (root/'Drift.html').write_text(html,encoding='utf-8')
 print(f'Manual · {len(html):,} characters')
+
+# Build both manuals under one Pages deployment. Keep Drift's existing URLs.
+import subprocess, sys
+cmd=[sys.executable,'-X','utf8',str(root/'docs/filtercult/build.py')]
+if site:
+    cmd.extend(['--site',str(site.resolve()/'filtercult')])
+subprocess.run(cmd,check=True)

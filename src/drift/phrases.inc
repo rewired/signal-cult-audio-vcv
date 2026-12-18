@@ -7,10 +7,12 @@
  } takes[8];
  void takeCommand(int t,int action){
   auto& a=takes[t];auto& d=pattern[t];
-  if(action==Grab){
+  if(action==Grab||action>=6){
+   int skip=action==Grab?0:barNumber.load()-(action-6);
+   if(skip<0||skip+2>recordedBars)return;
    if(recordedBars<2||barStart<0||a.playing||a.undo)return;
    for(int j=0;j<32;j++){
-    Cell c=Cell::unpack(tape[t][wrap(barStart-32+j,historySize)]);
+    Cell c=Cell::unpack(tape[t][wrap(barStart-32-16*skip+j,historySize)]);
     if(c.pitch>1)c.pitch=std::clamp(c.pitch-map.root,2,255);
     a.cells[j]=c.pack();
    }

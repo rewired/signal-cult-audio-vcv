@@ -1,10 +1,13 @@
-SOURCES += src/plugin.cpp
-DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md Drift.html
+SOURCES += src/plugin.cpp src/drift/plugin.cpp src/filtercult/plugin.cpp
+DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
 include $(RACK_DIR)/plugin.mk
 
-.PHONY: manual
+# Keep Drift's compiler flags. Filter Cult needs C++20 and finite-value checks.
+build/src/filtercult/plugin.cpp.o: CXXFLAGS += -std=gnu++20 -fno-char8_t -fno-finite-math-only
+
+.PHONY: manual site
 manual:
 	python -X utf8 docs/build.py
-
-dist: manual
+site:
+	python -X utf8 docs/build.py --site _site

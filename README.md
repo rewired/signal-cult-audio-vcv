@@ -6,15 +6,17 @@
 
 **Drift** is the first module in Signal Cult Audio. Start with one melody. Pin its first note, bring in a second voice two steps behind it, then change the harmony on the next bar. Each of the eight tracks can keep a written part or generate a new variation.
 
-[![Drift · Signal Cult Audio · VCV Rack](docs/captures/page0.png)](https://rewired.github.io/signal-cult-audio-vcv/#all)
+**Filter Cult** joins Drift in version 0.0.7. This 30 HP stereo filter has 71 models, 16 voices, CV rings and a spectrum analyzer. [Manual and Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Examples](examples/filtercult). The 0.0.6 release linked below contains Drift only.
 
-## Drift 0.0.6 · DriftLab 2.0.0.6
+The Rack plugin ID remains `DriftLab` for compatibility with saved patches. The module IDs are `Drift` and `FilterCult`. The two filter examples require VCV Free and MindMeld Modular. Check the audio device before pressing RUN.
 
-Drift now occupies 50 HP. The new CHRD input accepts polyphonic chords. The bundled manual walks through the wiring in Mercy Circuit. Open [Velvet Relay](https://rewired.github.io/signal-cult-audio-vcv/#relay) to practice groove transfer and fills.
+[![Drift · Signal Cult Audio · VCV Rack](docs/drift/captures/page0.png)](https://rewired.github.io/signal-cult-audio-vcv/#all)
 
-In EDIT, hover over a step to see why it stayed silent. Compare two bars with Capture → Keep Take or [hear how two tracks share space](https://rewired.github.io/signal-cult-audio-vcv/#edit/phrase).
+## Drift 0.0.7 · DriftLab 2.0.0.7
 
-## Downloads · v0.0.6
+Select a track and right-click **Start from** for a musical starting point. **Ensemble** changes roles without rewriting the grid. Open the offline manual and choose Ensemble & arp to hear sixteen patterns and explore Breath, Memory, Borrow, Conversation and Journey. Three full tracks demonstrate the new controls. Drift occupies 50 HP.
+
+## Previous release · 0.0.6
 
 **Windows x64 · VCV Rack Free 2.6.6 · DriftLab 2.0.0.6**
 
@@ -25,7 +27,7 @@ In EDIT, hover over a step to see why it stayed silent. Compare two bars with Ca
 
 In Rack choose **Help → Open user folder**, then quit Rack. Copy the plugin file into the `plugins-win-x64` subfolder and restart Rack. Search for **Signal Cult Audio → Drift**. Only the Windows configuration above has been tested.
 
-Right-click Drift and choose **Manual**, or hover over it and press **Ctrl+F1**. Choose **Open visual manual** for the bundled offline edition.
+Right-click Drift and choose **Manual**, or hover over it and press **Ctrl+F1**. Both modules have their own online manuals.
 
 ## Make a two-voice canon in D minor
 
@@ -40,7 +42,7 @@ Draw notes and rests in EDIT. Use PLAY to distribute hits across a cycle, add ra
 
 Explore scene changes in [Four Scenes](https://rewired.github.io/signal-cult-audio-vcv/#scenes), rising answers in [Call and Response](https://rewired.github.io/signal-cult-audio-vcv/#response) and a generated fifth over written parts in [Black Vespers](https://rewired.github.io/signal-cult-audio-vcv/#vespers). Follow the bass and drums bar by bar in [Blacker Vespers](https://rewired.github.io/signal-cult-audio-vcv/#blacker) and [Druckkammer](https://rewired.github.io/signal-cult-audio-vcv/#druckkammer).
 
-The eight patches use [VCV Free](https://library.vcvrack.com/Fundamental) and [Valley Plateau](https://library.vcvrack.com/Valley/Plateau). The three full tracks and Velvet Relay also use [Vult Modules Free](https://library.vcvrack.com/VultModulesFree). Mercy Circuit and Velvet Relay also require [Atomic](https://library.vcvrack.com/Atomic). Choose your device in AUDIO. The FLAC recordings play in your browser without Rack.
+The eleven patches use [VCV Free](https://library.vcvrack.com/Fundamental) and [Valley Plateau](https://library.vcvrack.com/Valley/Plateau). Blacker Vespers, Druckkammer, Mercy Circuit and Velvet Relay also use [Vult Modules Free](https://library.vcvrack.com/VultModulesFree). Mercy Circuit and Velvet Relay also require [Atomic](https://library.vcvrack.com/Atomic). The three new tracks also require Atomic, Vult Modules Free, Surge XT and PUNO Vintage. Choose your device in AUDIO. The FLAC recordings play in your browser without Rack.
 
 ## Build from source
 
@@ -52,7 +54,7 @@ make dist
 python -X utf8 docs/build.py --site _site
 ```
 
-Find the plugin in `dist/`. Run `make manual` for the standalone `Drift.html`. [Tests](tests/README.md) · [Changelog](CHANGELOG.md)
+Find the plugin in `dist/`. Run `make manual` for standalone copies of `Drift.html` and `FilterCult.html`. [Tests](tests/README.md) · [Changelog](CHANGELOG.md)
 
 ## License and credits
 

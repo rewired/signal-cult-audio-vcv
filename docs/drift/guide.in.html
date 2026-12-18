@@ -132,6 +132,22 @@ details.entry{border-bottom:1px solid var(--line);padding:14px 2px}summary{curso
 #phraseReason{font:14px var(--mono);color:var(--a)}
 #phraseLab #hearB{background:var(--a)}
 @media(max-width:550px){#phraseSteps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.arpSettings,.songSections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0}
+.arpSettings label{display:grid;gap:6px;color:#d9d9dd;font-size:15px}
+.arpSettings select{background:#121216;color:white;border:1px solid #676775;border-radius:6px;padding:8px;min-height:44px;width:100%}
+#arpChart{display:grid;grid-template-columns:repeat(16,1fr);height:188px;gap:3px;margin-top:18px}
+#arpChart div{position:relative;border-radius:4px;background:#28282e;text-align:center}
+#arpChart div:nth-child(4n+1){background:#34343b}
+#arpChart i{display:block;position:absolute;left:8%;width:84%;height:10px;border-radius:3px;background:var(--a)}
+#arpChart small{position:absolute;bottom:6px;left:0;right:0;font:13px var(--mono);color:#e1e1e6}
+#arpChart .now{box-shadow:inset 0 0 0 2px var(--a)}#arpChart .now i{background:white}
+#arpLab #arpPlay{background:var(--a)}#arpLab #arpHint{margin:16px 0 0}
+.songSections{grid-template-columns:repeat(4,minmax(0,1fr))}
+.songSections button{font-size:16px;text-align:left;padding:10px 12px}
+.songSections small{display:block;font:13px var(--mono);margin-bottom:4px;color:var(--a)}
+.songSections button.selected,.songSections button.selected small{color:#121215}
+#record audio{margin-top:16px}
+@media(max-width:680px){.songSections{grid-template-columns:repeat(2,minmax(0,1fr))}#arpChart{gap:1px}#arpChart small{font-size:10px}}
 .relay audio{width:100%;margin-bottom:10px}
 .relayChords{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .relayChords button.selected,.relayChords button.selected small{color:#101117}.relayChords button{padding:9px 2px;font:16px var(--mono)}.relayChords small{display:block;font:12px var(--mono);margin-bottom:5px}
@@ -146,7 +162,7 @@ details.entry{border-bottom:1px solid var(--line);padding:14px 2px}summary{curso
 <input type="search" id="search" aria-label="Search the manual" placeholder="Search controls or topics…">
 <div class="results" id="results"></div><nav id="nav"></nav>
 <div class="foot"><a href="https://github.com/rewired/signal-cult-audio-vcv/releases/latest">Downloads ↗</a><br><a href="https://github.com/rewired/signal-cult-audio-vcv/blob/main/NOTICES.md">Credits &amp; licenses ↗</a><br><small>Drift @@VERSION@@ · Rack 2 · 50 HP</small><details><summary>Music &amp; software notices</summary><pre>@@NOTICES@@</pre></details><details><summary>Font license</summary><pre>@@OFL@@</pre></details></div></aside>
-<main><header><button id="menu">☰ Chapters</button><span class="cap">Signal Cult Audio &nbsp; / &nbsp; Visual Manual</span><a href="#lab">▶ &nbsp;Try the melody lab</a></header><div class="stage" id="view"></div></main>
+<main><header><button id="menu">☰ Chapters</button><span class="cap">Signal Cult Audio &nbsp; / &nbsp; Visual Manual</span><a href="@@FILTER_LINK@@">Filter Cult ↗</a><a href="#lab">▶ &nbsp;Try the melody lab</a></header><div class="stage" id="view"></div></main>
 <script>
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];

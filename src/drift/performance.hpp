@@ -24,7 +24,7 @@ inline constexpr Spec musicalSpec[]={
 };
 constexpr int music(int t,int c){return ComposeBase+t*MusicalCount+c;}
 enum {RepeatsAt=ComposeBase+8*MusicalCount,JumpAt=RepeatsAt+8,TransitionAt=JumpAt+8,TitleAt=TransitionAt+8,SceneName=TitleAt+8,
- LoopFrom=SceneName+8,LoopThrough,Ending,MacroInput,WideSeed,LinkLeft,RecordExternal,CaptureBack,CaptureBars,Landing,SpaceFrom=Landing+8,SpaceDepth=SpaceFrom+8,paramCount=SpaceDepth+8};
+ LoopFrom=SceneName+8,LoopThrough,Ending,MacroInput,WideSeed,LinkLeft,RecordExternal,CaptureBack,CaptureBars,Landing,SpaceFrom=Landing+8,SpaceDepth=SpaceFrom+8,Ensemble=SpaceDepth+8,ArpMode=Ensemble+8,ArpSpan=ArpMode+8,ArpOffset=ArpSpan+8,Breath=ArpOffset+8,Memory=Breath+8,Colour=Memory+8,Dialogue=Colour+8,Journey=Dialogue+8,paramCount=Journey+8};
 inline constexpr const char* partNames[]={"Auto","Intro","Verse","Hook","Chorus","Bridge","Build","Drop","Break","Solo","Outro","End"};
 inline constexpr const char* transformations[]={"Off","Original","Invert","Reverse","Stretch x2","Fragment","Ornament"};
 inline constexpr const char* relations[]={"Off","Parallel","Contrary","Answer rests","Interlock"};
@@ -34,8 +34,37 @@ inline constexpr const char* macros[]={"Weight","Energy","Tension","Motif distan
 struct Composition {
  std::atomic<int> settings[MusicalCount]{},notes[64]{},length{0};
 };
-inline constexpr int grooveIds[]={GrooveSource,GrooveTime,GrooveVel,GrooveGate,FillStyle,Landing,SpaceFrom,SpaceDepth};
-inline constexpr int grooveDefaults[]={0,100,100,0,0,0,0,100};
+inline constexpr int grooveIds[]={GrooveSource,GrooveTime,GrooveVel,GrooveGate,FillStyle,Landing,SpaceFrom,SpaceDepth,Ensemble,ArpMode,ArpSpan,ArpOffset,Breath,Memory,Colour,Dialogue,Journey};
+inline constexpr int grooveDefaults[]={0,100,100,0,0,0,0,100,0,0,1,0,0,0,0,0,0};
+constexpr int lanes=sizeof(grooveIds)/sizeof(*grooveIds);
+static_assert(lanes==sizeof(grooveDefaults)/sizeof(*grooveDefaults));
+inline constexpr const char* jobs[]={"Free","Bass","Lead","Counter","Pad","Arp","Pulse","Ornament"};
+inline constexpr const char* arpNames[]={"Up","Down","Pendulum","Bounce","Random","Low pedal","High pedal","Alberti","Climb","Descend","Outside in","Inside out","Pairs","Skip","Mirror steps","Orbit"};
+inline constexpr const char* colours[]={"Scale","Harmonic minor","Dorian","Phrygian","Borrowed","Chromatic approach"};
+inline constexpr const char* dialogues[]={"Off","Last interval","Quote rhythm","Complete","Resolve","Wait"};
+inline constexpr const char* journeys[]={"Off","Rise","Fall","Arch","Wave","Suspense","Release","WT energy"};
+inline int arpIndex(int mode,int j,int n,unsigned seed){
+ if(n<2)return 0;
+ int i=j%n,turn=j%(2*n-2),pedal=1+(j/2)%(n-1);
+ switch(mode){
+  case 1:return n-1-i;
+  case 2:return turn<n?turn:2*n-2-turn;
+  case 3:return j/n%2?n-1-i:i;
+  case 4:return mix(seed*733u+j)%n;
+  case 5:return j%2?pedal:0;
+  case 6:return j%2?n-1-pedal:n-1;
+  case 7:return j%4==0?0:j%4==2?n/2:n-1;
+  case 8:return (j/3+j%3)%n;
+  case 9:return n-1-(j/3+j%3)%n;
+  case 10:return i%2?n-1-i/2:i/2;
+  case 11:return wrap((n-1)/2+(i%2?(i+1)/2:-i/2),n);
+  case 12:return (j/2+2*(j%2))%n;
+  case 13:return (i*2+(n%2?0:i/(n/2)))%n;
+  case 14:return wrap(j/4+(j%4==1?2:j%4==3?-1:0),n);
+  case 15:return wrap((j/3)+(j%3==1?n/2:j%3==2?-1:0),n);
+  default:return i;
+ }
+}
 inline constexpr const char* fillNames[]={"OFF","DOUBLE","RUSH","FLAM","BREAK"};
 // Pitch limits are patch-wide per track. Preserve pitch class, including
 // non-scale chord tones. A narrow window may contain no matching octave.
@@ -238,7 +267,7 @@ struct PatternData {
 struct SceneSlot {
  std::atomic<bool> valid{false};
  Composition composition[8];
- std::atomic<int> groove[64]{};
+ std::atomic<int> groove[8*lanes]{};
  std::atomic<int> data[sceneSize]{},phrasing[8*64]{};
 };
 struct ScaleMap {
@@ -261,9 +290,9 @@ struct ScaleMap {
 };
 enum Operation {CopyTrack=1,PasteTrack,CaptureB,RecallSeed,SaveScene,ClearEdits,ClearB,SaveIdea,EraseIdea,PrintIdea,RecallBars,QueuePart,FinishLoop,TakeAction};
 enum TakeCommand {Grab,Original,Audition,Keep,UndoTake,Discard};
-enum Reason {Unheard,Played,ChanceMiss,MaskMiss,MorphRest,IdeaRest,WrittenRest,ProbabilityMiss,Outside,SkippedCycle,MutedTrack,OtherSolo,BreakFill,TransitionRest,SpaceRest,LandingRest,WaitingAttack,RuleMiss};
+enum Reason {Unheard,Played,ChanceMiss,MaskMiss,MorphRest,IdeaRest,WrittenRest,ProbabilityMiss,Outside,SkippedCycle,MutedTrack,OtherSolo,BreakFill,TransitionRest,SpaceRest,LandingRest,WaitingAttack,BreathRest,ReplyRest,RecallRest,RoleRest,RuleMiss};
 inline std::string explain(int why){
- static constexpr const char* names[]={"NOT PLAYED YET","PLAYED","CHANCE","RHYTHM MASK","MORPH REST","MOTIF / RELATE","WRITTEN REST","PROBABILITY","OUT OF RANGE","CYCLE CHANCE","MUTED","OTHER SOLO","FILL BREAK","TRANSITION","LEAVE SPACE","LAND ON REST","WAITING"};
+ static constexpr const char* names[]={"NOT PLAYED YET","PLAYED","CHANCE","RHYTHM MASK","MORPH REST","MOTIF / RELATE","WRITTEN REST","PROBABILITY","OUT OF RANGE","CYCLE CHANCE","MUTED","OTHER SOLO","FILL BREAK","TRANSITION","LEAVE SPACE","LAND ON REST","WAITING","BREATH","DIALOGUE","MEMORY","ENSEMBLE"};
  return why>=RuleMiss?ruleName(why-RuleMiss):names[why];
 }
 struct Sound {

@@ -3,4 +3,5 @@
 *.ttf binary
 *.png binary
 *.flac binary
+*.wav binary
 *.mid binary

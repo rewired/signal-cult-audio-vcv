@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.0.7 · 2026-12-18
+
+Rack manifest version 2.0.0.7. Drift stays at 50 HP. Parameter IDs through 609 retain their previous meaning.
+
+- Add Filter Cult, a 30 HP polyphonic stereo filter with 71 models, two example patches and a separate online manual. Both modules use the DriftLab plugin ID.
+- Choose a starting point with grouped undo or apply an Ensemble role to generated steps. Pinned notes and rests keep priority.
+- Play 16 arpeggio patterns over the scale, FORM or polyphonic CHRD. Set the number of octaves and the first pattern position.
+- Use Breath, four-bar Memory, Conversation, Borrow and Journey per track. Drive Journey from FORM or the existing WT input in Energy mode.
+- Capture suggests two-bar windows based on repeated notes, rhythmic changes and root endings. Audition them before writing steps.
+- The Architecture of Silence pairs a sustained sine sub with a lightly driven upper octave and 75 ms pitch slides.
+- The manual adds an interactive arpeggiator and three full arrangements with patch downloads, stereo FLAC recordings and section markers.
+
 ## 0.0.6 · 2026-12-17
 
 Rack manifest version 2.0.0.6.

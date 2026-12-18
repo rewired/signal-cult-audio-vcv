@@ -17,7 +17,7 @@
   for(int i=0;i<std::min(chord.count,6);i++)display|=unsigned(wrap(chord.note[i],12))<<(5+4*i);
   chordDisplay.store(display,std::memory_order_relaxed);
  }
- int clipboard[perTrack+13]{},clipPhrasing[64]{};
+ int clipboard[perTrack+5+lanes]{},clipPhrasing[64]{};
  std::atomic<int> copied{-1},requested{-1},activeScene{-1},liveRoot{0},liveWeight{0};
  dsp::RingBuffer<int,32> commands;
  int clockCount=0;
@@ -25,6 +25,7 @@
  #include "phrases.inc"
  #include "composition.inc"
  #include "capture.inc"
+ #include "ensemble.inc"
  void rewindForm(){formPos=-1;formBar=0;chordDegree=0;partRepeat=1;repetition=0;exitLoop=false;}
  bool lastPartBar(){
   int p=formPos.load();return p>=0&&formBar>=val(BarsAt+p)&&repetition+1>=val(RepeatsAt+p);
@@ -68,7 +69,7 @@
   elapsed=0;period=.5;seedCV=seedTrack=-1;
  }
  void configureExtras(){
-  configureComposition();
+  configureComposition();configureEnsemble();
   configInput(FillIn,"Fill gate (1 V or higher enables FILL steps)");
   configButton(FillButton,"Hold for fill");
   configInput(ChordIn,"CHRD - Chord in (polyphonic 1 V/oct, assign roles on FORM)");
@@ -150,7 +151,7 @@
   for(int i=0;i<sceneSize;i++)s.data[i].store(data[i],std::memory_order_relaxed);
   for(int t=0;t<8;t++)for(int j=0;j<64;j++)
    s.phrasing[t*64+j]=pattern[t].art[j].load()>>7;
-  for(int k=0;k<8;k++)for(int t=0;t<8;t++)s.groove[k*8+t]=val(grooveIds[k]+t);
+  for(int k=0;k<lanes;k++)for(int t=0;t<8;t++)s.groove[k*8+t]=val(grooveIds[k]+t);
   for(int t=0;t<8;t++)saveComposition(t,s.composition[t]);
   s.valid=true;activeScene=slot;
  }
@@ -161,7 +162,7 @@
   for(int t=0;t<8;t++){
    if(val(extra(t,Protect)))continue;
    loadTrack(t,data+t*perTrack);restoreComposition(t,s.composition[t]);
-   for(int k=0;k<8;k++)put(grooveIds[k]+t,s.groove[k*8+t]);
+   for(int k=0;k<lanes;k++)put(grooveIds[k]+t,s.groove[k*8+t]);
    for(int j=0;j<64;j++)pattern[t].loadPhrasing(j,s.phrasing[t*64+j]);
    v[t].started=false;v[t].count=0;v[t].phase=0;v[t].ev={};
   }
@@ -244,6 +245,7 @@
    if(ev.hit)ev.semi=map.snap(cell.pitch-128);
   }
   if(playback&&!native&&!cell.pitch){
+   arrange(t,j,l,ev,why,vel);
    land(t,j,l,ev,why);
    if(ev.hit&&yieldStep(t,j,l)){ev.hit=false;why=SpaceRest;}
   }
@@ -267,6 +269,12 @@
   rat=art.count(rat,l.p[Seed],j,x.visits[j]);
   if(rat>1||cell.gate||art.flam)ev.tied=false;
   int gate=Cell::lengths[cell.gate];
+  if(playback&&!native&&!cell.pitch&&!gate){
+   int job=val(Ensemble+t);
+   if(job==4)gate=97;
+   if(job==5||job==6||job==7)gate=std::min(l.p[Gate],job==7?25:44);
+   if(val(Breath+t)&&j%span==span-2)gate=std::max(gate,l.p[Gate]+(98-l.p[Gate])*val(Breath+t)/100);
+  }
   bool odd=preview?!x.odd:x.odd;
   float shift=stepDelay(t,cell,odd,ev.delay);
   int from=playback?grooveFrom(t):-1;
@@ -311,12 +319,12 @@
     for(int j=0;j<64;j++)clipPhrasing[j]=pattern[t].art[j].load()>>7;
     clipboard[perTrack]=val(RoleAt+t);clipboard[perTrack+1]=val(ReplyAt+t);clipboard[perTrack+2]=val(PhraseAt+t);
     clipboard[perTrack+3]=val(RangeLow+t);clipboard[perTrack+4]=val(RangeHigh+t);
-    for(int k=0;k<8;k++)clipboard[perTrack+5+k]=val(grooveIds[k]+t);
+    for(int k=0;k<lanes;k++)clipboard[perTrack+5+k]=val(grooveIds[k]+t);
     copied=t;break;
    case PasteTrack:
     if(copied>=0&&!val(extra(t,Protect))){
      loadTrack(t,clipboard);restoreComposition(t,clipMusic);
-     for(int k=0;k<8;k++)put(grooveIds[k]+t,clipboard[perTrack+5+k]);
+     for(int k=0;k<lanes;k++)put(grooveIds[k]+t,clipboard[perTrack+5+k]);
      if(val(SpaceFrom+t)==t+1)put(SpaceFrom+t,0);
      if(val(GrooveSource+t)==t+1)put(GrooveSource+t,0);
      for(int j=0;j<64;j++)pattern[t].loadPhrasing(j,clipPhrasing[j]);
@@ -392,7 +400,7 @@
     auto p=json_array_get(json_object_get(root,"scenePhrasing"),t);
     for(int i=0;i<512;i++)bank[t].phrasing[i]=json_integer_value(json_array_get(p,i))&32767;
     auto g=json_array_get(json_object_get(root,"sceneGrooves"),t);
-    for(int i=0;i<64;i++)bank[t].groove[i]=i<int(json_array_size(g))?int(json_integer_value(json_array_get(g,i))):grooveDefaults[i/8];
+    for(int i=0;i<8*lanes;i++)bank[t].groove[i]=i<int(json_array_size(g))?int(json_integer_value(json_array_get(g,i))):grooveDefaults[i/8];
     bank[t].valid=true;
    }
   }

@@ -1,4 +1,4 @@
-#include "../src/plugin.cpp"
+#include "../src/drift/plugin.cpp"
 #include <cstdio>
 #include <cstdlib>
 // Report a failing condition on stderr and exit without opening a Windows abort dialog.
@@ -18,6 +18,7 @@ static void checkCondition(bool passed,const char* expr,const char* path,int lin
 #include "phrasing.hpp"
 #include "music.hpp"
 #include "phrases.hpp"
+#include "ensemble.hpp"
 int main(){
  random::init();
  {
@@ -33,7 +34,7 @@ int main(){
   test.process({48000,1.f/48000,1});
   assert(test.val(pid(0,Seed))==500);
  }
- performanceTests();formTests();registerTests();stepTests();conditionTests();articulationTests();phrasingTests();musicTests();phraseTests();
+ performanceTests();formTests();registerTests();stepTests();conditionTests();articulationTests();phrasingTests();musicTests();phraseTests();ensembleTests();
  for(int d=0;d<15;d++)for(int n=1;n<=64;n++){
   Line a,b;a.p[Direction]=b.p[Direction]=d;a.p[Length]=b.p[Length]=n;
   for(int j=0;j<260;j++){
