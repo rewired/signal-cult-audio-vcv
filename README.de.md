@@ -4,17 +4,17 @@
 
 **[Download](https://github.com/rewired/signal-cult-audio-vcv/releases/latest)** · [Handbücher](https://rewired.github.io/signal-cult-audio-vcv/) · [English](README.md)
 
-| Drift · Achtspur-Sequenzer · 50 HP | Filter Cult · Stereofilter · 30 HP |
+| Drift · Achtspur-Sequenzer · 50 HP | Filter Cult · 71 Filtermodelle · 30 HP |
 | --- | --- |
 | <a href="https://rewired.github.io/signal-cult-audio-vcv/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | <a href="https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
-| Schreib eine Melodie und lass eine zweite Stimme darauf antworten. Fixiere einzelne Noten und lass Drift den Rest auf acht Spuren variieren. | Lass einen Tiefpass durch weißes Rauschen wandern oder zupfe mit einem Gate einen Akkord an. Wähle aus 71 Modellen und forme bis zu 16 Stimmen in Stereo. |
+| Schreib eine Melodie und lass eine zweite Stimme darauf antworten. Fixiere einzelne Noten und lass Drift den Rest auf acht Spuren variieren. | Von Ladder-Filtern und Lowpass-Gates über Vokalfilter und modale Resonatoren bis zu Spectral Freeze. Forme bis zu 16 Stimmen in Stereo. |
 | [Modul erkunden](https://rewired.github.io/signal-cult-audio-vcv/drift/#all) · [Melody Lab](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) · [Patches](https://rewired.github.io/signal-cult-audio-vcv/drift/#patch) | [Modul erkunden](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab) · [Erster Patch](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#start) |
 
 ## Im Browser anhören
 
-**Filter Cult · [Gezupfte Saiten](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#notes)**
+**Filter Cult · [Alle 71 Filtermodelle anhören](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab)**
 
-Hör dir einen vierstimmigen C-Dur-Akkord an. Jedes Gate zupft im Karplus-Strong-Modell eine virtuelle Saite an. Öffne den Patch in Rack und drehe an **SHAPE**, um die Saiten abzudämpfen oder länger nachklingen zu lassen.
+Lass im Listening Lab dieselbe Phrase im Loop laufen. Wechsle von **Acid Diode LP** zu **Vowel Formant** und dann zu **Modal Resonator**. Mit **Original** und **Filter** hörst du direkt, was jedes Modell mit dem Klang macht.
 
 **Drift · [Stereo Canon](https://rewired.github.io/signal-cult-audio-vcv/drift/#canon)**
 

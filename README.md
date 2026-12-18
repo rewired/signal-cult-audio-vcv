@@ -4,17 +4,17 @@
 
 **[Download](https://github.com/rewired/signal-cult-audio-vcv/releases/latest)** · [Manuals](https://rewired.github.io/signal-cult-audio-vcv/) · [Deutsch](README.de.md)
 
-| Drift · Eight-track sequencer · 50 HP | Filter Cult · Stereo filter · 30 HP |
+| Drift · Eight-track sequencer · 50 HP | Filter Cult · 71 filter models · 30 HP |
 | --- | --- |
 | <a href="https://rewired.github.io/signal-cult-audio-vcv/drift/#all"><picture><source media="(prefers-color-scheme: light)" srcset="docs/drift/captures/page6.png"><img alt="Drift" src="docs/drift/captures/page0.png" width="480"></picture></a> | <a href="https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"><picture><source media="(prefers-color-scheme: light)" srcset="docs/filtercult/media/day.png"><img alt="Filter Cult" src="docs/filtercult/media/panel.png" width="480"></picture></a> |
-| Write a melody and let a second voice answer it. Pin the notes you want to keep and let Drift vary the rest across eight tracks. | Sweep a low-pass filter through white noise or pluck a chord with a gate. Choose from 71 models and shape up to 16 voices in stereo. |
+| Write a melody and let a second voice answer it. Pin the notes you want to keep and let Drift vary the rest across eight tracks. | From transistor ladders and lowpass gates to vowel filters, modal resonators and Spectral Freeze. Shape up to 16 voices in stereo. |
 | [Panel tour](https://rewired.github.io/signal-cult-audio-vcv/drift/#all) · [Melody Lab](https://rewired.github.io/signal-cult-audio-vcv/drift/#lab) · [Patches](https://rewired.github.io/signal-cult-audio-vcv/drift/#patch) | [Panel tour](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab) · [First patch](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#start) |
 
 ## Listen in your browser
 
-**Filter Cult · [Plucked strings](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#notes)**
+**Filter Cult · [Hear all 71 filter models](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#lab)**
 
-Listen to a four-voice C major chord. Each gate plucks a virtual string in the Karplus-Strong model. Open the patch in Rack and turn **SHAPE** to hear the strings decay faster or ring out longer.
+Loop one phrase in the Listening Lab. Switch from **Acid Diode LP** to **Vowel Formant**, then try **Modal Resonator**. Use **Original** and **Filter** to hear what each model changes.
 
 **Drift · [Stereo Canon](https://rewired.github.io/signal-cult-audio-vcv/drift/#canon)**
 
