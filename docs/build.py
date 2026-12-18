@@ -45,6 +45,7 @@ assets={
     'SONGPATCH':js(json.loads(read(examples/f'{song}.vcv'))),
     'VERSION':manifest['internalVersion'],
     'ABI':manifest['version'],
+    'PALETTE':uri(root/'docs'/'signal cult.vcvm','application/json'),
     'FONT':uri(root/'res/brand/Oxanium-SemiBold.ttf','font/ttf'),
     'MARK':uri(root/'res/brand/signal-cult-dark.svg','image/svg+xml'),
     'OFL':escape(read(root/'licenses/Oxanium-OFL.txt')),

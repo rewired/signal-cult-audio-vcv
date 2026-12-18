@@ -28,6 +28,19 @@ Verfolge acht Töne von links nach rechts. Die zweite Stimme setzt zwei Schläge
 
 Alle Beispiele verwenden den [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Für die [Filter-Cult-Patches](examples/filtercult) brauchst du zusätzlich VCV Free und MindMeld Modular. Die benötigten Module für Drift stehen im jeweiligen Tutorial. Wähle vor dem Start mit **RUN** dein Audiogerät und stelle die Lautstärke niedrig ein.
 
+## Kabelfarben
+
+[Lade das Preset **signal cult** herunter](https://raw.githubusercontent.com/rewired/signal-cult-audio-vcv/main/docs/signal%20cult.vcvm) und aktiviere im [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey) das Laden und Speichern von Farben und Tastenbelegungen. Lade dann `signal cult.vcvm` über das Preset-Menü des Moduls. Das ersetzt die globale Kabelpalette von Rack.
+
+Die ersten vier Farben folgen **Omri Cohens Farbkonvention**. Signal Cult ergänzt vier Farben für Video. Drücke beim Ziehen eines Kabels die passende Ziffer.
+
+| Taste | Farbe | Signal | Taste | Farbe | Signal |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Rot | Audio | 5 | Violett | Video |
+| 2 | Gelb | Tonhöhe (V/Okt.) | 6 | Anthrazit | Masken und Key |
+| 3 | Grün | Modulation und sonstige CV | 7 | Rotorange | Distanzfelder |
+| 4 | Blau | Clock, Gates und Trigger | 8 | Hellgrau | Farbkanäle und Alpha |
+
 ## Selbst kompilieren
 
 Öffne MSYS2 MinGW64 mit der [Rack-Entwicklungsumgebung](https://vcvrack.com/manual/Building), Python 3 und dem Rack SDK 2.6.6. Setze RACK_DIR auf den entpackten SDK-Ordner. Führe die Befehle im Projektverzeichnis aus.

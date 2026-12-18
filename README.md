@@ -28,6 +28,19 @@ Follow eight notes from left to right. The second voice enters two beats later, 
 
 All examples use [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). The [Filter Cult patches](examples/filtercult) also need VCV Free and MindMeld Modular. Check the dependencies in each Drift tutorial. Select your audio device and start at low volume before pressing **RUN**.
 
+## Cable colors
+
+[Download the **signal cult** preset](https://raw.githubusercontent.com/rewired/signal-cult-audio-vcv/main/docs/signal%20cult.vcvm) for [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). Enable loading and saving colors and key mappings in Inklen, then load `signal cult.vcvm` from the module’s preset menu. This replaces Rack’s global cable palette.
+
+The first four colors follow **Omri Cohen’s cable color convention**. Signal Cult adds four colors for video. Press a number while dragging a cable.
+
+| Key | Color | Signal | Key | Color | Signal |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Red | Audio | 5 | Purple | Video |
+| 2 | Yellow | Pitch (V/oct) | 6 | Charcoal | Masks and key |
+| 3 | Green | Modulation and other CV | 7 | Burnt orange | Distance fields |
+| 4 | Blue | Clock, gates and triggers | 8 | Light gray | Color channels and alpha |
+
 ## Build from source
 
 Use the [Rack toolchain](https://vcvrack.com/manual/Building) in MSYS2 MinGW64 with Python 3 and Rack SDK 2.6.6. Point RACK_DIR at the extracted SDK. Run these commands from the repository root.
