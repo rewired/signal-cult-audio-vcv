@@ -156,6 +156,7 @@ details.entry{border-bottom:1px solid var(--line);padding:14px 2px}summary{curso
 .stage > .cards + p,.stage > .darkbox + p,.vesper .links + p{margin-top:14px}
 .stage > .try + .cards,.stage > .cards + .darkbox{margin-top:18px}
 .card > .cap + p{margin-top:8px}
+@@ENTRY_CSS@@
 </style></head>
 <body>
 <aside id="side"><button class="close" aria-label="Close menu">×</button>
@@ -163,7 +164,7 @@ details.entry{border-bottom:1px solid var(--line);padding:14px 2px}summary{curso
 <input type="search" id="search" aria-label="Search the manual" placeholder="Search controls or topics…">
 <div class="results" id="results"></div><nav id="nav"></nav>
 <div class="foot"><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a><br><a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube ↗</a><br><a href="https://github.com/rewired/signal-cult-audio-vcv/releases/latest">Downloads ↗</a><br><a href="https://github.com/rewired/signal-cult-audio-vcv/blob/main/NOTICES.md">Credits &amp; licenses ↗</a><br><small>Drift @@VERSION@@ · Rack 2 · 50 HP</small><details><summary>Music &amp; software notices</summary><pre>@@NOTICES@@</pre></details><details><summary>Font license</summary><pre>@@OFL@@</pre></details></div></aside>
-<main><header><button id="menu">☰ Chapters</button><a class="home" href="@@HOME@@">← All modules</a><a href="@@FILTER_LINK@@">Filter Cult ↗</a><a href="#lab">▶ &nbsp;Try the melody lab</a></header><div class="stage" id="view"></div></main>
+<main><header><button id="menu">☰ Chapters</button><a class="home" href="@@HOME@@">← All modules</a><a href="@@FILTER_LINK@@">Filter Cult ↗</a><a href="#lab">▶ &nbsp;Melody Lab</a></header><div class="stage" id="view"></div></main>
 <script>
 'use strict'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];

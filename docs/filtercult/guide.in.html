@@ -1,14 +1,20 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Filter Cult · Signal Cult Audio · Manual</title>
-<style>@@CSS@@</style>
+<style>@@CSS@@
+@@ENTRY_CSS@@</style>
 <aside><div class="brand"><img alt="" src="@@LOGO@@"><div><div class="ox">filter cult</div><small>SIGNAL CULT AUDIO</small></div><button class="close" aria-label="Close">×</button></div>
 <input type="search" aria-label="Search the manual" placeholder="Search …"><div class="results"></div><nav></nav>
 <div class="foot"><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a><br><a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube ↗</a><br><small>Filter Cult · @@VERSION@@<br>VCV Rack 2 · 30 HP</small><details><summary>Credits &amp; licenses</summary>@@NOTICES@@</details></div></aside>
 <main><header><button id="menu">☰ Contents</button><a class="home" href="@@HOME@@">← All modules</a><a href="@@DRIFT_LINK@@">Drift ↗</a><a href="#lab">Hear all 71 filters →</a></header>
 <div class="stage">
 <section id="tour" data-group="Getting started" data-name="Panel tour">
-<h1>Filter Cult</h1><p class="lead">A stereo filter for up to 16 voices. Select a marker to explore a control or jack.</p>
+<h1>Hear how 71 filters change the same sound.</h1>
+<p class="lead">Filter Cult is a stereo filter for VCV Rack 2. Soften a bright melody, thin out a bass line or make a sound pulse by moving the filter over time.</p>
+<p>Try the Listening Lab in your browser without installing anything. Start playback and switch between <b>Original</b> and <b>Filter</b>. Listen for the brighter edge of the sound to fade.</p>
+<div class="begin"><a href="#lab">Try the Listening Lab →</a><a href="#start">First Rack patch →</a></div>
+@@INSTALL@@
+<h2>Explore Filter Cult</h2><p>Select a numbered marker to learn what a control or jack does. The module handles up to 16 voices.</p>
 <div class="tools"><div class="group"><button id="dark" class="selected">Dark</button><button id="light">Light</button></div>
 <div class="group"><button id="pins" aria-pressed="true">Markers ✓</button><button id="zoom">Zoom +</button></div></div>
 <div class="tour"><div class="viewport"><div class="board"><img alt="Filter Cult in Rack" src="@@panel@@" data-light="@@day@@"></div></div>
@@ -17,6 +23,7 @@
 </section>
 <section id="start" data-name="First sound"><h1>Noise in motion</h1>
 <p class="lead">Noise makes it easy to hear which frequencies pass through a filter. In this patch, an LFO sweeps the cutoff so the sound alternates between bright and dark.</p>
+@@INSTALL@@
 <a class="download" href="@@FilterCult@@" download="FilterCult.vcv">↓ FilterCult.vcv</a>
 <img class="shot" src="@@patch@@" alt="Rack patch with Noise, LFO, Filter Cult and Scope">
 <div class="signal"><b>Noise</b> → IN L → <b>Filter Cult</b> → OUT L / R → VCA → <b>Scope + Audio 2</b></div>

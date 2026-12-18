@@ -42,7 +42,13 @@ function title(lead){
 const shortcut=(i)=>`<button onclick="go('${section(i)}')">${points[i][0]}</button>`;
 function panel(arg){
  const c=chapters[page],list=tour[page];
- view.innerHTML=title(c[2])+`<div class="tools"><div class="group">${chapters.map((a,i)=>`<button class="${i===page?'selected':''}" onclick="go('${pages[i]}')">${a[0]}</button>`).join('')}</div>
+ view.innerHTML=(page===0?`<div class="cap">Drift · Eight-track sequencer for VCV Rack 2</div>
+ <h1>Turn a few notes into a changing melody.</h1>
+ <p class="lead">Drift tells other modules which notes to play and when. Keep the notes you like, vary the rest and add a bass line on another track. In Rack, connect Drift to an instrument to hear it.</p>
+ <p>Try it in your browser without installing anything. Press <b>Listen</b> in the Melody Lab, then change the scale from C major to C minor.</p>
+ <div class="begin"><a href="#lab">Try the Melody Lab →</a><a href="#patch">First Rack patch →</a></div>
+ @@INSTALL@@
+ <h2>Tracks &amp; melodies</h2><p>${c[2]}</p>`:title(c[2]))+`<div class="tools"><div class="group">${chapters.map((a,i)=>`<button class="${i===page?'selected':''}" onclick="go('${pages[i]}')">${a[0]}</button>`).join('')}</div>
  <div class="group"><button id="theme"></button><button id="pins"></button><button id="size"></button></div></div>
  <div class="tour"><div style="min-width:0"><div class="viewport"><div class="board"><img alt="Drift in VCV Rack, view ${c[0]}" draggable="false"></div></div><div class="caption">The left input bank is interactive. Click a number, jack or knob to explore it. Use the six buttons along the bottom to switch views.</div></div>
  <section class="guide" aria-live="polite"></section></div>
@@ -110,7 +116,7 @@ function panel(arg){
   }
   if(i)outputIds.forEach((id,j)=>hot([id,579+32*j,y-17,32,34]));
  }
- function choose(id,source){
+ function choose(id,source,scrollToGuide=true){
   stopAudio();
   const inputs=[...jackMap.map(([key])=>key),...knobCV.map((_,i)=>68+i)];
   const jack=inputs.indexOf(id);
@@ -133,7 +139,7 @@ function panel(arg){
   $('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);
   const v=$('.viewport'),hit=$('.hot.hit');
   if(hit&&v.scrollWidth>v.clientWidth)v.scrollLeft=hit.offsetLeft+hit.offsetWidth/2-v.clientWidth/2;
-  if(innerWidth<800&&$('.guide').getBoundingClientRect().top>innerHeight-65)$('.guide').scrollIntoView({block:'center'});
+  if(scrollToGuide&&innerWidth<800&&$('.guide').getBoundingClientRect().top>innerHeight-65)$('.guide').scrollIntoView({block:'center'});
  }
  function update(){
   const source=images[page+(light?chapters.length:0)];
@@ -147,7 +153,7 @@ function panel(arg){
   $('.pills:last-child').insertAdjacentHTML('beforeend',shortcut(84)+shortcut(85)+shortcut(86));
  }
  if(page===2&&Number(arg)>=87)requestAnimationFrame(()=>$('#relay')?.scrollIntoView({block:'start'}));
- update();choose(points[arg]?Number(arg):list[0][0]);
+ update();choose(points[arg]?Number(arg):list[0][0],null,Boolean(points[arg]));
  if(page===1&&arg==='86'){
   $('#phrasing').open=true;requestAnimationFrame(()=>$('#phrasing')?.scrollIntoView({block:'center'}));
  }
@@ -156,8 +162,9 @@ function panel(arg){
 }
 function patch(){
  view.innerHTML=title('Drift sends pitch, gates and motion. Add an oscillator, an envelope and a VCA to hear the first track.')+`
+ @@INSTALL@@
  <div class="patchbox"><img src="${rackImages[0]}" alt="Four Scenes with seven Drift voices, two delays and Plateau"></div>
- <div class="try"><b>Before you play</b><p>Listen here without installing anything. For the Rack patches, install Signal Cult Audio Drift, VCV Free (Fundamental) and Valley for Plateau. Select your device in AUDIO and start at low volume.</p></div>
+ <div class="try"><b>Before you play</b><p>Listen here without installing anything. To play Four Scenes in Rack, install Signal Cult Audio, VCV Free, Valley, MindMeld, Stoermelder PackOne and Inklen Cable Colour Key. The module links are below. Open the downloaded .vcv file with File → Open, choose your device in Audio 2 and turn the volume down. Press Shift+1, then RUN. Listen for new instruments every four bars.</p></div>
  <div class="cards patches">${exampleNames.map((name,i)=>`<section class="card vesper"><div class="cap">Patch 0${i+1} · VCV Free + Valley</div><h3>${name}</h3><p>${albums[i].intro}</p><div id="mix${i}"></div></section>`).join('')}</div>
  <a class="try fullSong" href="#blacker"><div class="cap">Full track · 4:00 · VCV Free + Valley + Vult Modules Free</div><h3>Blacker Vespers</h3>Hear the four-minute arrangement with two Drifts and five drum voices. Follow the bass and drums bar by bar, then download the Rack patch, FLAC and bass MIDI. <b>Open the track →</b></a>
  <a class="try fullSong" href="#relay"><div class="cap">Hands-on · 105 BPM · Atomic + VCV Free + Valley + Vult Modules Free</div><h3>Velvet Relay</h3>Hear four chords in D minor, borrow the hi-hat groove for the snare and trigger a fill. <b>Open the patch and listening exercise →</b></a>
