@@ -6,7 +6,7 @@
 
 **Drift** ist das erste Modul von Signal Cult Audio. Aus einer Tonfolge werden acht Stimmen. Halte den ersten Ton fest, lass eine zweite Spur zwei Schritte später einsetzen und wechsle beim nächsten Takt die Harmonie. Du entscheidest, welche Noten bei jeder Wiederholung gleich bleiben.
 
-**Filter Cult** ist das zweite Modul in Version 0.0.7. Das 30-HP-Stereofilter bietet 71 Modelle, 16 Stimmen, CV-Ringe und eine Spektrumanzeige. [Handbuch und Hörlabor](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Beispiele](examples/filtercult). Die unten verlinkte Version 0.0.6 enthält nur Drift.
+**Filter Cult** ist das zweite Modul in Version 0.0.7. Das 30-HP-Stereofilter bietet 71 Modelle, 16 Stimmen, CV-Ringe und eine Spektrumanzeige. [Handbuch und Hörlabor](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Beispiele](examples/filtercult).
 
 Die Rack-Plugin-ID bleibt für bestehende Patches `DriftLab`. Die Modul-IDs sind `Drift` und `FilterCult`. Die beiden Filterbeispiele benötigen VCV Free und MindMeld Modular. Prüfe das Audiogerät vor dem Start mit RUN.
 
@@ -16,18 +16,19 @@ Die Rack-Plugin-ID bleibt für bestehende Patches `DriftLab`. Die Modul-IDs sind
 
 Wähle eine Spur und öffne per Rechtsklick **Start from** für einen musikalischen Einstieg. Unter **Ensemble** wechselst du die Rolle und behältst dabei die geschriebenen Noten. Das Offline-Handbuch enthält unter Ensemble & arp sechzehn hörbare Figuren und erklärt Breath, Memory, Borrow, Conversation und Journey. Drei neue Stücke zeigen die Funktionen im Einsatz. Drift bleibt bei 50 HP.
 
-## Vorherige Veröffentlichung · 0.0.6
+## Downloads für Version 0.0.7
 
-**Windows x64 · VCV Rack Free 2.6.6 · DriftLab 2.0.0.6**
+**Windows x64 · VCV Rack Free 2.6.6 · DriftLab 2.0.0.7**
 
-- [Windows x64 · .vcvplugin](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.6/DriftLab-2.0.0.6-win-x64.vcvplugin)
-- [Offline-Handbuch · HTML · 204 MB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.6/SignalCultAudio-0.0.6-Manual.html)
-- [8 Beispielpatches · ZIP](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.6/SignalCultAudio-0.0.6-Patches.zip)
-- [SHA-256](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.6/SHA256SUMS.txt) · [Versionshinweise](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.6)
+- [Windows-Plugin für Drift und Filter Cult · 339 KB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/DriftLab-2.0.0.7-win-x64.vcvplugin)
+- [Drift · Offline-Handbuch · HTML · 251 MB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/SignalCultAudio-0.0.7-Drift-Manual.html)
+- [Filter Cult · Offline-Handbuch · HTML · 19 MB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/SignalCultAudio-0.0.7-FilterCult-Manual.html)
+- [13 Beispielpatches · ZIP · 89 KB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/SignalCultAudio-0.0.7-Patches.zip)
+- [SHA-256-Prüfsummen](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/SHA256SUMS.txt) · [Versionshinweise](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.7)
 
-Wähle in Rack **Help → Open user folder** und beende Rack. Kopiere die Plugin-Datei in den Unterordner `plugins-win-x64` und starte Rack neu. Suche im Modulbrowser nach **Signal Cult Audio → Drift**. Getestet ist ausschließlich die oben genannte Windows-Version.
+Wähle in Rack **Help → Open user folder** und beende Rack. Kopiere die Datei mit der Endung `.vcvplugin` in den Unterordner `plugins-win-x64` und starte Rack neu. Unter **Signal Cult Audio** findest du **Drift** und **Filter Cult**.
 
-Mit **Rechtsklick → Manual** oder **Strg+F1** über Drift öffnest du das englische Online-Handbuch. Beide Module haben eigene Online-Handbücher.
+Mit **Rechtsklick → Manual** oder **Strg+F1** über dem jeweiligen Modul öffnest du das englische Online-Handbuch. Speichere beide HTML-Dateien im selben Ordner, damit die Links zwischen den Handbüchern auch offline funktionieren.
 
 ## Ein Kanon in d-Moll
 

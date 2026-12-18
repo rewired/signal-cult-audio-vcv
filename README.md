@@ -6,7 +6,7 @@
 
 **Drift** is the first module in Signal Cult Audio. Start with one melody. Pin its first note, bring in a second voice two steps behind it, then change the harmony on the next bar. Each of the eight tracks can keep a written part or generate a new variation.
 
-**Filter Cult** joins Drift in version 0.0.7. This 30 HP stereo filter has 71 models, 16 voices, CV rings and a spectrum analyzer. [Manual and Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Examples](examples/filtercult). The 0.0.6 release linked below contains Drift only.
+**Filter Cult** joins Drift in version 0.0.7. This 30 HP stereo filter has 71 models, 16 voices, CV rings and a spectrum analyzer. [Manual and Listening Lab](https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour) · [Examples](examples/filtercult).
 
 The Rack plugin ID remains `DriftLab` for compatibility with saved patches. The module IDs are `Drift` and `FilterCult`. The two filter examples require VCV Free and MindMeld Modular. Check the audio device before pressing RUN.
 
@@ -16,18 +16,19 @@ The Rack plugin ID remains `DriftLab` for compatibility with saved patches. The 
 
 Select a track and right-click **Start from** for a musical starting point. **Ensemble** changes roles without rewriting the grid. Open the offline manual and choose Ensemble & arp to hear sixteen patterns and explore Breath, Memory, Borrow, Conversation and Journey. Three full tracks demonstrate the new controls. Drift occupies 50 HP.
 
-## Previous release · 0.0.6
+## Downloads for v0.0.7
 
-**Windows x64 · VCV Rack Free 2.6.6 · DriftLab 2.0.0.6**
+**Windows x64 · VCV Rack Free 2.6.6 · DriftLab 2.0.0.7**
 
-- [Windows x64 · .vcvplugin](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.6/DriftLab-2.0.0.6-win-x64.vcvplugin)
-- [Offline manual · HTML · 204 MB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.6/SignalCultAudio-0.0.6-Manual.html)
-- [8 example patches · ZIP](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.6/SignalCultAudio-0.0.6-Patches.zip)
-- [SHA-256](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.6/SHA256SUMS.txt) · [Release notes](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.6)
+- [Windows plugin for Drift and Filter Cult · 339 KB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/DriftLab-2.0.0.7-win-x64.vcvplugin)
+- [Drift · Offline manual · HTML · 251 MB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/SignalCultAudio-0.0.7-Drift-Manual.html)
+- [Filter Cult · Offline manual · HTML · 19 MB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/SignalCultAudio-0.0.7-FilterCult-Manual.html)
+- [13 example patches · ZIP · 89 KB](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/SignalCultAudio-0.0.7-Patches.zip)
+- [SHA-256 checksums](https://github.com/rewired/signal-cult-audio-vcv/releases/download/v0.0.7/SHA256SUMS.txt) · [Release notes](https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v0.0.7)
 
-In Rack choose **Help → Open user folder**, then quit Rack. Copy the plugin file into the `plugins-win-x64` subfolder and restart Rack. Search for **Signal Cult Audio → Drift**. Only the Windows configuration above has been tested.
+In Rack, choose **Help → Open user folder** and quit Rack. Copy the `.vcvplugin` file into `plugins-win-x64` and restart Rack. Search for **Signal Cult Audio** to find **Drift** and **Filter Cult**.
 
-Right-click Drift and choose **Manual**, or hover over it and press **Ctrl+F1**. Both modules have their own online manuals.
+Right-click either module and choose **Manual**, or hover over it and press **Ctrl+F1**. Save both HTML files in the same folder to follow links between the manuals offline.
 
 ## Make a two-voice canon in D minor
 
