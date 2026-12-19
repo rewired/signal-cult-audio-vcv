@@ -101,7 +101,7 @@ struct Drift : Module {
     double elapsed = 0, period = .5, beat = 0;
     bool external = false, locked = false, waiting = true;
     bool lastFrozen = false, lastFilling = false;
-    int lastBpm = -1, lastGroup = 0, lastScaleMask = -1;
+    int lastBpm = -1, lastScaleMask = -1;
     double cachedBpmPeriod = .5;
     bool liveGate[8]{};
     bool hasEarlyTiming[8]{};
@@ -137,7 +137,6 @@ struct Drift : Module {
         external = false;
         beat = elapsed = 0;
         period = .5;
-        lastGroup = 0;
         lastScaleMask = -1;
         std::fill_n(liveGate, 8, false);
         std::fill_n(hasEarlyTiming, 8, true);
@@ -458,12 +457,17 @@ struct Drift : Module {
                 if (inputs[i].isConnected())
                     mask |= 1u << i;
             inputMask.store(mask, std::memory_order_relaxed);
-            while (!commands.empty())
-                perform(commands.shift());
             readMap();
             int target = val(Target);
             for (int t = 0; t < 8; t++)
                 readControls(t, target);
+            if (!commands.empty()) {
+                perform(commands.shift());
+                readMap();
+                target = val(Target);
+                for (int t = 0; t < 8; t++)
+                    readControls(t, target);
+            }
         }
         // Snapshot the shared harmony on the transport grid, even when no track
         // plays that beat. A disconnected port always returns control to FORM.
@@ -594,17 +598,6 @@ struct Drift : Module {
         }
         int group = 1 << val(Poly);
         const int groupMask = group - 1;
-        if (group != lastGroup) {
-            lastGroup = group;
-            for (int t = 0; t < 8; t++) {
-                bool hub = ((t + 1) & groupMask) == 0;
-                int chCount = hub ? group : 1;
-                for (int c = 0; c < 5; c++) {
-                    int jack = c == 4 ? VelOut + t : 4 * t + c;
-                    outputs[jack].setChannels(chCount);
-                }
-            }
-        }
         int solo = val(Solo);
         float driftOffset = flag(Bipolar) ? 5.f : 0.f;
         for (int t = 0; t < 8; t++) {
@@ -812,13 +805,17 @@ struct Drift : Module {
             float data[] = {x.pitch, gate ? float(l.p[drift::Level]) : 0.f, x.current - driftOffset,
                             run && !freeze && x.eos && f < .5f ? 10.f : 0.f, x.vel};
             const bool hub = ((t + 1) & groupMask) == 0;
+            const int chCount = hub ? group : 1;
             const int hubTrack = t | groupMask;
             const int ch = t & groupMask;
             for (int c = 0; c < 5; c++) {
                 const int jackT = c == 4 ? VelOut + t : 4 * t + c;
                 const int jackHub = c == 4 ? VelOut + hubTrack : 4 * hubTrack + c;
+                auto& outT = outputs[jackT];
+                if (outT.channels > 0 && outT.channels != chCount)
+                    outT.setChannels(chCount);
                 if (!hub)
-                    outputs[jackT].setVoltage(data[c]);
+                    outT.setVoltage(data[c]);
                 outputs[jackHub].setVoltage(data[c], ch);
             }
             if (motion) {
