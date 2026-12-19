@@ -18,17 +18,17 @@ void rect(NVGcontext* g, float x, float y, float w, float h, NVGcolor c, float r
     nvgFillColor(g, c);
     nvgFill(g);
 }
-void label(NVGcontext* g, float x, float y, std::string s, NVGcolor color, float size = 11,
+void label(NVGcontext* g, float x, float y, std::string_view s, NVGcolor color, float size = 11,
            int align = NVG_ALIGN_CENTER, bool mono = false) {
-    auto f = mono ? APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf"))
-                  : APP->window->uiFont;
+    static const std::string monoPath = asset::system("res/fonts/ShareTechMono-Regular.ttf");
+    auto f = mono ? APP->window->loadFont(monoPath) : APP->window->uiFont;
     if (!f)
         return;
     nvgFontFaceId(g, f->handle);
     nvgFontSize(g, size);
     nvgTextAlign(g, align | NVG_ALIGN_MIDDLE);
     nvgFillColor(g, color);
-    nvgText(g, x, y, s.c_str(), nullptr);
+    nvgText(g, x, y, s.data(), s.data() + s.size());
 }
 struct Field : app::Knob {
     int control = -1;
@@ -133,7 +133,8 @@ struct Field : app::Knob {
             rect(g, 0, 1, w, 18, rgb(0x10100e), 3);
             if (paramId == Bpm && s != "EXT") {
                 label(g, 15, 10, "BPM", accent(m, true), 10, NVG_ALIGN_CENTER, true);
-                auto font = APP->window->loadFont(asset::system("res/fonts/DSEG7ClassicMini-Regular.ttf"));
+                static const std::string dsegPath = asset::system("res/fonts/DSEG7ClassicMini-Regular.ttf");
+                auto font = APP->window->loadFont(dsegPath);
                 if (font) {
                     nvgFontFaceId(g, font->handle);
                     nvgFontSize(g, 15);
@@ -178,6 +179,13 @@ struct Dial : app::Knob {
         if (module)
             paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
         Knob::step();
+    }
+    void onHover(const HoverEvent& e) override {
+        if (module && !APP->event->getDraggedWidget()) {
+            depth = e.pos.minus(Vec(16, 16)).norm() > 10;
+            paramId = trackParamId(static_cast<Drift*>(module)->val(Selected), c + (depth ? Count : 0));
+        }
+        Knob::onHover(e);
     }
     void onButton(const ButtonEvent& e) override {
         if (module && e.action == GLFW_PRESS) {
@@ -268,6 +276,8 @@ struct Lane : widget::OpaqueWidget {
             OpaqueWidget::onButton(e);
     }
     void draw(const DrawArgs& args) override {
+        if (m && m->val(Page) > 0)
+            return;
         auto g = args.vg;
         auto col = accent(m, true);
         auto white = rgb(0xf3f3f0);
@@ -377,7 +387,8 @@ struct Print : widget::TransparentWidget {
         };
         nvgSave(g);
         logo(76, 21, 30);
-        auto font = APP->window->loadFont(asset::plugin(pluginInstance, "res/brand/Oxanium-SemiBold.ttf"));
+        static const std::string oxaniumPath = asset::plugin(pluginInstance, "res/brand/Oxanium-SemiBold.ttf");
+        auto font = APP->window->loadFont(oxaniumPath);
         nvgFontFaceId(g, (font ? font : APP->window->uiFont)->handle);
         nvgFontSize(g, 12.2f);
         nvgTextLetterSpacing(g, .8f);
@@ -385,7 +396,8 @@ struct Print : widget::TransparentWidget {
         nvgFillColor(g, color);
         nvgText(g, 111, 25.3f, "drift", nullptr);
         logo(589, 368, 16);
-        font = APP->window->loadFont(asset::system("res/fonts/Nunito-Bold.ttf"));
+        static const std::string nunitoPath = asset::system("res/fonts/Nunito-Bold.ttf");
+        font = APP->window->loadFont(nunitoPath);
         nvgFontFaceId(g, (font ? font : APP->window->uiFont)->handle);
         nvgFontSize(g, 8);
         nvgTextLetterSpacing(g, 1.1f);
@@ -438,16 +450,38 @@ struct Print : widget::TransparentWidget {
               outInk, headerLabelSize);
     }
 };
+struct PrintBuffer : widget::FramebufferWidget {
+    Drift* m = nullptr;
+    bool lastDark = false;
+    int lastColor = -1, lastPoly = -1, lastMacro = -1;
+    void step() override {
+        bool dark = settings::preferDarkPanels;
+        int color = m ? m->val(Color) : 4;
+        int poly = m ? m->val(Poly) : 0;
+        int macro = m ? m->val(MacroInput) : 0;
+        if (dark != lastDark || color != lastColor || poly != lastPoly || macro != lastMacro) {
+            lastDark = dark;
+            lastColor = color;
+            lastPoly = poly;
+            lastMacro = macro;
+            setDirty();
+        }
+        FramebufferWidget::step();
+    }
+};
 } // namespace panel
 struct DriftWidget : ModuleWidget {
     DriftWidget(Drift* m) {
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance, "res/Drift.svg"),
                              asset::plugin(pluginInstance, "res/Drift-dark.svg")));
+        auto fb = new panel::PrintBuffer;
+        fb->m = m;
         auto print = new panel::Print;
         print->m = m;
         print->box.size = box.size;
-        addChild(print);
+        fb->addChild(print);
+        addChild(fb);
         for (int i = 0; i < 2; i++) {
             auto bound = createParam<panel::RegisterField>({449.f + 44 * i, 2}, m, i ? RangeHigh : RangeLow);
             bound->upper = i;

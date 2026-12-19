@@ -245,5 +245,11 @@ struct FilterBrowser:widget::OpaqueWidget {
 };
 
 void openBrowser(FilterCult* m){
-    if(m)APP->scene->addChild(new FilterBrowser(m));
+    if(!m)return;
+    for(auto* child:APP->scene->children){
+        if(auto* existing=dynamic_cast<FilterBrowser*>(child)){
+            if(existing->id==m->id)return;
+        }
+    }
+    APP->scene->addChild(new FilterBrowser(m));
 }

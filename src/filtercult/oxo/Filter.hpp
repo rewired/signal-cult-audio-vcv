@@ -43,10 +43,18 @@ public:
 
     static std::shared_ptr<const FilterTables> ForSampleRate(double sr) {
         static std::mutex mutex;
-        static std::vector<std::shared_ptr<const FilterTables>> cache;
+        static std::vector<std::weak_ptr<const FilterTables>> cache;
         std::lock_guard<std::mutex> lock(mutex);
-        for (auto &t : cache)
-            if (t->sampleRate_ == sr) return t;
+        std::shared_ptr<const FilterTables> found;
+        for (auto it = cache.begin(); it != cache.end(); ) {
+            if (auto t = it->lock()) {
+                if (t->sampleRate_ == sr) found = std::move(t);
+                ++it;
+            } else {
+                it = cache.erase(it);
+            }
+        }
+        if (found) return found;
         auto t = std::shared_ptr<const FilterTables>(new FilterTables(sr));
         cache.push_back(t);
         return t;

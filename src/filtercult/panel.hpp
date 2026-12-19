@@ -20,11 +20,12 @@ NVGcolor accent(FilterCult* m,bool glass=false){
 void line(NVGcontext* g,float x,float y,float u,float v,NVGcolor c,float w=1){
     nvgBeginPath(g);nvgMoveTo(g,x,y);nvgLineTo(g,u,v);nvgStrokeColor(g,c);nvgStrokeWidth(g,w);nvgStroke(g);
 }
-void label(NVGcontext* g,float x,float y,std::string s,NVGcolor c,float sz=10,int align=NVG_ALIGN_CENTER,bool mono=false){
-    auto f=mono?APP->window->loadFont(asset::system("res/fonts/ShareTechMono-Regular.ttf")):APP->window->uiFont;
+void label(NVGcontext* g,float x,float y,std::string_view s,NVGcolor c,float sz=10,int align=NVG_ALIGN_CENTER,bool mono=false){
+    static const std::string monoPath=asset::system("res/fonts/ShareTechMono-Regular.ttf");
+    auto f=mono?APP->window->loadFont(monoPath):APP->window->uiFont;
     if(!f)return;
     nvgFontFaceId(g,f->handle);nvgFontSize(g,sz);nvgTextAlign(g,align|NVG_ALIGN_MIDDLE);
-    nvgFillColor(g,c);nvgText(g,x,y,s.c_str(),nullptr);
+    nvgFillColor(g,c);nvgText(g,x,y,s.data(),s.data()+s.size());
 }
 constexpr float sweep=2.55f;
 float angle(float v){return (v*2-1)*sweep;}
@@ -279,11 +280,29 @@ struct FilterWidget:ModuleWidget {
     void appendContextMenu(Menu* menu) override {
         auto m=static_cast<FilterCult*>(module);
         if(!m)return;
+        int64_t modId=m->id;
         menu->addChild(new MenuSeparator);
         for(int id:{int(TYPE),COLOR}){
             auto q=static_cast<engine::SwitchQuantity*>(m->getParamQuantity(id));
-            menu->addChild(createIndexSubmenuItem(q->name,q->labels,[q](){return size_t(q->getValue());},
-                [q](size_t i){q->setValue(i);}));
+            menu->addChild(createIndexSubmenuItem(q->name,q->labels,
+                [modId,id](){
+                    auto* mod=APP->engine->getModule(modId);
+                    return mod?size_t(mod->getParamQuantity(id)->getValue()):0;
+                },
+                [modId,id](size_t i){
+                    auto* mod=dynamic_cast<FilterCult*>(APP->engine->getModule(modId));
+                    if(!mod)return;
+                    if(id==TYPE){selectFilter(mod,int(i));return;}
+                    auto* pq=mod->getParamQuantity(id);
+                    float before=pq->getValue();
+                    if(before==float(i))return;
+                    auto* h=new history::ParamChange;
+                    h->name="change accent color";
+                    h->moduleId=modId;h->paramId=id;
+                    h->oldValue=before;h->newValue=float(i);
+                    pq->setValue(float(i));
+                    APP->history->push(h);
+                }));
         }
     }
 };

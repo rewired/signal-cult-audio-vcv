@@ -1,7 +1,6 @@
 #pragma once
 #include <rack.hpp>
 #include <mutex>
-namespace {
 namespace plates {
 using namespace rack;
 struct Plate : Module {
@@ -10,6 +9,7 @@ struct Plate : Module {
     int accent = -1;
     int size = 0;
     float angles[4];
+    std::atomic<uint32_t> revision{1};
     Plate() {
         config(0, 0, 0, 0);
         for (auto& a : angles) a = random::uniform() * 1.5707963f;
@@ -26,20 +26,56 @@ struct Plate : Module {
         return data;
     }
     void dataFromJson(json_t* data) override {
-        std::lock_guard<std::mutex> lock(guard);
-        auto* text = json_string_value(json_object_get(data, "name"));
-        name = text ? text : "";
-        auto* color = json_object_get(data, "accent");
-        accent = json_is_integer(color) ? math::clamp(int(json_integer_value(color)), -1, 0xffffff) : -1;
-        size = math::clamp(int(json_integer_value(json_object_get(data,"size"))), 0, 32);
-        auto* screws = json_object_get(data, "screws");
-        if (json_array_size(screws)==4)
-            for (int i=0;i<4;i++) angles[i]=json_number_value(json_array_get(screws,i));
+        {
+            std::lock_guard<std::mutex> lock(guard);
+            auto* text = json_string_value(json_object_get(data, "name"));
+            name = text ? text : "";
+            auto* color = json_object_get(data, "accent");
+            accent = json_is_integer(color) ? math::clamp(int(json_integer_value(color)), -1, 0xffffff) : -1;
+            size = math::clamp(int(json_integer_value(json_object_get(data,"size"))), 0, 32);
+            auto* screws = json_object_get(data, "screws");
+            if (json_array_size(screws)==4)
+                for (int i=0;i<4;i++) angles[i]=json_number_value(json_array_get(screws,i));
+        }
+        revision.fetch_add(1, std::memory_order_release);
     }
 };
 inline NVGcolor rgb(int c) { return nvgRGB(c >> 16, c >> 8, c); }
 inline Plate* findPlate(int64_t id) {
     return id >= 0 ? dynamic_cast<Plate*>(APP->engine->getModule(id)) : nullptr;
+}
+struct PlateState {
+    std::string name;
+    int accent = -1;
+    int size = 0;
+    bool operator==(const PlateState& o) const {
+        return name == o.name && accent == o.accent && size == o.size;
+    }
+};
+struct PlateAction : history::ModuleAction {
+    PlateState before, after;
+    void apply(const PlateState& s) {
+        if (auto* p = findPlate(moduleId)) {
+            {
+                std::lock_guard<std::mutex> lock(p->guard);
+                p->name = s.name;
+                p->accent = s.accent;
+                p->size = s.size;
+            }
+            p->revision.fetch_add(1, std::memory_order_release);
+        }
+    }
+    void undo() override { apply(before); }
+    void redo() override { apply(after); }
+};
+inline void commitPlateChange(Plate* p, const std::string& label, const PlateState& before, const PlateState& after) {
+    if (!p || before == after) return;
+    auto* act = new PlateAction;
+    act->name = label;
+    act->moduleId = p->id;
+    act->before = before;
+    act->after = after;
+    APP->history->push(act);
 }
 struct Face : widget::TransparentWidget {
     Plate* plate;
@@ -94,7 +130,8 @@ struct Face : widget::TransparentWidget {
         const float inset=16;
         fill(6,top,60-12,bottom-top,5,dark?0xf3f3f0:0x242425);
         for(float y : {top+inset,bottom-inset}) fill(cx-12,y-1.5,24,3,0,accent);
-        auto font=APP->window->loadFont(asset::plugin(pluginInstance,"res/brand/Oxanium-SemiBold.ttf"));
+        static const std::string fontPath=asset::plugin(pluginInstance,"res/brand/Oxanium-SemiBold.ttf");
+        auto font=APP->window->loadFont(fontPath);
         if(!font) return;
         nvgSave(vg);
         nvgFontFaceId(vg,font->handle);
@@ -115,18 +152,48 @@ struct Face : widget::TransparentWidget {
         nvgRestore(vg);
     }
 };
+struct FaceBuffer : widget::FramebufferWidget {
+    Plate* plate = nullptr;
+    bool lastDark = false;
+    uint32_t lastRevision = 0;
+    void step() override {
+        bool dark = settings::preferDarkPanels;
+        uint32_t rev = plate ? plate->revision.load(std::memory_order_acquire) : 1;
+        if (dark != lastDark || rev != lastRevision) {
+            lastDark = dark;
+            lastRevision = rev;
+            setDirty();
+        }
+        FramebufferWidget::step();
+    }
+};
 struct Field : ui::TextField {
     int64_t moduleId=-1;
     bool color;
     bool focus;
+    PlateState initial{};
+    bool hasInitial=false;
     Field(Plate* p,bool color=false,bool focus=false):moduleId(p?p->id:-1),color(color),focus(focus) {
         box.size.x=205;
         placeholder=color?"Custom #RRGGBB":"Row name";
         if(p) {
             std::lock_guard<std::mutex> lock(p->guard);
+            initial={p->name, p->accent, p->size};
+            hasInitial=true;
             setText(color ? (p->accent<0?"":string::f("#%06X",p->accent)) : p->name);
         }
         selectAll();
+    }
+    ~Field() override {
+        if(!hasInitial) return;
+        if(auto* p=findPlate(moduleId)) {
+            PlateState after;
+            {
+                std::lock_guard<std::mutex> lock(p->guard);
+                after={p->name, p->accent, p->size};
+            }
+            commitPlateChange(p, color ? "change plate accent" : "rename plate", initial, after);
+        }
     }
     void step() override {
         TextField::step();
@@ -136,14 +203,17 @@ struct Field : ui::TextField {
         TextField::onChange(e);
         auto* p=findPlate(moduleId);
         if(!p) return;
-        std::lock_guard<std::mutex> lock(p->guard);
-        if(!color) p->name=text;
-        else if(text.empty()) p->accent=-1;
-        else {
-            auto hex=text.substr(text.size() && text[0]=='#'?1:0);
-            if(hex.size()==6 && hex.find_first_not_of("0123456789abcdefABCDEF")==std::string::npos)
-                p->accent=std::stoi(hex,nullptr,16);
+        {
+            std::lock_guard<std::mutex> lock(p->guard);
+            if(!color) p->name=text;
+            else if(text.empty()) p->accent=-1;
+            else {
+                auto hex=text.substr(text.size() && text[0]=='#'?1:0);
+                if(hex.size()==6 && hex.find_first_not_of("0123456789abcdefABCDEF")==std::string::npos)
+                    p->accent=std::stoi(hex,nullptr,16);
+            }
         }
+        p->revision.fetch_add(1, std::memory_order_release);
     }
     void onAction(const ActionEvent& e) override {
         if(auto* overlay=getAncestorOfType<ui::MenuOverlay>()) overlay->requestDelete();
@@ -154,8 +224,11 @@ struct Panel : ModuleWidget {
     explicit Panel(Plate* m) {
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance,"res/Plate.svg"),asset::plugin(pluginInstance,"res/Plate-dark.svg")));
+        auto* fb=new FaceBuffer;
+        fb->plate=m;
         face=new Face(m);
-        addChild(face);
+        fb->addChild(face);
+        addChild(fb);
     }
     void onDoubleClick(const DoubleClickEvent& e) override {
         if(!face->plate) return;
@@ -181,8 +254,15 @@ struct Panel : ModuleWidget {
                     },
                     [id,size]{
                         if(auto* m=findPlate(id)){
-                            std::lock_guard<std::mutex> lock(m->guard);
-                            m->size=size;
+                            PlateState before, after;
+                            {
+                                std::lock_guard<std::mutex> lock(m->guard);
+                                before={m->name, m->accent, m->size};
+                                m->size=size;
+                                after={m->name, m->accent, m->size};
+                            }
+                            m->revision.fetch_add(1, std::memory_order_release);
+                            commitPlateChange(m, "change plate size", before, after);
                         }
                     }));
         }));
@@ -240,8 +320,15 @@ struct Panel : ModuleWidget {
                     },
                     [id,color]{
                         if(auto* m=findPlate(id)){
-                            std::lock_guard<std::mutex> lock(m->guard);
-                            m->accent=color;
+                            PlateState before, after;
+                            {
+                                std::lock_guard<std::mutex> lock(m->guard);
+                                before={m->name, m->accent, m->size};
+                                m->accent=color;
+                                after={m->name, m->accent, m->size};
+                            }
+                            m->revision.fetch_add(1, std::memory_order_release);
+                            commitPlateChange(m, "change plate accent", before, after);
                         }
                     }));
             }
@@ -249,5 +336,4 @@ struct Panel : ModuleWidget {
         }));
     }
 };
-}
 }

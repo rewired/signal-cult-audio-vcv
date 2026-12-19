@@ -618,16 +618,32 @@ struct Editor : widget::OpaqueWidget {
             ScaleMap scale;
             scale.mode = m->val(Scale);
             scale.set(m->val(Mask));
+            bool rowValid[13]{};
+            for (int r = 0; r < 13; r++) {
+                int note = center + 6 - r;
+                rowValid[r] = scale.snap(note) == note;
+            }
+            const int cols = std::min(16, std::max(0, n - start));
+            const int bgHex[3] = {0x19191b, 0x303032, 0x252526};
+            for (int b = 0; b < 3; b++) {
+                nvgBeginPath(g);
+                for (int r = 0; r < 13; r++) {
+                    for (int k = 0; k < cols; k++) {
+                        int bucket = !rowValid[r] ? 0 : (k % 4 == 0 ? 1 : 2);
+                        if (bucket == b)
+                            nvgRoundedRect(g, 25 + k * 13, 57 + r * 12, 12, 11, 1);
+                    }
+                }
+                nvgFillColor(g, rgb(bgHex[b]));
+                nvgFill(g);
+            }
             for (int r = 0; r < 13; r++) {
                 int note = center + 6 - r, key = wrap(note + m->liveRoot, 12);
-                bool valid = scale.snap(note) == note;
+                bool valid = rowValid[r];
                 txt(12, 63 + r * 12, keys[key], valid ? white : rgb(0x58585a), 10);
-                for (int k = 0; k < 16; k++) {
+                for (int k = 0; k < cols; k++) {
                     int j = start + k;
-                    if (j >= n)
-                        break;
                     float x = 25 + k * 13, y = 57 + r * 12;
-                    rect(g, x, y, 12, 11, valid ? rgb(k % 4 ? 0x252526 : 0x303032) : rgb(0x19191b), 1);
                     if (j == stepIndex || j == v.head)
                         rect(g, x, y, 12, 11, nvgTransRGBA(col, j == stepIndex ? 58 : 25));
                     int pitch = v.notes[j];

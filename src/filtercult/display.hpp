@@ -11,6 +11,7 @@ struct Display:widget::TransparentWidget {
         bool gate=false,valid=false,visible=false;
     } previous[16];
     int channels=1,visibleCount=1,front=0,hoverDot=-1;
+    int probeCursor=0;
     bool summed=false;
     int source=0;
     unsigned hidden=0;
@@ -18,20 +19,44 @@ struct Display:widget::TransparentWidget {
     double last=-1;
     Channel probe;
     Tuning tuning;
+    int binStart[W+1]{}, binEnd[W+1]{};
+    float binFrac[W+1]{};
 
-    void transform(int t) {
-        fft.rfft(in,out);
-        auto magnitude=[&](int i){return hypotf(out[2*i],out[2*i+1]);};
-        float bin=20*N/rate;
+    static const std::array<float,N>& hannWindow() {
+        static const auto w = [] {
+            std::array<float,N> a{};
+            for(int i=0;i<N;i++) a[i]=.5f-.5f*cosf(float(2*M_PI*i)/N);
+            return a;
+        }();
+        return w;
+    }
+
+    void rebuildBins() {
+        float bin=20.f*N/rate;
         for(int x=0;x<=W;x++){
             float next=std::min(float(N/2-2),20.f*N/rate*powf(1000.f,float(x+1)/W));
             int k=int(bin);
-            float amp=k?std::lerp(magnitude(k),magnitude(k+1),bin-k):magnitude(1);
-            for(int j=k+1;j<next;j++)amp=std::max(amp,magnitude(j));
-            float db=20*log10f(std::max(1e-6f,amp*(t>=2?10.f:4.f/(5*N))));
-            float h=std::clamp((db+(t>=2?48:72))*(104.f/(t>=2?60:78)),0.f,104.f);
-            traces[t][x]=t>=2?h:std::max(h,traces[t][x]-4.f);
+            binStart[x]=k;
+            binFrac[x]=bin-k;
+            binEnd[x]=int(std::ceil(next));
             bin=next;
+        }
+    }
+
+    void transform(int t) {
+        fft.rfft(in,out);
+        auto magSq=[&](int i){float r=out[2*i],im=out[2*i+1];return r*r+im*im;};
+        const float scale=t>=2?10.f:4.f/(5*N);
+        const float offset=t>=2?48.f:72.f;
+        const float mult=104.f/(t>=2?60.f:78.f);
+        for(int x=0;x<=W;x++){
+            int k=binStart[x];
+            float amp=k?std::lerp(std::sqrt(magSq(k)),std::sqrt(magSq(k+1)),binFrac[x]):std::sqrt(magSq(1));
+            float maxSq=amp*amp;
+            for(int j=k+1;j<binEnd[x];j++)maxSq=std::max(maxSq,magSq(j));
+            float db=10.f*log10f(std::max(1e-12f,maxSq*(scale*scale)));
+            float h=std::clamp((db+offset)*mult,0.f,104.f);
+            traces[t][x]=t>=2?h:std::max(h,traces[t][x]-4.f);
         }
     }
     void update(float* v,bool gate,int focus=0) {
@@ -56,6 +81,7 @@ struct Display:widget::TransparentWidget {
         float sr=APP->engine->getSampleRate();
         if(rate!=sr){
             rate=sr;probe.prepare(sr);
+            rebuildBins();
             for(auto& cache:previous)cache.valid=false;
         }
         if(m){
@@ -67,40 +93,53 @@ struct Display:widget::TransparentWidget {
                     history[head]=batch[i];head=(head+1)%N;
                 }
             }
+            const auto& win=hannWindow();
             for(int t=0;t<2;t++){
                 for(int i=0;i<N;i++){
                     auto a=history[(head+i)%N];
-                    in[i]=(t?a.wet:a.dry)*(.5f-.5f*cosf(2*M_PI*i/N));
+                    in[i]=(t?a.wet:a.dry)*win[i];
                 }
                 transform(t);
             }
         }
         visibleCount=summed?0:1;
         for(auto& cache:previous)cache.visible=false;
-        if(!summed)updateCurve(front,v,gate);
-        for(int ch=0;ch<channels;ch++){
+        int probeBudget=4;
+        if(!summed)updateCurve(front,v,gate,probeBudget,true);
+        for(int step=0;step<channels;step++){
+            int ch=(probeCursor+step)%channels;
             if((hidden&(1u<<ch))||(!summed&&ch==front))continue;
             float values[COUNT];
             bool chGate=false;
             if(!m->view[ch].snapshot(values,chGate))continue;
             values[TYPE]=roundf(safeClamp(values[TYPE],0.f,float(ModeCount-1)));
-            updateCurve(ch,values,chGate);
+            updateCurve(ch,values,chGate,probeBudget,false);
             if(previous[ch].visible)visibleCount++;
         }
+        if(channels>0)probeCursor=(probeCursor+4)%channels;
     }
-    void updateCurve(int ch,const float* v,bool gate){
+    static bool closeValues(const float* a,const std::array<float,COUNT>& b){
+        if(a[TYPE]!=b[TYPE])return false;
+        for(int i=1;i<COUNT;i++)
+            if(std::abs(a[i]-b[i])>1e-4f)return false;
+        return true;
+    }
+    void updateCurve(int ch,const float* v,bool gate,int& budget,bool priority){
         auto& cache=previous[ch];
         cache.visible=true;
         // Exact duplicates would hide one another. Prioritize the foreground.
         for(int j=0;j<channels;j++){
             if(j==ch)continue;
             auto& prior=previous[j];
-            if(prior.visible&&prior.gate==gate&&std::equal(v,v+COUNT,prior.values.begin())){
+            if(prior.visible&&prior.gate==gate&&closeValues(v,prior.values)){
                 cache.visible=false;
                 return;
             }
         }
-        if(cache.valid&&gate==cache.gate&&std::equal(v,v+COUNT,cache.values.begin()))return;
+        if(cache.valid&&gate==cache.gate&&closeValues(v,cache.values))return;
+        if(!priority&&cache.valid&&budget<=0)return;
+        if(!priority&&budget>0)--budget;
+        oxo::s2::simd::ScopedNoDenormals noDenormals;
         cache.valid=true;cache.gate=gate;
         std::copy_n(v,COUNT,cache.values.begin());
         auto s=FilterCult::setting(v,gate,tuning);
@@ -109,7 +148,7 @@ struct Display:widget::TransparentWidget {
             for(int i=0;i<int(rate*.012);i++)probe.tick(0,s);
         if(s.p.mode==kSampleHold) {
             // Align the test impulse with the first sample capture.
-            int wait=int(ceil(rate/(36*exp2(s.cutoff/12.7))))-1;
+            int wait=std::min(int(rate),int(ceil(rate/(36*exp2(s.cutoff/12.7))))-1);
             for(int i=0;i<wait;i++)probe.tick(0,s);
         }
         for(int i=0;i<N;i++)in[i]=probe.tick(i==0?.1:0,s);
