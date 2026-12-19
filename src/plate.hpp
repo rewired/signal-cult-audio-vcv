@@ -201,8 +201,10 @@ struct Field : ui::TextField {
         initializing=false;
         selectAll();
     }
-    ~Field() override {
+    ~Field() override { finishEdit(); }
+    void finishEdit() {
         if(!edited) return;
+        edited=false;
         if(auto* p=findPlate(moduleId)) {
             if(!color) {
                 std::string afterName;
@@ -219,6 +221,24 @@ struct Field : ui::TextField {
                 }
                 commitPlateInt(p, PlateAction::Prop::Accent, "change plate accent", initialAccent, afterAccent);
             }
+        }
+    }
+    void chooseAccent(int colorValue) {
+        // Finalize typed text before the preset records its own history entry.
+        finishEdit();
+        if(auto* p=findPlate(moduleId)) {
+            int before;
+            {
+                std::lock_guard<std::mutex> lock(p->guard);
+                before=p->accent;
+                p->accent=colorValue;
+            }
+            p->revision.fetch_add(1, std::memory_order_release);
+            commitPlateInt(p, PlateAction::Prop::Accent, "change plate accent", before, colorValue);
+            initialAccent=colorValue;
+            initializing=true;
+            setText(colorValue<0?"":string::f("#%06X",colorValue));
+            initializing=false;
         }
     }
     void step() override {
@@ -343,6 +363,9 @@ struct Panel : ModuleWidget {
             }
         }));
         menu->addChild(createSubmenuItem("Accent","",[id](ui::Menu* sub){
+            auto* m=findPlate(id);
+            if(!m) return;
+            auto* field=new Field(m,true);
             const int colors[]={-1,0x20e6c1,0xe5334b,0x6491ff,0xffb18a,0xffd714,0x57d9ef,0xadadaf};
             const char* names[]={"Default","Turquoise","Red","Blue","Peach","Yellow","Cyan","Grey"};
             for(int i=0;i<8;i++){
@@ -354,20 +377,9 @@ struct Panel : ModuleWidget {
                         std::lock_guard<std::mutex> lock(m->guard);
                         return m->accent==color;
                     },
-                    [id,color]{
-                        if(auto* m=findPlate(id)){
-                            int before=-1;
-                            {
-                                std::lock_guard<std::mutex> lock(m->guard);
-                                before=m->accent;
-                                m->accent=color;
-                            }
-                            m->revision.fetch_add(1, std::memory_order_release);
-                            commitPlateInt(m, PlateAction::Prop::Accent, "change plate accent", before, color);
-                        }
-                    }));
+                    [field,color]{ field->chooseAccent(color); }));
             }
-            if(auto* m=findPlate(id)) sub->addChild(new Field(m,true));
+            sub->addChild(field);
         }));
     }
 };

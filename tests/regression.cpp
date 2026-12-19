@@ -110,6 +110,24 @@ static void testPlateDeadlockAndUndo() {
     CHECK(plate->name == "Bass");
     CHECK(plate->size == 24);
 
+    // A preset chosen while the text editor is still alive must follow the typed edit.
+    {
+        plates::Field field(plate,true,false);
+        field.setText("#ABCDEF");
+        field.chooseAccent(0x6491ff);
+        CHECK(field.text == "#6491FF");
+    }
+    CHECK(ctx.history->actions.size() == 4); // replaces the undone accent action
+    CHECK(plate->accent == 0x6491ff);
+    ctx.history->undo();
+    CHECK(plate->accent == 0xabcdef);
+    ctx.history->undo();
+    CHECK(plate->accent == 0x20e6c1);
+    ctx.history->redo();
+    CHECK(plate->accent == 0xabcdef);
+    ctx.history->redo();
+    CHECK(plate->accent == 0x6491ff);
+
     ctx.engine->removeModule(plate);
     delete plate;
     contextSet(nullptr);

@@ -49,6 +49,17 @@ static void testMonoToStereoTransition() {
         fc.params[CUT].setValue(0.55f);
         fc.params[RES].setValue(0.65f);
         fc.params[DRIVE].setValue(0.35f);
+        fc.params[MIX].setValue(1.f);
+        cult::Channel leftRef, rightRef;
+        float values[cult::COUNT];
+        for (int i=0; i<cult::COUNT; ++i) values[i]=fc.params[i].getValue();
+        const auto setting=FilterCult::setting(values,true,fc.tuning);
+        auto reference = [&](cult::Channel& channel, float input) {
+            const double wet=5.*channel.tick(input*.2,setting);
+            CHECK(channel.mode == model); // non-finite DSP resets the channel
+            CHECK(std::isfinite(wet) && std::abs(wet)<12.);
+            return float(wet);
+        };
         fc.inputs[LEFT].channels = 1;
         fc.inputs[RIGHT].channels = 0;
         fc.outputs[0].channels = 1;
@@ -63,13 +74,13 @@ static void testMonoToStereoTransition() {
             const float r = fc.outputs[1].getVoltage(0);
             CHECK(std::isfinite(l) && std::isfinite(r));
             CHECK(l == r);
-            CHECK(std::fabs(l) < 50.f);
+            CHECK(std::fabs(l-reference(leftRef,x)) < 1e-5f);
         }
 
         // Connect RIGHT mid-stream with orthogonal frequency and verify clean finite transition.
         fc.inputs[RIGHT].channels = 1;
-        float maxStereoPeak = 0.f;
-        for (int s = 0; s < 1024; ++s) {
+        double rightEnergy=0., difference=0.;
+        for (int s = 0; s < 4096; ++s) {
             const float xl = 3.f * std::sin(2.f * 3.14159265f * 220.f * s * dt);
             const float xr = 3.f * std::sin(2.f * 3.14159265f * 587.f * s * dt);
             fc.inputs[LEFT].setVoltage(xl, 0);
@@ -78,9 +89,12 @@ static void testMonoToStereoTransition() {
             const float l = fc.outputs[0].getVoltage(0);
             const float r = fc.outputs[1].getVoltage(0);
             CHECK(std::isfinite(l) && std::isfinite(r));
-            maxStereoPeak = std::max(maxStereoPeak, std::max(std::fabs(l), std::fabs(r)));
+            CHECK(std::fabs(l-reference(leftRef,xl)) < 1e-5f);
+            CHECK(std::fabs(r-reference(rightRef,xr)) < 1e-5f);
+            rightEnergy += r*r;
+            difference += (l-r)*(l-r);
         }
-        CHECK(maxStereoPeak < 50.f);
+        CHECK(rightEnergy>1e-8 && difference>1e-8);
     }
     std::printf("FilterCult mono->stereo transition across all %d models OK\n", cult::ModeCount);
 }
