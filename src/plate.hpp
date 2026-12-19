@@ -171,17 +171,21 @@ struct Field : ui::TextField {
     int64_t moduleId=-1;
     bool color;
     bool focus;
+    bool initializing=true;
     PlateState initial{};
     bool hasInitial=false;
     Field(Plate* p,bool color=false,bool focus=false):moduleId(p?p->id:-1),color(color),focus(focus) {
         box.size.x=205;
         placeholder=color?"Custom #RRGGBB":"Row name";
+        std::string initialText;
         if(p) {
             std::lock_guard<std::mutex> lock(p->guard);
             initial={p->name, p->accent, p->size};
             hasInitial=true;
-            setText(color ? (p->accent<0?"":string::f("#%06X",p->accent)) : p->name);
+            initialText=color ? (p->accent<0?"":string::f("#%06X",p->accent)) : p->name;
         }
+        if(hasInitial) setText(initialText);
+        initializing=false;
         selectAll();
     }
     ~Field() override {
@@ -201,6 +205,7 @@ struct Field : ui::TextField {
     }
     void onChange(const ChangeEvent& e) override {
         TextField::onChange(e);
+        if(initializing) return;
         auto* p=findPlate(moduleId);
         if(!p) return;
         {
