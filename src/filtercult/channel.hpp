@@ -17,6 +17,7 @@ struct Channel {
     Exotic exotic;
     int mode = -1;
     Channel() { prepare(48000); }
+    void setFreezePhase(int phase) { exotic.setFreezePhase(phase); }
     void prepare(double rate) {
         classic.Prepare(rate);
         other.Prepare(rate);
@@ -41,11 +42,7 @@ struct Channel {
         if(mode>=kFilterModeCount){
             y=exotic.tick(x,s.cutoff,p,s.held,s.patched);
         } else if (mode <= kClassicDiode) {
-#ifdef _WIN32
             classic.SetModulatedResonance(mode, s.cutoff, p.resonance);
-#else
-            classic.SetParams(mode, s.cutoff, std::lround(p.resonance));
-#endif
             y = classic.Process(FilterModel::Drive(x, p.drive));
         } else {
             y = other.Process(x, s.cutoff, p, s.held);

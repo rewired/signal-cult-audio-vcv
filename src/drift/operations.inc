@@ -169,7 +169,11 @@ void configureExtras() {
 }
 void readMap() {
     map.mode = val(Scale);
-    map.set(val(Mask));
+    int mask = val(Mask);
+    if (mask != lastScaleMask) {
+        lastScaleMask = mask;
+        map.set(mask);
+    }
     map.root = inputs[RootIn].isConnected()
                    ? wrap(int(std::round(safeVoltage(inputs[RootIn].getVoltage(), -10.f, 10.f) * 12)), 12)
                    : val(Root);
@@ -178,8 +182,8 @@ void readMap() {
                      : std::clamp(val(Weight) +
                                       int(std::round(safeVoltage(inputs[WeightIn].getVoltage(), -10.f, 10.f) * 10)),
                                   0, 100);
-    liveRoot = map.root;
-    liveWeight = map.weight;
+    liveRoot.store(map.root, std::memory_order_relaxed);
+    liveWeight.store(map.weight, std::memory_order_relaxed);
 }
 void storeTrack(int t, int* dest) {
     for (int i = 0; i < trackParamCount; i++)

@@ -195,8 +195,9 @@ void writeComposition(json_t* root) {
         if (scene)
             for (auto& x : c.settings)
                 json_array_append_new(a, json_integer(x.load()));
-        for (int j = 0; j < c.length; j++)
-            json_array_append_new(a, json_integer(c.notes[j].load()));
+        int len = std::clamp(c.length.load(std::memory_order_relaxed), 0, 64);
+        for (int j = 0; j < len; j++)
+            json_array_append_new(a, json_integer(c.notes[j].load(std::memory_order_relaxed)));
         json_array_append_new(all, a);
     };
     for (auto& c : motifs)

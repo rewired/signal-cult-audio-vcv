@@ -38,6 +38,41 @@ struct ExtraQuantity : ParamQuantity {
     std::string getLabel() override;
 };
 struct Sample { float dry, wet; int channel; };
+// Cache-line-padded SPSC ring buffer using acquire/release instead of seq_cst RMW.
+template <typename T, size_t S>
+struct SpscRing {
+    static_assert((S & (S - 1)) == 0, "S must be power of two");
+    static constexpr size_t mask = S - 1;
+    T data[S]{};
+    alignas(64) std::atomic<size_t> start{0};
+    alignas(64) std::atomic<size_t> end{0};
+    bool full() const {
+        return end.load(std::memory_order_relaxed) - start.load(std::memory_order_acquire) >= S;
+    }
+    size_t size() const {
+        return end.load(std::memory_order_acquire) - start.load(std::memory_order_relaxed);
+    }
+    void push(const T& t) {
+        const size_t e = end.load(std::memory_order_relaxed);
+        data[e & mask] = t;
+        end.store(e + 1, std::memory_order_release);
+    }
+    T shift() {
+        const size_t s = start.load(std::memory_order_relaxed);
+        T t = data[s & mask];
+        start.store(s + 1, std::memory_order_release);
+        return t;
+    }
+    size_t shiftBuffer(T* out, size_t maxCount) {
+        const size_t s = start.load(std::memory_order_relaxed);
+        const size_t e = end.load(std::memory_order_acquire);
+        const size_t n = std::min(maxCount, e - s);
+        for (size_t i = 0; i < n; ++i)
+            out[i] = data[(s + i) & mask];
+        start.store(s + n, std::memory_order_release);
+        return n;
+    }
+};
 // A negative tag identifies the exact set of unhidden channels, including
 // the empty sum. Single-voice monitoring uses the channel number instead.
 inline int sumTag(int count,unsigned hidden){
@@ -64,11 +99,34 @@ struct Tuning {
 struct FilterCult : Module {
     Channel channels[32];
     int active=0;
+    bool stereoConnected=false;
     float envelope[16]{};
+    bool prevGate[16]{};
+    float attackCoeff=0.025f, releaseCoeff=0.005f;
+    struct CutoffCache {
+        int mode=-1;
+        float cut=-1.f;
+        double knob=76.;
+    } cutCache[16];
     struct VoiceView {
+        std::atomic<uint32_t> seq{0};
         std::atomic<float> values[COUNT]{};
         std::atomic<bool> gate{false},visible{false};
         int tail=0;
+        bool snapshot(float* outValues,bool& outGate) const {
+            for(int attempt=0;attempt<4;attempt++){
+                uint32_t s1=seq.load(std::memory_order_acquire);
+                if(s1&1u)continue;
+                bool vis=visible.load(std::memory_order_relaxed);
+                for(int i=0;i<COUNT;i++)outValues[i]=values[i].load(std::memory_order_relaxed);
+                outGate=gate.load(std::memory_order_relaxed);
+                if(seq.load(std::memory_order_acquire)==s1)return vis;
+            }
+            bool vis=visible.load(std::memory_order_acquire);
+            for(int i=0;i<COUNT;i++)outValues[i]=values[i].load(std::memory_order_relaxed);
+            outGate=gate.load(std::memory_order_relaxed);
+            return vis;
+        }
     } view[16];
     std::atomic<int> selected{-1};
     std::atomic<unsigned> hidden{0};
@@ -99,13 +157,19 @@ struct FilterCult : Module {
     }
     std::atomic<int> voices{1};
     Tuning tuning;
-    dsp::RingBuffer<Sample,16384> scope;
+    SpscRing<Sample,16384> scope;
 
     std::atomic<bool> notes{false};
     int angles[4];
     int divider=0;
     FilterCult() {
         config(COLOR+1,NOTE+1,2);
+        for(int ch=0;ch<16;ch++){
+            channels[2*ch].setFreezePhase(ch*16);
+            channels[2*ch+1].setFreezePhase(ch*16);
+        }
+        attackCoeff=1.f/(1.f+48000.f*.0008f);
+        releaseCoeff=1.f/(1.f+48000.f*.004f);
         for(int& a:angles)a=random::u32()%90;
         std::vector<std::string> names;
         for(int i=0;i<ModeCount;i++)names.push_back(modeName(i));
@@ -143,23 +207,37 @@ struct FilterCult : Module {
         for(int i=0;i<4;i++)if(auto v=json_array_get(a,i))angles[i]=((int(json_integer_value(v))%90)+90)%90;
     }
     void onSampleRateChange(const SampleRateChangeEvent& e) override {
+        attackCoeff=1.f/(1.f+e.sampleRate*.0008f);
+        releaseCoeff=1.f/(1.f+e.sampleRate*.004f);
         for(auto& c:channels)c.prepare(e.sampleRate);
     }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
         active=0;
+        stereoConnected=false;
         selected=-1;
         hidden=0;
+        std::fill_n(prevGate,16,false);
+        for(auto& cc:cutCache)cc={};
         for(auto& c:channels)c.reset();
     }
-    static Setting setting(const float* v,bool gate,const Tuning& tuning) {
+    static inline int fastRoundPos(float x){
+        return int(x+.5f);
+    }
+    static Setting setting(const float* v,bool gate,const Tuning& tuning,CutoffCache* cache=nullptr) {
         Setting s;
-        s.p.mode=std::clamp(int(std::lround(safeClamp(v[TYPE],0.f,float(ModeCount-1)))),0,ModeCount-1);
-        s.cutoff=tuning.knob(s.p.mode,safeClamp(v[CUT],0.f,1.f));
+        s.p.mode=std::clamp(fastRoundPos(safeClamp(v[TYPE],0.f,float(ModeCount-1))),0,ModeCount-1);
+        float cut=safeClamp(v[CUT],0.f,1.f);
+        if(cache&&cache->mode==s.p.mode&&cache->cut==cut){
+            s.cutoff=cache->knob;
+        }else{
+            s.cutoff=tuning.knob(s.p.mode,cut);
+            if(cache){cache->mode=s.p.mode;cache->cut=cut;cache->knob=s.cutoff;}
+        }
         s.p.resonance=safeClamp(v[RES],0.f,1.f)*127;
-        s.p.drive=std::lround(safeClamp(v[DRIVE],0.f,1.f)*127);
-        s.p.shape=std::lround(safeClamp(v[SHAPE],0.f,1.f)*127);
-        s.p.detail=std::lround(safeClamp(v[DETAIL],0.f,1.f)*127);
+        s.p.drive=fastRoundPos(safeClamp(v[DRIVE],0.f,1.f)*127);
+        s.p.shape=fastRoundPos(safeClamp(v[SHAPE],0.f,1.f)*127);
+        s.p.detail=fastRoundPos(safeClamp(v[DETAIL],0.f,1.f)*127);
         s.mix=safeClamp(v[MIX],0.f,1.f); s.held=gate;
         return s;
     }
@@ -170,9 +248,16 @@ struct FilterCult : Module {
     }
     void process(const ProcessArgs& args) override {
         int n=voiceCount();
+        bool rightConnected=inputs[RIGHT].isConnected();
+        if(rightConnected&&!stereoConnected){
+            for(int i=0;i<active;i++)channels[2*i+1].reset();
+        }
+        stereoConnected=rightConnected;
         for(int i=active;i<n;i++){
             channels[2*i].reset();channels[2*i+1].reset();
             envelope[i]=0;
+            prevGate[i]=false;
+            cutCache[i]={};
             view[i].tail=0;
         }
         int monitor=selected.load(std::memory_order_relaxed);
@@ -184,29 +269,39 @@ struct FilterCult : Module {
         active=n;
         outputs[0].setChannels(n);outputs[1].setChannels(n);
         bool pitched=inputs[NOTE].isConnected(),patched=inputs[GATE].isConnected();
+        float baseVal[COUNT], depthVal[COUNT];
+        bool cvConn[COUNT];
+        for(int i=0;i<COUNT;i++){
+            baseVal[i]=params[i].getValue();
+            depthVal[i]=params[COUNT+i].getValue()*.1f*(i==TYPE?float(ModeCount-1):1.f);
+            cvConn[i]=inputs[i].isConnected();
+        }
+        const int tailSamples=int(.06f*args.sampleRate);
         if(++divider==32)divider=0;
         for(int ch=0;ch<n;ch++){
             float v[COUNT];
             float noteV=pitched?finiteOrZero(inputs[NOTE].getPolyVoltage(ch)):0.f;
             for(int i=0;i<COUNT;i++){
-                float cv=finiteOrZero(inputs[i].getPolyVoltage(ch))*params[COUNT+i].getValue()*.1f;
-                v[i]=params[i].getValue()+cv*(i==TYPE?ModeCount-1:1);
+                float val=baseVal[i];
+                if(cvConn[i])val+=finiteOrZero(inputs[i].getPolyVoltage(ch))*depthVal[i];
                 if(i==CUT&&pitched){
                     constexpr float base=.38614347f; // log2(C4 / 18 Hz) / 10
-                    v[i]+=base-defaults[CUT]+.1f*noteV;
+                    val+=base-defaults[CUT]+.1f*noteV;
                 }
-                v[i]=safeClamp(v[i],0.f,i==TYPE?float(ModeCount-1):1.f);
+                v[i]=safeClamp(val,0.f,i==TYPE?float(ModeCount-1):1.f);
             }
-            bool gate=finiteOrZero(inputs[GATE].getNormalPolyVoltage(10,ch))>=1;
-            auto s=setting(v,gate,tuning);
+            float gv=patched?finiteOrZero(inputs[GATE].getPolyVoltage(ch)):10.f;
+            bool gate=prevGate[ch]?(gv>=.1f):(gv>=1.f);
+            prevGate[ch]=gate;
+            auto s=setting(v,gate,tuning,&cutCache[ch]);
             s.patched=patched;
             float l=finiteOrZero(inputs[LEFT].getPolyVoltage(ch));
-            float r=finiteOrZero(inputs[RIGHT].getNormalPolyVoltage(l,ch));
+            float r=rightConnected?finiteOrZero(inputs[RIGHT].getNormalPolyVoltage(l,ch)):l;
             float dryL=l,dryR=r;
             // Gate the excitation, leaving the resonator free to ring on release.
             if(pitched&&patched&&!IsGateFilter(s.p.mode)&&s.p.mode!=Freeze){
                 float& env=envelope[ch];
-                env+=((gate?1.f:0.f)-env)/(1+args.sampleRate*(gate?.0008f:.004f));
+                env+=((gate?1.f:0.f)-env)*(gate?attackCoeff:releaseCoeff);
                 l*=env;r*=env;
             }else envelope[ch]=1;
             double mix=s.mix;
@@ -216,19 +311,24 @@ struct FilterCult : Module {
                 float out=float(dry+mix*(wet-dry));
                 return std::isfinite(out)?std::clamp(out,-12.f,12.f):0.f;
             };
-            float a=render(0,dryL,l),b=render(1,dryR,r);
+            float a=render(0,dryL,l);
+            float b=rightConnected?render(1,dryR,r):a;
             bool visible;
             {
                 auto& snapshot=view[ch];
                 bool gated=patched&&(IsGateFilter(s.p.mode)||(pitched&&s.p.mode!=Freeze));
                 if(gated&&!gate&&std::max(std::abs(a),std::abs(b))>.002f)
-                    snapshot.tail=int(.06f*args.sampleRate);
+                    snapshot.tail=tailSamples;
                 else if(snapshot.tail>0)--snapshot.tail;
                 visible=!gated||gate||snapshot.tail>0;
                 if(!divider){
+                    uint32_t seq=snapshot.seq.load(std::memory_order_relaxed);
+                    snapshot.seq.store(seq+1,std::memory_order_relaxed);
+                    std::atomic_thread_fence(std::memory_order_release);
                     for(int i=0;i<COUNT;i++)snapshot.values[i].store(v[i],std::memory_order_relaxed);
                     snapshot.gate.store(gate,std::memory_order_relaxed);
-                    snapshot.visible.store(visible,std::memory_order_release);
+                    snapshot.visible.store(visible,std::memory_order_relaxed);
+                    snapshot.seq.store(seq+2,std::memory_order_release);
                 }
             }
             outputs[0].setVoltage(a,ch);outputs[1].setVoltage(b,ch);

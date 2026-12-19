@@ -120,9 +120,7 @@ public:
         limitTable_ = tables_->LimitTable(), svfTable_ = tables_->SvfTable();
         ladderATable_ = tables_->LadderATable(), compTable_ = tables_->CompTable();
         svfCell_ = ladderCell_ = -2;
-#if defined(_WIN32)
         LeaveDiodeInterpolation();
-#endif
         attack_[0] = 1.0 - std::exp(-1.0 / (0.0012 * sampleRate));
         release_[0] = 1.0 - std::exp(-1.0 / (0.2017 * sampleRate));
         attack_[1] = 1.0 - std::exp(-1.0 / (0.003714 * sampleRate));
@@ -138,9 +136,7 @@ public:
         ladderGain_ = 1;
         for (double &s : diode_) s = 0;
         diodeX_ = 0;
-#if defined(_WIN32)
         LeaveDiodeInterpolation();
-#endif
     }
 
     // The three filter structures: the voice loop is compiled per kind
@@ -154,7 +150,6 @@ public:
         if (type == 1) return SetLadder(cutoffKnob, res);
         SetSvf(type, cutoffKnob, res);
     }
-#if defined(_WIN32)
     // Continuous resonance from LFOs or automation. Fixed resonance still
     // uses the integer entry point.
     OXO_INLINE void SetModulatedResonance(int type, double cutoffKnob, double res) {
@@ -163,7 +158,6 @@ public:
         SetSvfRes(type, res);
         SetSvfCutoff(cutoffKnob);
     }
-#endif
     OXO_INLINE double Process(double x) { return type_ == 4 ? ProcessDiode(x) : type_ == 1 ? ProcessLadder(x) : ProcessSvf(x); }
 
     // LP12 / HP12 / BP12 (type 0 / 2 / 3)
@@ -215,9 +209,7 @@ public:
     }
     // LPDL
     void SetDiode(double cutoffKnob, int res) {
-#if defined(_WIN32)
         LeaveDiodeInterpolation();
-#endif
         type_ = 4;
         SetDiodeCoefficients(cutoffKnob, res);
     }
@@ -236,7 +228,7 @@ public:
         }
         fb_ = u;
         const double a = std::fabs(u);
-#if defined(_WIN32) && OXO_SIMD_SSE2 && !defined(OXO_FILTER_LINEAR)
+#if OXO_SIMD_SSE2 && !defined(OXO_FILTER_LINEAR)
         // Both followers see the same magnitude, with independent time constants.
         const auto level = _mm_set1_pd(a), env = _mm_loadu_pd(envelope_);
         const auto rising = _mm_cmpgt_pd(level, env);
@@ -319,10 +311,10 @@ private:
         double n[5][5] = {}, inverse[5][5] = {};
     };
 
-#if defined(_WIN32)
     void LeaveDiodeInterpolation() {
         if (diodeModLow_ < 0) return;
         diodeModLow_ = -1;
+        diodeModRes_ = -1;
         diodeW_ = -1; // The active coefficients are blended, so force the next integer solve.
         diodeCut_ = -1e9;
     }
@@ -331,8 +323,10 @@ private:
         type_ = 4;
         cutoffKnob = std::isfinite(cutoffKnob) ? std::clamp(cutoffKnob, 0.0, 127.0) : 0.0;
         res = std::isfinite(res) ? std::clamp(res, 0.0, 127.0) : 0.0;
-        const int low = std::clamp(int(res), 0, 126);
         const bool sameCutoff = diodeModLow_ >= 0 && std::fabs(cutoffKnob - diodeModCutoff_) < 0.125;
+        if (sameCutoff && res == diodeModRes_)
+            return;
+        const int low = std::clamp(int(res), 0, 126);
         if (!sameCutoff || low != diodeModLow_) {
             if (!sameCutoff) diodeModCutoff_ = cutoffKnob;
             const auto solve = [&](int index) {
@@ -354,6 +348,7 @@ private:
             }
             diodeModLow_ = low;
         }
+        diodeModRes_ = res;
         const auto& a = diodeEndpoints_[0];
         const auto& b = diodeEndpoints_[1];
         const double t = res - low;
@@ -368,7 +363,6 @@ private:
                 diodeCoeffs_.inverse[col][row] = mix(a.inverse[col][row], b.inverse[col][row]);
             }
     }
-#endif
 
     void SetDiodeCoefficients(double cutoffKnob, int res) {
         // coefficients follow the cutoff in 1/8-knob steps (a 5x5 inversion each)
@@ -425,7 +419,7 @@ private:
             if (piv != i)
                 for (int j = 0; j < 10; ++j) std::swap(M[i][j], M[piv][j]);
             const double p = 1.0 / M[i][i];
-#if defined(_WIN32) && OXO_SIMD_SSE2
+#if OXO_SIMD_SSE2
             const auto inverse = _mm_set1_pd(p);
             for (int j = 0; j < 10; j += 2)
                 _mm_storeu_pd(M[i] + j, _mm_mul_pd(_mm_loadu_pd(M[i] + j), inverse));
@@ -435,7 +429,7 @@ private:
             for (int r = 0; r < 5; ++r)
                 if (r != i && M[r][i] != 0) {
                     const double f = M[r][i];
-#if defined(_WIN32) && OXO_SIMD_SSE2
+#if OXO_SIMD_SSE2
                     const auto factor = _mm_set1_pd(f);
                     for (int j = 0; j < 10; j += 2) {
                         const auto delta = _mm_mul_pd(factor, _mm_loadu_pd(M[i] + j));
@@ -472,7 +466,7 @@ private:
         return diodeCoeffs_.output * (diode_[2] + diode_[3]);
     }
     static OXO_INLINE void DiodeProduct(const double (&columns)[5][5], const double *input, double *output) {
-#if defined(_WIN32) && OXO_SIMD_SSE2
+#if OXO_SIMD_SSE2
         // Evaluate rows in parallel without changing the order of any sum.
         auto first = _mm_setzero_pd(), second = first;
         double fifth = 0;
@@ -529,11 +523,10 @@ private:
     int diodeRes_ = -1, diodeResRow_ = 0;
     double diodeResFraction_ = 0;
     DiodeCoefficients diodeCoeffs_;
-#if defined(_WIN32)
     std::array<DiodeCoefficients,2> diodeEndpoints_;
     double diodeModCutoff_ = 0;
+    double diodeModRes_ = -1;
     int diodeModLow_ = -1;
-#endif
 };
 
 // (measured) filter saturation, after the filter: y = (1 + a) x / (1 + a |x|).

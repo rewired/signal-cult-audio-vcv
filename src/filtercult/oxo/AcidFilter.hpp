@@ -17,15 +17,17 @@ public:
     }
 
     void SetCutoff(double hz, double sampleRate) {
-        constexpr double ratios[]{1.25, 0.8, 0.8, 1.25};
         constexpr double pi = std::numbers::pi;
-        loopGain_ = 1;
-        for (int i = 0; i < 4; ++i) {
-            const double g = std::tan(pi * std::min(hz * ratios[i] / sampleRate, 0.43));
-            gains_[i] = g / (1 + g);
-            loopGain_ *= gains_[i];
+        const double gHi = std::tan(pi * std::min(hz * 1.25 / sampleRate, 0.43));
+        const double gLo = std::tan(pi * std::min(hz * 0.8 / sampleRate, 0.43));
+        const double aHi = gHi / (1 + gHi);
+        const double aLo = gLo / (1 + gLo);
+        gains_ = {aHi, aLo, aLo, aHi};
+        loopGain_ = (aHi * aLo) * (aHi * aLo);
+        if (sampleRate != lastSampleRate_) {
+            lastSampleRate_ = sampleRate;
+            coupling_ = 1 - std::exp(-2 * pi * 70 / sampleRate);
         }
-        coupling_ = 1 - std::exp(-2 * pi * 70 / sampleRate);
     }
 
     double Process(double input, double resonance, int drive) {
@@ -49,7 +51,7 @@ public:
 
 private:
     std::array<double, 4> poles_{}, gains_{};
-    double loopGain_ = 0, coupling_ = 0, outputLow_ = 0;
+    double loopGain_ = 0, coupling_ = 0, outputLow_ = 0, lastSampleRate_ = 0;
 };
 
 } // namespace oxo::s2

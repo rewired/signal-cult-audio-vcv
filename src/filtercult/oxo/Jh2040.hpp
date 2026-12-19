@@ -21,8 +21,11 @@ public:
     void SetCutoff(double hz, double sampleRate) {
         const double dt = 1 / (kOversample * sampleRate);
         step_ = std::tan(std::numbers::pi * hz * dt);
-        inputCoupling_ = dt / (2 * 0.51 + dt);    // (50 k + 1 k) * 10 uF
-        outputCoupling_ = dt / (2 * 0.21 + dt);   // (20 k + 1 k) * 10 uF
+        if (sampleRate != lastSampleRate_) {
+            lastSampleRate_ = sampleRate;
+            inputCoupling_ = dt / (2 * 0.51 + dt);    // (50 k + 1 k) * 10 uF
+            outputCoupling_ = dt / (2 * 0.21 + dt);   // (20 k + 1 k) * 10 uF
+        }
     }
 
     double Process(double input, double resonance) {
@@ -79,8 +82,9 @@ private:
                 const double current = Pair(kOtaScale * (incoming - middle[i]));
                 const double rate = step_ * std::max(0.0, 1 - current * current);
                 const double residual = pole_[i] + step_ * current / kOtaScale - middle[i];
-                correction[i] = carry = (residual + rate * carry) / (1 + rate);
-                feedback[i] = slope = rate * slope / (1 + rate);
+                const double inv = 1.0 / (1.0 + rate);
+                correction[i] = carry = (residual + rate * carry) * inv;
+                feedback[i] = slope = rate * slope * inv;
                 incoming = middle[i];
             }
             // The linearized cascade is triangular apart from the return
@@ -92,7 +96,7 @@ private:
                 middle[i] += delta;
                 largest = std::max(largest, std::abs(delta));
             }
-            if (largest < 1e-9) break;
+            if (largest < 1e-6) break;
         }
         for (int i = 0; i < 4; ++i) pole_[i] = 2 * middle[i] - pole_[i];
         outputLow_ += 2 * outputCoupling_ * (middle[3] - outputLow_);
@@ -102,7 +106,7 @@ private:
     std::array<double, 4> pole_{};
     std::array<double, 16> outputHistory_{};
     double inputLow_ = 0, outputLow_ = 0, previousInput_ = 0;
-    double step_ = 0, inputCoupling_ = 0, outputCoupling_ = 0;
+    double step_ = 0, inputCoupling_ = 0, outputCoupling_ = 0, lastSampleRate_ = 0;
     int write_ = 0;
 };
 

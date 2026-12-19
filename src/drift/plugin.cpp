@@ -100,6 +100,11 @@ struct Drift : Module {
     dsp::BooleanTrigger resetButton, oneButton, allButton;
     double elapsed = 0, period = .5, beat = 0;
     bool external = false, locked = false, waiting = true;
+    bool lastFrozen = false, lastFilling = false;
+    int lastBpm = -1, lastGroup = 0, lastScaleMask = -1;
+    double cachedBpmPeriod = .5;
+    bool liveGate[8]{};
+    bool hasEarlyTiming[8]{};
     int seedCV = -1, seedTrack = -1;
     std::atomic<bool> frozen{false}, filling{false};
     int angles[4];
@@ -108,6 +113,17 @@ struct Drift : Module {
         const auto* q = paramQuantities[i];
         float x = params[i].getValue();
         return int(std::round(std::isfinite(x) ? std::clamp(x, q->minValue, q->maxValue) : q->defaultValue));
+    }
+    inline bool flag(int i) {
+        return params[i].getValue() >= .5f;
+    }
+    double bpmPeriod() {
+        int bpm = val(Bpm);
+        if (bpm != lastBpm) {
+            lastBpm = bpm;
+            cachedBpmPeriod = 60. / bpm;
+        }
+        return cachedBpmPeriod;
     }
     std::atomic<unsigned> inputMask{0};
     bool patched(int i) const { return inputMask.load(std::memory_order_relaxed) & (1u << i); }
@@ -121,6 +137,10 @@ struct Drift : Module {
         external = false;
         beat = elapsed = 0;
         period = .5;
+        lastGroup = 0;
+        lastScaleMask = -1;
+        std::fill_n(liveGate, 8, false);
+        std::fill_n(hasEarlyTiming, 8, true);
         seedCV = seedTrack = -1;
         clockCount = 0;
         frozen = false;
@@ -236,12 +256,12 @@ struct Drift : Module {
         resetPerformance();
         resetPlayback();
     }
-    void readControls(int t) {
+    void readControls(int t) { readControls(t, val(Target)); }
+    void readControls(int t, int target) {
         auto& l = v[t].line;
         for (int c = 0; c < Count; c++) {
             int x = val(trackParamId(t, c));
             if (c < 8) {
-                int target = val(Target);
                 auto& in = inputs[5 + c];
                 if (in.isConnected() && (!target || target == t + 1)) {
                     float volts = target ? in.getVoltage() : in.getPolyVoltage(t);
@@ -249,11 +269,10 @@ struct Drift : Module {
                                         (spec[c].hi - spec[c].lo) / 1000));
                 }
                 x = std::clamp(x, spec[c].lo, spec[c].hi);
-                view[t].live[c] = x;
+                view[t].live[c].store(x, std::memory_order_relaxed);
             }
             l.p[c] = x;
         }
-        int target = val(Target);
         if (!target || target == t + 1) {
             auto cv = [&](int i) {
                 return safeVoltage(target ? inputs[i].getVoltage() : inputs[i].getPolyVoltage(t), -10.f, 10.f);
@@ -266,12 +285,22 @@ struct Drift : Module {
             l.p[Rate] = 20;
             l.p[Direction] = 0;
         }
-        view[t].oct = l.p[Octave];
-        view[t].humanize = l.p[Humanize];
+        view[t].oct.store(l.p[Octave], std::memory_order_relaxed);
+        view[t].humanize.store(l.p[Humanize], std::memory_order_relaxed);
         for (int c = 0; c < ExtraCount; c++)
             v[t].fx[c] = val(extra(t, c));
         if (pattern[t].knownSeed < 0)
             pattern[t].knownSeed = l.p[Seed];
+        bool early = false;
+        const int len = l.p[Length];
+        for (int j = 0; j < len; j++) {
+            int shift = (playedCell(t, j) >> 27) & 15;
+            if (shift > 8) {
+                early = true;
+                break;
+            }
+        }
+        hasEarlyTiming[t] = early;
     }
     const Line& source(int t) {
         int seen = 0, start = t;
@@ -291,14 +320,15 @@ struct Drift : Module {
             lastUpstreamFrame = upstream.frame;
         else
             lastUpstreamFrame = 0;
-        bool ext = sync || inputs[0].isConnected(), run = sync ? upstream.run : val(Run);
-        bool freeze = val(Hold) || inputs[3].getVoltage() >= 1;
+        bool ext = sync || inputs[0].isConnected(), run = sync ? upstream.run : flag(Run);
+        bool freeze = flag(Hold) || inputs[3].getVoltage() >= 1;
         if (sync)
             freeze = upstream.freeze;
-        frozen = freeze;
-        bool fill = val(FillButton) || (!val(RecordExternal) && inputs[FillIn].getVoltage() >= 1.f);
-        if (fill != filling.load())
-            filling = fill;
+        if (freeze != lastFrozen) {
+            lastFrozen = freeze;
+            frozen.store(freeze, std::memory_order_relaxed);
+        }
+        bool fill = flag(FillButton) || (!flag(RecordExternal) && inputs[FillIn].getVoltage() >= 1.f);
         if (ext != external) {
             locked = false;
             external = ext;
@@ -316,7 +346,7 @@ struct Drift : Module {
                 elapsed = 0;
             }
         } else
-            period = 60. / val(Bpm);
+            period = bpmPeriod();
         if (sync) {
             period = upstream.period;
             if (freshUpstream && upstream.restart) {
@@ -396,14 +426,17 @@ struct Drift : Module {
             clockCount = (clockCount + 1) % 4;
         }
         sendTransport({true, run, freeze, run && !freeze && tick, restart, launchedSlot, period, uint64_t(a.frame) + 1});
-        int transition = lastPartBar() ? val(TransitionAt + formPos.load()) : 0;
-        if (transition == 1)
-            filling = true;
+        int transition = lastPartBar() ? val(TransitionAt + formPos.load(std::memory_order_relaxed)) : 0;
+        bool fillNow = fill || transition == 1;
+        if (fillNow != lastFilling) {
+            lastFilling = fillNow;
+            filling.store(fillNow, std::memory_order_relaxed);
+        }
         bool motion = run && !freeze && (!waiting || v[0].started) && (!ext || (locked && elapsed < period));
         double delta = ext ? a.sampleTime / period : 1. / (a.sampleRate * period);
         outputs[32].setVoltage(clk && (ext ? locked && elapsed < period * .5 : beat < .5) ? 10 : 0);
         if (launched && !ext) {
-            period = 60. / val(Bpm);
+            period = bpmPeriod();
             delta = 1. / (a.sampleRate * period);
         }
         if (clk && !ext)
@@ -418,21 +451,19 @@ struct Drift : Module {
         if (barEdge)
             switchTakes();
         bool refresh =
-            barEdge || (a.frame % 64) == 0 || restart || launched || (ext && pulse) || (tick && val(FormOn));
+            barEdge || (a.frame % 64) == 0 || restart || launched || (ext && pulse) || (tick && flag(FormOn));
         if (refresh) {
             unsigned mask = 0;
             for (int i = 0; i < InputCount; i++)
                 if (inputs[i].isConnected())
                     mask |= 1u << i;
             inputMask.store(mask, std::memory_order_relaxed);
-            readMap();
-            for (int t = 0; t < 8; t++)
-                readControls(t);
-            if (!commands.empty()) {
+            while (!commands.empty())
                 perform(commands.shift());
-                for (int t = 0; t < 8; t++)
-                    readControls(t);
-            }
+            readMap();
+            int target = val(Target);
+            for (int t = 0; t < 8; t++)
+                readControls(t, target);
         }
         // Snapshot the shared harmony on the transport grid, even when no track
         // plays that beat. A disconnected port always returns control to FORM.
@@ -550,13 +581,32 @@ struct Drift : Module {
         if (smooth && updateVoices)
             inner.follow(chord);
 
-        for (int t = 0; t < 8; t++) {
-            priorGate[t] = !restart && view[t].gate.load(std::memory_order_relaxed);
-            priorNote[t] = v[t].noteEvent.semi;
+        const bool previewAll = restart || launched || a.frame == 0;
+        const int previewTrack = ((a.frame & 127) == 0) ? int((a.frame >> 7) & 7) : -1;
+        bool anyStepOrPreview = previewAll || previewTrack >= 0;
+        for (int t = 0; !anyStepOrPreview && t < 8; t++)
+            anyStepOrPreview |= due[t];
+        if (anyStepOrPreview) {
+            for (int t = 0; t < 8; t++) {
+                priorGate[t] = !restart && liveGate[t];
+                priorNote[t] = v[t].noteEvent.semi;
+            }
         }
         int group = 1 << val(Poly);
+        const int groupMask = group - 1;
+        if (group != lastGroup) {
+            lastGroup = group;
+            for (int t = 0; t < 8; t++) {
+                bool hub = ((t + 1) & groupMask) == 0;
+                int chCount = hub ? group : 1;
+                for (int c = 0; c < 5; c++) {
+                    int jack = c == 4 ? VelOut + t : 4 * t + c;
+                    outputs[jack].setChannels(chCount);
+                }
+            }
+        }
         int solo = val(Solo);
-        float driftOffset = val(Bipolar) ? 5.f : 0.f;
+        float driftOffset = flag(Bipolar) ? 5.f : 0.f;
         for (int t = 0; t < 8; t++) {
             auto& x = v[t];
             auto& l = x.line;
@@ -585,7 +635,8 @@ struct Drift : Module {
                 x.noteEvent.delay = shift;
                 x.next = clamp(x.noteEvent.semi * l.p[Gain] / 1200.f + l.p[Offset] * .1f, -10.f, 10.f);
             };
-            if (due[t] || refresh) {
+            const bool doPreview = previewAll || previewTrack == t;
+            if (due[t] || refresh || doPreview) {
                 const auto& src = source(t);
                 if (due[t]) {
                     if (x.earlyHead < 0 || x.earlyBlocked) {
@@ -594,11 +645,12 @@ struct Drift : Module {
                         x.fillPending = x.noteEvent.delay > 0 && playedRule(t, l.head) == OnFill;
                         x.noteEvent.hit &= !l.sleeping && !x.earlyBlocked && (x.fillPending || allows(t, l));
                         if (!x.earlyBlocked)
-                            ui.why[l.head] = !audible           ? int(muteReason())
-                                             : l.sleeping       ? int(SkippedCycle)
-                                             : !s.event.hit     ? s.why
-                                             : !x.noteEvent.hit ? RuleMiss + playedRule(t, l.head)
-                                                                : int(WaitingAttack);
+                            ui.why[l.head].store(!audible           ? int(muteReason())
+                                                 : l.sleeping       ? int(SkippedCycle)
+                                                 : !s.event.hit     ? s.why
+                                                 : !x.noteEvent.hit ? RuleMiss + playedRule(t, l.head)
+                                                                    : int(WaitingAttack),
+                                                 std::memory_order_relaxed);
                     }
                     ++x.visits[l.head];
                     x.previous = x.earlyHead >= 0 && x.noteEvent.hit && audible;
@@ -606,32 +658,37 @@ struct Drift : Module {
                     x.earlyBlocked = false;
                     // Reserve one direction draw so preview and actual playback agree.
                     x.nextNoise = l.freeWalk() ? random::u32() : 0;
-                    Line next = l;
-                    next.advance(x.nextNoise);
-                    float shift = Cell::unpack(playedCell(t, next.head)).timing * .03f;
-                    if (grooveFrom(t) >= 0 && val(GrooveTime + t))
-                        shift = sound(t, next.head, &src == &l ? next : src, true, &next).timing;
-                    if (shift < 0)
-                        x.earlyAt = 1.f + shift;
+                    const bool checkGroove = grooveFrom(t) >= 0 && flag(GrooveTime + t);
+                    if (hasEarlyTiming[t] || checkGroove) {
+                        Line next = l;
+                        next.advance(x.nextNoise);
+                        float shift = Cell::unpack(playedCell(t, next.head)).timing * .03f;
+                        if (checkGroove)
+                            shift = sound(t, next.head, &src == &l ? next : src, true, &next).timing;
+                        if (shift < 0)
+                            x.earlyAt = 1.f + shift;
+                    }
                 }
-                if (a.frame % 1024 == 0 || restart || launched) {
+                if (doPreview) {
                     for (int j = 0; j < l.p[Length]; j++) {
                         auto s = sound(t, j, src, true, nullptr, true);
                         ui.notes[j].store(s.event.hit ? s.event.semi : 999, std::memory_order_relaxed);
-                        ui.ghost[j] = (s.why == SpaceRest || s.why == LandingRest || s.why == BreathRest ||
-                                       s.why == ReplyRest)
-                                          ? s.event.semi
-                                          : 999;
+                        ui.ghost[j].store((s.why == SpaceRest || s.why == LandingRest || s.why == BreathRest ||
+                                           s.why == ReplyRest)
+                                              ? s.event.semi
+                                              : 999,
+                                          std::memory_order_relaxed);
                         ui.vel[j].store(s.velocity, std::memory_order_relaxed);
                         ui.hits[j].store(s.repeats, std::memory_order_relaxed);
                     }
-                    ui.n = l.p[Length];
-                    ui.head = l.head;
-                    ui.sleeping = l.sleeping;
+                    ui.n.store(l.p[Length], std::memory_order_relaxed);
+                    ui.head.store(l.head, std::memory_order_relaxed);
+                    ui.sleeping.store(l.sleeping, std::memory_order_relaxed);
                 }
                 if (due[t])
-                    ui.head = l.head;
-                ui.pending = x.pending;
+                    ui.head.store(l.head, std::memory_order_relaxed);
+                if (ui.pending.load(std::memory_order_relaxed) != x.pending)
+                    ui.pending.store(x.pending, std::memory_order_relaxed);
             }
             float f = std::min(1., x.phase);
             bool retrigger = false;
@@ -748,18 +805,21 @@ struct Drift : Module {
                 gate = false;
             if (motion)
                 recordHit(t, gate, x.pitch, x.vel);
-            if (ui.gate.load() != gate)
-                ui.gate = gate;
+            if (liveGate[t] != gate) {
+                liveGate[t] = gate;
+                ui.gate.store(gate, std::memory_order_relaxed);
+            }
             float data[] = {x.pitch, gate ? float(l.p[drift::Level]) : 0.f, x.current - driftOffset,
                             run && !freeze && x.eos && f < .5f ? 10.f : 0.f, x.vel};
+            const bool hub = ((t + 1) & groupMask) == 0;
+            const int hubTrack = t | groupMask;
+            const int ch = t & groupMask;
             for (int c = 0; c < 5; c++) {
-                auto jack = [c](int track) { return c == 4 ? VelOut + track : 4 * track + c; };
-                auto& out = outputs[jack(t)];
-                bool hub = (t + 1) % group == 0;
-                out.setChannels(hub ? group : 1);
+                const int jackT = c == 4 ? VelOut + t : 4 * t + c;
+                const int jackHub = c == 4 ? VelOut + hubTrack : 4 * hubTrack + c;
                 if (!hub)
-                    out.setVoltage(data[c]);
-                outputs[jack(t / group * group + group - 1)].setVoltage(data[c], t % group);
+                    outputs[jackT].setVoltage(data[c]);
+                outputs[jackHub].setVoltage(data[c], ch);
             }
             if (motion) {
                 double advance = delta * rates[l.p[Rate]];

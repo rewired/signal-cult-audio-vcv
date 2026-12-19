@@ -59,11 +59,13 @@ struct Display:widget::TransparentWidget {
             for(auto& cache:previous)cache.valid=false;
         }
         if(m){
-            size_t count=m->scope.size();
-            while(count--){
-                auto sample=m->scope.shift();
-                if(sample.channel!=source)continue;
-                history[head]=sample;head=(head+1)%N;
+            Sample batch[256];
+            size_t got;
+            while((got=m->scope.shiftBuffer(batch,256))>0){
+                for(size_t i=0;i<got;i++){
+                    if(batch[i].channel!=source)continue;
+                    history[head]=batch[i];head=(head+1)%N;
+                }
             }
             for(int t=0;t<2;t++){
                 for(int i=0;i<N;i++){
@@ -78,12 +80,11 @@ struct Display:widget::TransparentWidget {
         if(!summed)updateCurve(front,v,gate);
         for(int ch=0;ch<channels;ch++){
             if((hidden&(1u<<ch))||(!summed&&ch==front))continue;
-            auto& view=m->view[ch];
-            if(!view.visible.load(std::memory_order_acquire))continue;
             float values[COUNT];
-            for(int i=0;i<COUNT;i++)values[i]=view.values[i].load(std::memory_order_relaxed);
-            values[TYPE]=roundf(values[TYPE]);
-            updateCurve(ch,values,view.gate.load(std::memory_order_relaxed));
+            bool chGate=false;
+            if(!m->view[ch].snapshot(values,chGate))continue;
+            values[TYPE]=roundf(safeClamp(values[TYPE],0.f,float(ModeCount-1)));
+            updateCurve(ch,values,chGate);
             if(previous[ch].visible)visibleCount++;
         }
     }
@@ -160,11 +161,14 @@ struct Display:widget::TransparentWidget {
         if(layer!=1)return;
         auto g=args.vg;
         float v[COUNT];
+        bool focusGate=true;
         int focus=m?m->foreground():0;
-        for(int i=0;i<COUNT;i++)v[i]=safeClamp(m?m->view[focus].values[i].load():defaults[i],0.f,i==TYPE?float(ModeCount-1):1.f);
+        if(m)m->view[focus].snapshot(v,focusGate);
+        else for(int i=0;i<COUNT;i++)v[i]=defaults[i];
+        for(int i=0;i<COUNT;i++)v[i]=safeClamp(v[i],0.f,i==TYPE?float(ModeCount-1):1.f);
         v[TYPE]=roundf(v[TYPE]);
         int mode=std::clamp(int(v[TYPE]),0,ModeCount-1);
-        update(v,!m||m->view[focus].gate.load(),focus);
+        update(v,focusGate,focus);
         auto col=voiceColor(front),muted=rgb(0x989891),grid=rgb(0x343432);
         // Bright response, quieter outline and translucent fill for each accent.
         static const int tones[][3]={
