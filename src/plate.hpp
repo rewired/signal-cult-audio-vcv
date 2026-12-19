@@ -44,37 +44,43 @@ inline NVGcolor rgb(int c) { return nvgRGB(c >> 16, c >> 8, c); }
 inline Plate* findPlate(int64_t id) {
     return id >= 0 ? dynamic_cast<Plate*>(APP->engine->getModule(id)) : nullptr;
 }
-struct PlateState {
-    std::string name;
-    int accent = -1;
-    int size = 0;
-    bool operator==(const PlateState& o) const {
-        return name == o.name && accent == o.accent && size == o.size;
-    }
-};
 struct PlateAction : history::ModuleAction {
-    PlateState before, after;
-    void apply(const PlateState& s) {
+    enum class Prop { Name, Accent, Size };
+    Prop prop = Prop::Name;
+    std::string beforeName, afterName;
+    int beforeInt = 0, afterInt = 0;
+    void apply(bool useAfter) {
         if (auto* p = findPlate(moduleId)) {
             {
                 std::lock_guard<std::mutex> lock(p->guard);
-                p->name = s.name;
-                p->accent = s.accent;
-                p->size = s.size;
+                if (prop == Prop::Name) p->name = useAfter ? afterName : beforeName;
+                else if (prop == Prop::Accent) p->accent = useAfter ? afterInt : beforeInt;
+                else p->size = useAfter ? afterInt : beforeInt;
             }
             p->revision.fetch_add(1, std::memory_order_release);
         }
     }
-    void undo() override { apply(before); }
-    void redo() override { apply(after); }
+    void undo() override { apply(false); }
+    void redo() override { apply(true); }
 };
-inline void commitPlateChange(Plate* p, const std::string& label, const PlateState& before, const PlateState& after) {
-    if (!p || before == after) return;
+inline void commitPlateName(Plate* p, const std::string& before, const std::string& after) {
+    if (!p || before == after || !APP || !APP->history) return;
+    auto* act = new PlateAction;
+    act->name = "rename plate";
+    act->moduleId = p->id;
+    act->prop = PlateAction::Prop::Name;
+    act->beforeName = before;
+    act->afterName = after;
+    APP->history->push(act);
+}
+inline void commitPlateInt(Plate* p, PlateAction::Prop prop, const std::string& label, int before, int after) {
+    if (!p || before == after || !APP || !APP->history) return;
     auto* act = new PlateAction;
     act->name = label;
     act->moduleId = p->id;
-    act->before = before;
-    act->after = after;
+    act->prop = prop;
+    act->beforeInt = before;
+    act->afterInt = after;
     APP->history->push(act);
 }
 struct Face : widget::TransparentWidget {
@@ -172,31 +178,47 @@ struct Field : ui::TextField {
     bool color;
     bool focus;
     bool initializing=true;
-    PlateState initial{};
-    bool hasInitial=false;
+    bool edited=false;
+    std::string initialName;
+    int initialAccent=-1;
     Field(Plate* p,bool color=false,bool focus=false):moduleId(p?p->id:-1),color(color),focus(focus) {
         box.size.x=205;
         placeholder=color?"Custom #RRGGBB":"Row name";
         std::string initialText;
+        bool hasPlate=false;
         if(p) {
             std::lock_guard<std::mutex> lock(p->guard);
-            initial={p->name, p->accent, p->size};
-            hasInitial=true;
-            initialText=color ? (p->accent<0?"":string::f("#%06X",p->accent)) : p->name;
+            if(!color) {
+                initialName=p->name;
+                initialText=p->name;
+            } else {
+                initialAccent=p->accent;
+                initialText=p->accent<0?"":string::f("#%06X",p->accent);
+            }
+            hasPlate=true;
         }
-        if(hasInitial) setText(initialText);
+        if(hasPlate) setText(initialText);
         initializing=false;
         selectAll();
     }
     ~Field() override {
-        if(!hasInitial) return;
+        if(!edited) return;
         if(auto* p=findPlate(moduleId)) {
-            PlateState after;
-            {
-                std::lock_guard<std::mutex> lock(p->guard);
-                after={p->name, p->accent, p->size};
+            if(!color) {
+                std::string afterName;
+                {
+                    std::lock_guard<std::mutex> lock(p->guard);
+                    afterName=p->name;
+                }
+                commitPlateName(p, initialName, afterName);
+            } else {
+                int afterAccent=-1;
+                {
+                    std::lock_guard<std::mutex> lock(p->guard);
+                    afterAccent=p->accent;
+                }
+                commitPlateInt(p, PlateAction::Prop::Accent, "change plate accent", initialAccent, afterAccent);
             }
-            commitPlateChange(p, color ? "change plate accent" : "rename plate", initial, after);
         }
     }
     void step() override {
@@ -208,17 +230,27 @@ struct Field : ui::TextField {
         if(initializing) return;
         auto* p=findPlate(moduleId);
         if(!p) return;
+        bool changed=false;
         {
             std::lock_guard<std::mutex> lock(p->guard);
-            if(!color) p->name=text;
-            else if(text.empty()) p->accent=-1;
-            else {
+            if(!color) {
+                p->name=text;
+                changed=true;
+            } else if(text.empty()) {
+                p->accent=-1;
+                changed=true;
+            } else {
                 auto hex=text.substr(text.size() && text[0]=='#'?1:0);
-                if(hex.size()==6 && hex.find_first_not_of("0123456789abcdefABCDEF")==std::string::npos)
+                if(hex.size()==6 && hex.find_first_not_of("0123456789abcdefABCDEF")==std::string::npos) {
                     p->accent=std::stoi(hex,nullptr,16);
+                    changed=true;
+                }
             }
         }
-        p->revision.fetch_add(1, std::memory_order_release);
+        if(changed) {
+            edited=true;
+            p->revision.fetch_add(1, std::memory_order_release);
+        }
     }
     void onAction(const ActionEvent& e) override {
         if(auto* overlay=getAncestorOfType<ui::MenuOverlay>()) overlay->requestDelete();
@@ -259,15 +291,14 @@ struct Panel : ModuleWidget {
                     },
                     [id,size]{
                         if(auto* m=findPlate(id)){
-                            PlateState before, after;
+                            int before=0;
                             {
                                 std::lock_guard<std::mutex> lock(m->guard);
-                                before={m->name, m->accent, m->size};
+                                before=m->size;
                                 m->size=size;
-                                after={m->name, m->accent, m->size};
                             }
                             m->revision.fetch_add(1, std::memory_order_release);
-                            commitPlateChange(m, "change plate size", before, after);
+                            commitPlateInt(m, PlateAction::Prop::Size, "change plate size", before, size);
                         }
                     }));
         }));
@@ -325,15 +356,14 @@ struct Panel : ModuleWidget {
                     },
                     [id,color]{
                         if(auto* m=findPlate(id)){
-                            PlateState before, after;
+                            int before=-1;
                             {
                                 std::lock_guard<std::mutex> lock(m->guard);
-                                before={m->name, m->accent, m->size};
+                                before=m->accent;
                                 m->accent=color;
-                                after={m->name, m->accent, m->size};
                             }
                             m->revision.fetch_add(1, std::memory_order_release);
-                            commitPlateChange(m, "change plate accent", before, after);
+                            commitPlateInt(m, PlateAction::Prop::Accent, "change plate accent", before, color);
                         }
                     }));
             }
