@@ -93,7 +93,7 @@ struct View {
             x = 1;
     }
 };
-struct Drift : Module {
+struct Drift : sc::ModuleBase {
     Voice v[8];
     View view[8];
     dsp::SchmittTrigger clockTrig, rstTrig, rollTrig;
@@ -107,7 +107,6 @@ struct Drift : Module {
     bool hasEarlyTiming[8]{};
     int seedCV = -1, seedTrack = -1;
     std::atomic<bool> frozen{false}, filling{false};
-    int angles[4];
     // Parameter values also index tables and fixed-size track buffers.
     int val(int i) {
         const auto* q = paramQuantities[i];
@@ -167,8 +166,6 @@ struct Drift : Module {
         clockTrig.process(0);
         rstTrig.process(0);
         rollTrig.process(0);
-        for (auto& a : angles)
-            a = random::u32() % 90;
         auto integer = [&](int i, int lo, int hi, int def, std::string name) {
             auto q = configParam(i, lo, hi, def, name);
             q->snapEnabled = true;
@@ -222,19 +219,12 @@ struct Drift : Module {
     }
     json_t* dataToJson() override {
         auto j = json_object();
-        auto a = json_array();
-        for (int x : angles)
-            json_array_append_new(a, json_integer(x));
-        json_object_set_new(j, "angles", a);
         writePerformance(j);
         return j;
     }
     void dataFromJson(json_t* j) override {
         resetPlayback();
         readPerformance(j);
-        if (auto a = json_object_get(j, "angles"))
-            for (int i = 0; i < 4; i++)
-                angles[i] = json_integer_value(json_array_get(a, i));
     }
     static inline float safeVoltage(float v, float lo, float hi) {
         return std::isfinite(v) ? clamp(v, lo, hi) : 0.f;

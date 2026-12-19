@@ -1,6 +1,8 @@
+SC_KIT_DIR ?= shared/kit
 SOURCES += src/plugin.cpp src/drift/plugin.cpp src/filtercult/plugin.cpp
 DISTRIBUTABLES += res licenses LICENSE NOTICES.md README.md README.de.md CHANGELOG.md examples/filtercult
 EXTRA_CXXFLAGS += -std=c++17
+include $(SC_KIT_DIR)/mk/signal-cult.mk
 include $(RACK_DIR)/plugin.mk
 
 # Keep Drift's compiler flags. Filter Cult needs C++20 and finite-value checks.

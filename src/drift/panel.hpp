@@ -373,53 +373,40 @@ struct Print : widget::TransparentWidget {
         window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-light.svg"));
     std::shared_ptr<window::Svg> dark =
         window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-dark.svg"));
+    std::shared_ptr<window::Svg> faviconLight =
+        window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-favicon-light.svg"));
+    std::shared_ptr<window::Svg> faviconDark =
+        window::Svg::load(asset::plugin(pluginInstance, "res/brand/signal-cult-favicon-dark.svg"));
     void drawBrand(NVGcontext* g, NVGcolor color) {
-        auto mark = settings::preferDarkPanels ? dark : light;
-        auto logo = [&](float x, float y, float height) {
-            if (!mark)
-                return;
-            float scale = height / mark->getSize().y;
-            nvgSave(g);
-            nvgTranslate(g, x, y - height / 2);
-            nvgScale(g, scale, scale);
-            mark->draw(g);
-            nvgRestore(g);
-        };
+        const bool isDark = settings::preferDarkPanels;
+        const auto& mark = isDark ? dark : light;
+        const auto& mini = isDark ? (faviconDark ? faviconDark : dark) : (faviconLight ? faviconLight : light);
         nvgSave(g);
-        logo(76, 21, 30);
-        static const std::string oxaniumPath = asset::plugin(pluginInstance, "res/brand/Oxanium-SemiBold.ttf");
-        auto font = APP->window->loadFont(oxaniumPath);
+        float signetW = 0.f;
+        if (mark)
+            signetW = sc::ui::drawSignet(g, *mark, Vec(76.f, 21.f), 30.f);
+        auto font = APP->window->loadFont(sc::ui::brandTitleFontPath(pluginInstance));
         nvgFontFaceId(g, (font ? font : APP->window->uiFont)->handle);
         nvgFontSize(g, 12.2f);
         nvgTextLetterSpacing(g, .8f);
         nvgTextAlign(g, NVG_ALIGN_LEFT | NVG_ALIGN_BASELINE);
         nvgFillColor(g, color);
-        nvgText(g, 111, 25.3f, "drift", nullptr);
-        logo(589, 368, 16);
-        static const std::string nunitoPath = asset::system("res/fonts/Nunito-Bold.ttf");
-        font = APP->window->loadFont(nunitoPath);
+        nvgText(g, 76.f + (signetW > 0.f ? signetW + 7.f : 0.f), 25.3f, "drift", nullptr);
+        float miniW = 0.f;
+        if (mini)
+            miniW = sc::ui::drawSignet(g, *mini, Vec(589.f, 368.f), 14.f);
+        font = APP->window->loadFont(sc::ui::brandFooterFontPath());
         nvgFontFaceId(g, (font ? font : APP->window->uiFont)->handle);
         nvgFontSize(g, 8);
         nvgTextLetterSpacing(g, 1.1f);
         nvgTextAlign(g, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
         nvgFillColor(g, ink());
-        nvgText(g, 607, 368, "SIGNAL CULT AUDIO", nullptr);
+        nvgText(g, 589.f + (miniW > 0.f ? miniW + 5.f : 0.f), 368, "SIGNAL CULT AUDIO", nullptr);
         nvgRestore(g);
     }
     Drift* m = nullptr;
     void draw(const DrawArgs& args) override {
         auto g = args.vg;
-        for (int i = 0; i < 4; i++) {
-            nvgSave(g);
-            nvgTranslate(g, i % 2 ? box.size.x - 7.5 : 7.5, i > 1 ? 372.5 : 7.5);
-            circle(g, 0, 0, 6, rgb(0x101010));
-            circle(g, 0, -.4, 5.3, rgb(0x969698));
-            circle(g, 0, .4, 4.7, rgb(0x666669));
-            nvgRotate(g, (m ? m->angles[i] : i * 17) * .0174533f);
-            rect(g, -3.6, -.65, 7.2, 1.3, rgb(0x1a1a1b));
-            rect(g, -.65, -3.6, 1.3, 7.2, rgb(0x1a1a1b));
-            nvgRestore(g);
-        }
         auto color = accent(m);
         drawBrand(g, color);
         label(g, 36, 57, "SYNC", ink(), headerLabelSize);
@@ -482,6 +469,7 @@ struct DriftWidget : ModuleWidget {
         print->box.size = box.size;
         fb->addChild(print);
         addChild(fb);
+        sc::ui::addPanelScrews(*this, m);
         for (int i = 0; i < 2; i++) {
             auto bound = createParam<panel::RegisterField>({449.f + 44 * i, 2}, m, i ? RangeHigh : RangeLow);
             bound->upper = i;
@@ -489,7 +477,7 @@ struct DriftWidget : ModuleWidget {
             addParam(bound);
         }
         for (auto p : panel::inputPlaces)
-            addInput(createInputCentered<PJ301MPort>({p.x, p.y}, m, p.id));
+            addInput(createInputCentered<sc::ui::InputPort>({p.x, p.y}, m, p.id));
         for (auto p : panel::buttons) {
             auto b = createParam<panel::KeyButton>({p.x - 10, p.y - 10}, m, p.id);
             b->box.size = {20, 20};
@@ -497,10 +485,10 @@ struct DriftWidget : ModuleWidget {
             b->name = p.label;
             addParam(b);
         }
-        addOutput(createOutputCentered<PJ301MPort>({panel::clockOutX, 17}, m, 32));
+        addOutput(createOutputCentered<sc::ui::OutputPort>({panel::clockOutX, 17}, m, 32));
         for (int t = 0; t < 8; t++) {
             float y = 66 + 38 * t;
-            addInput(createInputCentered<PJ301MPort>({91, y}, m, 5 + t));
+            addInput(createInputCentered<sc::ui::InputPort>({91, y}, m, 5 + t));
             auto dial = createParamCentered<panel::Dial>({122, y}, m, trackParamId(0, t));
             dial->c = t;
             addParam(dial);
@@ -515,8 +503,8 @@ struct DriftWidget : ModuleWidget {
             field->title = panelNames[Seed + t];
             addParam(field);
             for (int c = 0; c < 5; c++)
-                addOutput(createOutputCentered<PJ301MPort>({panel::outputX(c), y}, m,
-                                                           c == 4 ? VelOut + t : t * 4 + c));
+                addOutput(createOutputCentered<sc::ui::OutputPort>({panel::outputX(c), y}, m,
+                                                                   c == 4 ? VelOut + t : t * 4 + c));
         }
         auto field = [&](int i, float x, float w, std::string title) {
             auto f = createParam<panel::Field>({x + 60, 358}, m, i);

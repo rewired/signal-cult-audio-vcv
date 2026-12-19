@@ -96,7 +96,7 @@ struct Tuning {
         return 127*v;
     }
 };
-struct FilterCult : Module {
+struct FilterCult : sc::ModuleBase {
     Channel channels[32];
     int active=0;
     bool stereoConnected=false;
@@ -160,7 +160,6 @@ struct FilterCult : Module {
     SpscRing<Sample,16384> scope;
 
     std::atomic<bool> notes{false};
-    int angles[4];
     int divider=0;
     FilterCult() {
         config(COLOR+1,NOTE+1,2);
@@ -170,7 +169,6 @@ struct FilterCult : Module {
         }
         attackCoeff=1.f/(1.f+48000.f*.0008f);
         releaseCoeff=1.f/(1.f+48000.f*.004f);
-        for(int& a:angles)a=random::u32()%90;
         std::vector<std::string> names;
         for(int i=0;i<ModeCount;i++)names.push_back(modeName(i));
         configSwitch(TYPE,0,ModeCount-1,defaults[TYPE],titles[TYPE],names);
@@ -192,19 +190,15 @@ struct FilterCult : Module {
         configBypass(LEFT,0); configBypass(RIGHT,1);
     }
     json_t* dataToJson() override {
-        auto j=json_object(), a=json_array();
+        auto j=json_object();
         json_object_set_new(j,"hiddenVoices",json_integer(hidden.load()));
         json_object_set_new(j,"notes",json_boolean(notes.load()));
-        for(int angle:angles)json_array_append_new(a,json_integer(angle));
-        json_object_set_new(j,"angles",a);
         return j;
     }
     void dataFromJson(json_t* j) override {
         hidden=json_integer_value(json_object_get(j,"hiddenVoices"))&0xffffu;
         selected=-1;
         notes=json_is_true(json_object_get(j,"notes"));
-        auto a=json_object_get(j,"angles");
-        for(int i=0;i<4;i++)if(auto v=json_array_get(a,i))angles[i]=((int(json_integer_value(v))%90)+90)%90;
     }
     void onSampleRateChange(const SampleRateChangeEvent& e) override {
         attackCoeff=1.f/(1.f+e.sampleRate*.0008f);

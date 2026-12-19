@@ -7,7 +7,7 @@ on:
       - 'docs/**'
       - 'src/filtercult/**'
       - 'examples/**'
-      - 'res/brand/**'
+      - 'shared'
       - 'licenses/**'
       - 'LICENSE'
       - 'NOTICES.md'
@@ -29,7 +29,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: python3 docs/build.py --site _site
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Audio Hub, Drift, Plate and Filter Cult manuals
+        run: python3 docs/build.py --site _site
+      - name: Verify shared-template Plate manual with Playwright QA gate
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node shared/kit/docs/check_manual.cjs --site _site/plate
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

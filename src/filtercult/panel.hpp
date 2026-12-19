@@ -202,27 +202,8 @@ struct Ring:app::Knob {
 
 struct Print:widget::TransparentWidget {
     FilterCult* m=nullptr;
-    std::shared_ptr<window::Svg> light=window::Svg::load(asset::plugin(pluginInstance,"res/brand/signal-cult-light.svg"));
-    std::shared_ptr<window::Svg> dark=window::Svg::load(asset::plugin(pluginInstance,"res/brand/signal-cult-dark.svg"));
     void draw(const DrawArgs& args) override {
         auto g=args.vg;
-        for(int i=0;i<4;i++){
-            nvgSave(g);nvgTranslate(g,i%2?442.5:7.5,i>1?372.5:7.5);
-            circle(g,0,0,6,rgb(0x101010));circle(g,0,-.4,5.3,rgb(0x969698));circle(g,0,.4,4.7,rgb(0x666669));
-            nvgRotate(g,(m?m->angles[i]:i*17)*.0174533f);
-            line(g,-3.6,0,3.6,0,rgb(0x1a1a1b),1.3);line(g,0,-3.6,0,3.6,rgb(0x1a1a1b),1.3);nvgRestore(g);
-        }
-        auto mark=settings::preferDarkPanels?dark:light;
-        if(mark){
-            nvgSave(g);nvgTranslate(g,20,6);float scale=30/mark->getSize().y;nvgScale(g,scale,scale);
-            mark->draw(g);nvgRestore(g);
-        }
-        auto font=APP->window->loadFont(asset::plugin(pluginInstance,"res/brand/Oxanium-SemiBold.ttf"));
-        nvgSave(g);
-        nvgFontFaceId(g,(font?font:APP->window->uiFont)->handle);nvgFontSize(g,15);nvgTextLetterSpacing(g,.8);
-        nvgTextAlign(g,NVG_ALIGN_LEFT|NVG_ALIGN_MIDDLE);nvgFillColor(g,ink());nvgText(g,56,22,"filter cult",nullptr);
-        nvgTextLetterSpacing(g,1.1);label(g,225,368,"SIGNAL CULT AUDIO",ink(),8);
-        nvgRestore(g);
         label(g,25,260,"NOTE",ink(),9);
         label(g,25,315,"GATE",ink(),9);
         for(int j=0;j<2;j++){
@@ -249,6 +230,8 @@ struct FilterWidget:ModuleWidget {
     FilterWidget(FilterCult* m){
         setModule(m);
         setPanel(createPanel(asset::plugin(pluginInstance,"res/FilterCult.svg"),asset::plugin(pluginInstance,"res/FilterCult-dark.svg")));
+        sc::ui::addPanelScrews(*this, m);
+        sc::ui::addPanelBrand(*this, pluginInstance, "filter cult", 20.f, 220.f, true, "SIGNAL CULT AUDIO");
         auto print=new Print;print->m=m;print->box.size=box.size;addChild(print);
         auto browse=createWidgetCentered<BrowseButton>({225,62});browse->m=m;addChild(browse);
         for(int dir:{-1,1}){
@@ -268,13 +251,13 @@ struct FilterWidget:ModuleWidget {
             auto dial=createParamCentered<Dial>({x,282},m,i);
             if(i==TYPE){dial->snap=true;dial->smooth=false;}
             addParam(dial);
-            addInput(createInputCentered<PJ301MPort>({x,337},m,i));
+            addInput(createInputCentered<sc::ui::InputPort>({x,337},m,i));
         }
-        addInput(createInputCentered<PJ301MPort>({25,282},m,NOTE));
-        addInput(createInputCentered<PJ301MPort>({25,337},m,GATE));
+        addInput(createInputCentered<sc::ui::InputPort>({25,282},m,NOTE));
+        addInput(createInputCentered<sc::ui::InputPort>({25,337},m,GATE));
         for(int i=0;i<2;i++){
-            addInput(createInputCentered<PJ301MPort>({60,282.f+55*i},m,LEFT+i));
-            addOutput(createOutputCentered<PJ301MPort>({424,282.f+55*i},m,i));
+            addInput(createInputCentered<sc::ui::InputPort>({60,282.f+55*i},m,LEFT+i));
+            addOutput(createOutputCentered<sc::ui::OutputPort>({424,282.f+55*i},m,i));
         }
     }
     void appendContextMenu(Menu* menu) override {
