@@ -5,7 +5,9 @@ import argparse, base64, hashlib, json, re, shutil, tempfile, zipfile
 from urllib.parse import quote
 args=argparse.ArgumentParser()
 args.add_argument('--site',type=Path,help='Build the online manual here, with separate media')
-site=args.parse_args().site
+args.add_argument('--manuals-only',action='store_true',help='Skip release packaging')
+args=args.parse_args()
+site=args.site
 if site:
     site.mkdir(exist_ok=True,parents=True)
 root=Path(__file__).resolve().parents[1]
@@ -63,6 +65,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@',read(root/'docs/entry.css')).replace('@@INSTALL@@',read(root/'docs/install.html'))
 
 html=read(docs/'guide.in.html').replace('@@HOME@@', '../' if site else 'https://rewired.github.io/signal-cult-audio-vcv/')
+html=html.replace('@@PLATE_LINK@@','../plate/#tour' if site else 'Plate.html#tour')
 html=html.replace('@@FILTER_LINK@@','../filtercult/#tour' if site else 'FilterCult.html#tour')
 for key,value in reversed(assets.items()):
     html=html.replace('@@'+key+'@@',value)
@@ -77,6 +80,9 @@ if site:
 else:
     (root/'Drift.html').write_text(html,encoding='utf-8')
 print(f'Manual · {len(html):,} characters')
+
+from runpy import run_path
+run_path(str(root/'docs/plate/build.py'))['build'](site)
 
 # Build both manuals under one Pages deployment. Keep Drift's existing URLs.
 import subprocess, sys
@@ -93,12 +99,12 @@ def sha256(path):
             digest.update(chunk)
     return digest.hexdigest()
 
-if not site:
+if not site and not args.manuals_only:
     version=manifest['internalVersion']
     release=root/'release'/f'v{version}'
     release.mkdir(parents=True,exist_ok=True)
     prefix=f'SignalCultAudio-{version}'
-    manuals={name:f'{prefix}-{name}-Manual.html' for name in ('Drift','FilterCult')}
+    manuals={name:f'{prefix}-{name}-Manual.html' for name in ('Drift','FilterCult','Plate')}
     patches=sorted(examples.rglob('*.vcv'))
     with tempfile.TemporaryDirectory(dir=release) as folder:
         stage=Path(folder)

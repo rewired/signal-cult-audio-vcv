@@ -38,7 +38,7 @@ with open("build/clips.pcm","rb") as f:
 
 page=read("docs/filtercult/guide.in.html")
 page=page.replace("@@ENTRY_CSS@@",read("docs/entry.css")).replace("@@INSTALL@@",read("docs/install.html"))
-assets={"PALETTE":uri(Path("docs/signal cult.vcvm").read_bytes(),"application/json","signal cult.vcvm"),"HOME":"../" if site else "https://rewired.github.io/signal-cult-audio-vcv/","DRIFT_LINK":"../drift/#all" if site else "Drift.html#all","CSS":read("docs/filtercult/drift.css")+read("docs/filtercult/guide.css"),"JS":read("docs/filtercult/guide.js"),
+assets={"PLATE_LINK":"../plate/#tour" if site else "Plate.html#tour","PALETTE":uri(Path("docs/signal cult.vcvm").read_bytes(),"application/json","signal cult.vcvm"),"HOME":"../" if site else "https://rewired.github.io/signal-cult-audio-vcv/","DRIFT_LINK":"../drift/#all" if site else "Drift.html#all","CSS":read("docs/filtercult/drift.css")+read("docs/filtercult/guide.css"),"JS":read("docs/filtercult/guide.js"),
         "VERSION":json.loads(read("plugin.json"))["internalVersion"],"DATA":json.dumps(rows),
         "NOTICES":''.join('<details><summary>'+p.name+'</summary><pre>'+html.escape(read(p))+'</pre></details>' for p in [Path("LICENSE"),*sorted(Path("licenses").glob("*.txt"))]),
         "CURVES":json.dumps(curves),"CLIPS":json.dumps(clips)}

@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.12 · Plate
+
+Label instrument rows with the new 4 HP Plate. Double-click to name a row. Right-click to select its modules, change the accent or jump to another Audio or Video Plate. Existing patches need no migration.
+
 ## v0.0.11 · Plugin author
 
 The Rack manifest now lists Signal Cult as the author. Module IDs, controls and patch compatibility are unchanged from v0.0.10.

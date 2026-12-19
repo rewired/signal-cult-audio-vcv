@@ -2,7 +2,7 @@
   "slug": "SignalCultAudio",
   "name": "Signal Cult Audio",
   "brand": "Signal Cult Audio",
-  "version": "2.0.0.11",
+  "version": "2.0.0.12",
   "license": "GPL-3.0-or-later",
   "author": "Signal Cult",
   "modules": [
@@ -29,9 +29,18 @@
         "Spectrum analyzer"
       ],
       "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/filtercult/#tour"
+    },
+    {
+      "slug": "Plate",
+      "manualUrl": "https://rewired.github.io/signal-cult-audio-vcv/plate/",
+      "name": "Plate",
+      "description": "4 HP editable row label with row selection and navigation",
+      "tags": [
+        "Blank"
+      ]
     }
   ],
-  "internalVersion": "0.0.11",
+  "internalVersion": "0.0.12",
   "pluginUrl": "https://github.com/rewired/signal-cult-audio-vcv",
   "sourceUrl": "https://github.com/rewired/signal-cult-audio-vcv",
   "changelogUrl": "https://github.com/rewired/signal-cult-audio-vcv/blob/main/CHANGELOG.md",
