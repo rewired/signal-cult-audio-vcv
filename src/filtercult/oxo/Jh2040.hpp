@@ -56,7 +56,8 @@ private:
 
     static double Pair(double x) {
         // Odd Padé approximation of tanh over the useful differential range.
-        x = std::clamp(x, -5.0, 5.0);
+        // Clamp at 4.96 so Pair(x) stays strictly <= 1.0 and 1 - Pair(x)^2 >= 0.
+        x = std::isfinite(x) ? std::clamp(x, -4.96, 4.96) : 0.0;
         const double x2 = x * x;
         return x * (135135 + x2 * (17325 + x2 * (378 + x2))) /
             (135135 + x2 * (62370 + x2 * (3150 + x2 * 28)));
@@ -70,13 +71,13 @@ private:
             const double outputHigh = (1 - outputCoupling_) * (middle[3] - outputLow_);
             const double res = Pair(kResScale * (outputHigh - kResInputRatio * inputHigh));
             double incoming = input - loopGain * res / kResScale;
-            const double loopSlope = loopGain * (1 - res * res) * (1 - outputCoupling_);
+            const double loopSlope = loopGain * std::max(0.0, 1 - res * res) * (1 - outputCoupling_);
             std::array<double, 4> correction{}, feedback{};
             double carry = 0;
             double slope = -loopSlope;
             for (int i = 0; i < 4; ++i) {
                 const double current = Pair(kOtaScale * (incoming - middle[i]));
-                const double rate = step_ * (1 - current * current);
+                const double rate = step_ * std::max(0.0, 1 - current * current);
                 const double residual = pole_[i] + step_ * current / kOtaScale - middle[i];
                 correction[i] = carry = (residual + rate * carry) / (1 + rate);
                 feedback[i] = slope = rate * slope / (1 + rate);

@@ -278,6 +278,7 @@ struct FilterWidget:ModuleWidget {
     }
     void appendContextMenu(Menu* menu) override {
         auto m=static_cast<FilterCult*>(module);
+        if(!m)return;
         menu->addChild(new MenuSeparator);
         for(int id:{int(TYPE),COLOR}){
             auto q=static_cast<engine::SwitchQuantity*>(m->getParamQuantity(id));

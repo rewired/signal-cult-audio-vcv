@@ -331,8 +331,14 @@ struct Cell {
     static constexpr int chances[] = {-1, 0, 5, 10, 15, 20, 25, 33, 40, 50, 60, 67, 75, 80, 90, 100};
     static constexpr int lengths[] = {0, 5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 70, 80, 90, 95, 100};
     int pack() const {
-        int shift = timing < 0 ? timing + 16 : timing;
-        return pitch | (repeats << 8) | (velocity << 12) | (probability << 19) | (gate << 23) | (shift << 27);
+        unsigned p = unsigned(std::clamp(pitch, 0, 255)) & 255u;
+        unsigned rep = unsigned(std::clamp(repeats, 0, 8)) & 15u;
+        unsigned vel = unsigned(std::clamp(velocity, 0, 100)) & 127u;
+        unsigned prob = unsigned(std::clamp(probability, 0, 15)) & 15u;
+        unsigned g = unsigned(std::clamp(gate, 0, 15)) & 15u;
+        int t = std::clamp(timing, -7, 7);
+        unsigned shift = unsigned(t < 0 ? t + 16 : t) & 15u;
+        return int(p | (rep << 8) | (vel << 12) | (prob << 19) | (g << 23) | (shift << 27));
     }
     static Cell unpack(int word) {
         int shift = (word >> 27) & 15;
@@ -512,6 +518,8 @@ inline std::string explain(int why) {
         "WRITTEN REST",   "PROBABILITY", "OUT OF RANGE", "CYCLE CHANCE", "MUTED",      "OTHER SOLO",
         "FILL BREAK",     "TRANSITION",  "LEAVE SPACE",  "LAND ON REST", "WAITING",    "BREATH",
         "DIALOGUE",       "MEMORY",      "ENSEMBLE"};
+    if (why < 0)
+        return names[0];
     return why >= RuleMiss ? ruleName(why - RuleMiss) : names[why];
 }
 struct Sound {

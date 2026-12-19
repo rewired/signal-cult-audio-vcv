@@ -41,8 +41,7 @@ public:
 
     void Select(int mode) {
         if (mode == mode_) return;
-        if (mode == kJh2040 || mode == kAcidDiode || mode_ == kAcidDiode ||
-            mode == kNjm2069Low24 || mode_ == kNjm2069Low24) cutoff_ = -1000;
+        cutoff_ = -1000;
         mode_ = mode;
         Reset();
     }
@@ -214,8 +213,8 @@ private:
         static constexpr double hz[5][3] = {
             {800, 1150, 2900}, {470, 1850, 2600}, {285, 2200, 3100}, {490, 850, 2750}, {310, 650, 2300}
         };
-        const double vowel = shape * 4;
-        const int index = std::min(int(vowel), 3);
+        const double vowel = std::isfinite(shape) ? std::clamp(shape, 0.0, 1.0) * 4.0 : 0.0;
+        const int index = std::clamp(int(vowel), 0, 3);
         const double shift = std::clamp(hz_ / 720, 0.25, 4.0);
         const double d = std::lerp(0.44, 0.11, resonance);
         double out = 0;
@@ -250,7 +249,8 @@ private:
     }
 
     double Read(double samples) const {
-        const double distance = std::clamp(samples, 1.0, double(delay_.size() - 2));
+        if (delay_.size() < 4) return 0.0;
+        const double distance = std::isfinite(samples) ? std::clamp(samples, 1.0, double(delay_.size() - 2)) : 1.0;
         const size_t lag = size_t(distance);
         const auto tap = [&](size_t offset) {
             if (offset > valid_) return 0.0;
@@ -261,6 +261,7 @@ private:
         return std::lerp(tap(lag), tap(lag + 1), distance - lag);
     }
     void Write(double x) {
+        if (delay_.empty()) return;
         delay_[write_] = float(x);
         if (++write_ == delay_.size()) write_ = 0;
         if (valid_ < delay_.size()) ++valid_;

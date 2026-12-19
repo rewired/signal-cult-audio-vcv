@@ -161,9 +161,9 @@ struct Display:widget::TransparentWidget {
         auto g=args.vg;
         float v[COUNT];
         int focus=m?m->foreground():0;
-        for(int i=0;i<COUNT;i++)v[i]=m?m->view[focus].values[i].load():defaults[i];
+        for(int i=0;i<COUNT;i++)v[i]=safeClamp(m?m->view[focus].values[i].load():defaults[i],0.f,i==TYPE?float(ModeCount-1):1.f);
         v[TYPE]=roundf(v[TYPE]);
-        int mode=v[TYPE];
+        int mode=std::clamp(int(v[TYPE]),0,ModeCount-1);
         update(v,!m||m->view[focus].gate.load(),focus);
         auto col=voiceColor(front),muted=rgb(0x989891),grid=rgb(0x343432);
         // Bright response, quieter outline and translucent fill for each accent.
@@ -389,9 +389,11 @@ struct CurveDrag:widget::Widget {
     void drawLayer(const DrawArgs& args,int layer) override {
         auto m=display->m;
         if(layer!=1||!m||display->summed||(!hover&&!dragging))return;
-        float hz=18*exp2f(10*m->shown(CUT));
-        float x=std::clamp(box.size.x*log10f(hz/20)/3,0.f,box.size.x);
-        float y=box.size.y-box.size.y/104*display->traces[2+display->front][std::lround(x)];
+        float cut=safeClamp(m->shown(CUT),0.f,1.f);
+        float hz=18*exp2f(10*cut);
+        float x=safeClamp(box.size.x*log10f(hz/20)/3,0.f,box.size.x);
+        int xi=std::clamp(int(std::lround(x)),0,Display::W);
+        float y=box.size.y-box.size.y/104*display->traces[2+display->front][xi];
         auto col=display->voiceColor(display->front);
         auto g=args.vg;
         circle(g,x,y,dragging?5:4,rgb(0x10100e));

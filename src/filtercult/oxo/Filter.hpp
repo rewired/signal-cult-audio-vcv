@@ -59,8 +59,9 @@ public:
     struct LimitCell { double gain, slope; };
     double LimitGain(double e) const { return LimitGain(limit_.data(), e); }
     static OXO_INLINE double LimitGain(const LimitCell *limit, double e) {
+        if (!limit || !std::isfinite(e) || e <= 0.0) return 1.0;
         const double x = std::min(e, kLimitMax) * kLimitSteps;
-        const int i = int(x);
+        const int i = std::clamp(int(x), 0, int(kLimitMax * kLimitSteps));
         const auto &cell = limit[i];
         return cell.gain + cell.slope * (x - i);
     }
@@ -69,8 +70,10 @@ public:
     const double *LadderATable() const { return ladderA_.data(); }
     const double *CompTable() const { return comp_.data(); }
     static OXO_INLINE double At(const double *table, double knob) {
-        const double x = std::clamp(knob, 0.0, 127.0) * kSteps;
-        const int i = std::min(int(x), kSize - 2);
+        if (!table) return 0.0;
+        const double safe = std::isfinite(knob) ? std::clamp(knob, 0.0, 127.0) : 0.0;
+        const double x = safe * kSteps;
+        const int i = std::clamp(int(x), 0, kSize - 2);
         const double t = x - i;
         return table[i] + (table[i + 1] - table[i]) * t;
     }
@@ -93,7 +96,7 @@ private:
         for (int k = 0; k < kSize; ++k) {
             const double knob = std::min(double(k) / kSteps, 127.0);
             const double hz = 16.7 * std::exp2(std::min(knob, 125.0) / 12.624);
-            svfF_[k] = 2.0 * std::sin(M_PI * std::min(hz, sr) / (2.0 * sr));
+            svfF_[k] = std::min(1.20, 2.0 * std::sin(M_PI * std::min(hz, sr * 0.45) / (2.0 * sr)));
             const int i = std::min(int(knob), 126);
             const double t = knob - i;
             const double lhz = std::exp(std::log(tables::kLadderCutoffHz[i]) * (1 - t) +
@@ -173,9 +176,11 @@ public:
     // bit for bit) is re-read only when the cutoff leaves it: a moving cutoff
     // (filter env, LFO) mostly stays in one for many samples.
     OXO_INLINE void SetSvfCutoff(double cutoffKnob) {
-        const double x = std::clamp(cutoffKnob, 0.0, 127.0) * FilterTables::kSteps;
+        if (!svfTable_) return;
+        const double safe = std::isfinite(cutoffKnob) ? std::clamp(cutoffKnob, 0.0, 127.0) : 0.0;
+        const double x = safe * FilterTables::kSteps;
         if (!(x >= svfCell_ && x < svfCell_ + 1.0)) {
-            const int i = std::min(int(x), FilterTables::kSize - 2);
+            const int i = std::clamp(int(x), 0, FilterTables::kSize - 2);
             svfCell_ = i, svfBase_ = svfTable_[i], svfSlope_ = svfTable_[i + 1] - svfTable_[i];
         }
         svfF_ = svfBase_ + svfSlope_ * (x - svfCell_);
@@ -183,9 +188,10 @@ public:
     template<class Resonance>
     OXO_INLINE void SetSvfRes(int type, Resonance res) {
         type_ = type;
-        if (res != svfRes_) {
-            const double r = res / 127.0;
-            svfRes_ = res;
+        const double safeRes = std::isfinite(double(res)) ? std::clamp(double(res), 0.0, 127.0) : 0.0;
+        if (safeRes != svfRes_) {
+            const double r = safeRes / 127.0;
+            svfRes_ = safeRes;
             svfD_ = std::max(1.0 - r, 0.0);
             svfG_ = 1.0 - 0.7 * r;
         }
@@ -194,15 +200,18 @@ public:
     template<class Resonance>
     OXO_INLINE void SetLadder(double cutoffKnob, Resonance res) {
         type_ = 1;
-        const double x = std::clamp(cutoffKnob, 0.0, 127.0) * FilterTables::kSteps;
+        if (!ladderATable_ || !compTable_) return;
+        const double safe = std::isfinite(cutoffKnob) ? std::clamp(cutoffKnob, 0.0, 127.0) : 0.0;
+        const double safeRes = std::isfinite(double(res)) ? std::clamp(double(res), 0.0, 127.0) : 0.0;
+        const double x = safe * FilterTables::kSteps;
         if (!(x >= ladderCell_ && x < ladderCell_ + 1.0)) {
-            const int i = std::min(int(x), FilterTables::kSize - 2);
+            const int i = std::clamp(int(x), 0, FilterTables::kSize - 2);
             ladderCell_ = i, ladderABase_ = ladderATable_[i], ladderASlope_ = ladderATable_[i + 1] - ladderATable_[i];
             compBase_ = compTable_[i], compSlope_ = compTable_[i + 1] - compTable_[i];
         }
         const double t = x - ladderCell_, comp = compBase_ + compSlope_ * t;
         ladderA_ = ladderABase_ + ladderASlope_ * t;
-        ladderK_ = std::max(0.0, 0.0297 * res - 0.076) * comp;
+        ladderK_ = std::max(0.0, 0.0297 * safeRes - 0.076) * comp;
     }
     // LPDL
     void SetDiode(double cutoffKnob, int res) {
@@ -320,7 +329,9 @@ private:
 
     void InterpolateDiode(double cutoffKnob, double res) {
         type_ = 4;
-        const int low = std::min(int(res), 126);
+        cutoffKnob = std::isfinite(cutoffKnob) ? std::clamp(cutoffKnob, 0.0, 127.0) : 0.0;
+        res = std::isfinite(res) ? std::clamp(res, 0.0, 127.0) : 0.0;
+        const int low = std::clamp(int(res), 0, 126);
         const bool sameCutoff = diodeModLow_ >= 0 && std::fabs(cutoffKnob - diodeModCutoff_) < 0.125;
         if (!sameCutoff || low != diodeModLow_) {
             if (!sameCutoff) diodeModCutoff_ = cutoffKnob;
@@ -373,8 +384,8 @@ private:
         diodeCut_ = cutoffKnob;
         const int ri = diodeResRow_;
         const double rt = diodeResFraction_;
-        const double c = std::clamp(cutoffKnob, 0.0, 127.0) / 4.0;
-        const int ci = std::min(int(c), 30);
+        const double c = (std::isfinite(cutoffKnob) ? std::clamp(cutoffKnob, 0.0, 127.0) : 0.0) / 4.0;
+        const int ci = std::clamp(int(c), 0, 30);
         const double ct = c - ci; // > 1 above knob 124: extrapolates the last step
         const auto at = [&](const float *t) {
             auto row = [&](int r) {

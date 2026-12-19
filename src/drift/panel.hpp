@@ -6,6 +6,9 @@ constexpr float parameterLabelSize = 9.5f;
 using signalcult::circle;
 using signalcult::ink;
 using signalcult::rgb;
+inline Drift* findDrift(int64_t id) {
+    return id >= 0 ? dynamic_cast<Drift*>(APP->engine->getModule(id)) : nullptr;
+}
 NVGcolor accent(Drift* m, bool glass = false) {
     return signalcult::paletteColor(m ? m->val(Color) : 4, glass);
 }
@@ -60,21 +63,30 @@ struct Field : app::Knob {
             return;
         auto menu = createMenu();
         auto m = static_cast<Drift*>(module);
+        int64_t id = m->id;
         int param = paramId;
+        int sel = m->val(Selected);
         for (int i = 0; i < int(options.size()); i++)
             menu->addChild(createCheckMenuItem(
-                options[i], "", [=]() { return m->val(param) == i; },
-                [=]() {
+                options[i], "",
+                [id, param, i]() {
+                    auto* d = findDrift(id);
+                    return d && d->val(param) == i;
+                },
+                [id, param, i]() {
+                    auto* d = findDrift(id);
+                    if (!d)
+                        return;
                     auto h = new history::ParamChange;
                     h->name = "change setting";
-                    h->moduleId = m->id;
+                    h->moduleId = d->id;
                     h->paramId = param;
-                    h->oldValue = m->val(param);
+                    h->oldValue = d->val(param);
                     h->newValue = i;
-                    m->params[param].setValue(i);
+                    d->params[param].setValue(i);
                     APP->history->push(h);
                 },
-                control == Follow && i == m->val(Selected) + 1));
+                control == Follow && i == sel + 1));
     }
     void draw(const DrawArgs& args) override {
         auto g = args.vg;
@@ -274,7 +286,7 @@ struct Lane : widget::OpaqueWidget {
             rect(g, 10, 5, 10, 2, col);
         if (follow)
             label(g, 15, 29, "<" + std::to_string(follow), col, 9, NVG_ALIGN_CENTER, true);
-        int n = m ? m->view[t].n.load() : 16, head = m ? m->view[t].head.load() : t + 2;
+        int n = std::clamp(m ? m->view[t].n.load() : 16, 1, 64), head = m ? m->view[t].head.load() : t + 2;
         int job = m ? m->val(Ensemble + t) : 0;
         if (job)
             label(g, 46, 9, jobs[job], dim ? rgb(0x909095) : white, 9, NVG_ALIGN_CENTER, true);
@@ -497,20 +509,28 @@ struct DriftWidget : ModuleWidget {
         auto m = static_cast<Drift*>(module);
         if (!m)
             return;
+        int64_t modId = m->id;
         auto choice = [&](int i, std::string name, std::vector<std::string> labels) {
             menu->addChild(createIndexSubmenuItem(
-                name, labels, [=]() { return m->val(i); },
-                [=](size_t x) {
-                    int before = m->val(i);
+                name, labels,
+                [modId, i]() {
+                    auto* d = panel::findDrift(modId);
+                    return d ? d->val(i) : 0;
+                },
+                [modId, i, name](size_t x) {
+                    auto* d = panel::findDrift(modId);
+                    if (!d)
+                        return;
+                    int before = d->val(i);
                     if (before == int(x))
                         return;
                     auto h = new history::ParamChange;
                     h->name = "change " + name;
-                    h->moduleId = m->id;
+                    h->moduleId = d->id;
                     h->paramId = i;
                     h->oldValue = before;
                     h->newValue = x;
-                    m->params[i].setValue(x);
+                    d->params[i].setValue(x);
                     APP->history->push(h);
                 }));
         };
@@ -528,33 +548,50 @@ struct DriftWidget : ModuleWidget {
         int t = m->val(Selected);
         menu->addChild(
             createMenuLabel("Track " + std::to_string(t + 1) + " / " + jobs[m->val(Ensemble + t)]));
-        auto pick = [=](Menu* sub, int id, std::string name, std::vector<std::string> items) {
+        auto pick = [modId](Menu* sub, int id, std::string name, std::vector<std::string> items) {
             sub->addChild(createIndexSubmenuItem(
-                name, items, [=]() { return m->val(id); },
-                [=](size_t i) { panel::setValue(m, id, int(i)); }));
+                name, items,
+                [modId, id]() {
+                    auto* d = panel::findDrift(modId);
+                    return d ? d->val(id) : 0;
+                },
+                [modId, id](size_t i) {
+                    if (auto* d = panel::findDrift(modId))
+                        panel::setValue(d, id, int(i));
+                }));
         };
-        auto slider = [=](Menu* sub, int id) {
+        auto slider = [modId](Menu* sub, int id) {
+            auto* d = panel::findDrift(modId);
+            if (!d)
+                return;
             auto s = new ui::Slider;
-            s->quantity = m->getParamQuantity(id);
+            s->quantity = d->getParamQuantity(id);
             s->box.size.x = 290;
             sub->addChild(s);
         };
-        menu->addChild(createSubmenuItem("Start from", "", [=](Menu* sub) {
+        menu->addChild(createSubmenuItem("Start from", "", [modId, t](Menu* sub) {
+            auto* dm = panel::findDrift(modId);
+            if (!dm)
+                return;
             sub->addChild(createMenuLabel("Keeps written steps. Undo with Ctrl+Z."));
+            bool locked = dm->val(extra(t, Protect));
             auto start = [=](std::string title, int job, int rate, int gate, int air, int memory, int arp) {
                 sub->addChild(createMenuItem(
                     title, "",
-                    [=]() {
+                    [modId, t, job, rate, gate, air, memory, arp]() {
+                        auto* d = panel::findDrift(modId);
+                        if (!d)
+                            return;
                         auto h = new history::ComplexAction;
                         h->name = "set Drift starting point";
                         auto change = [&](int id, int value) {
                             auto c = new history::ParamChange;
-                            c->moduleId = m->id;
+                            c->moduleId = d->id;
                             c->paramId = id;
-                            c->oldValue = m->val(id);
+                            c->oldValue = d->val(id);
                             c->newValue = value;
                             h->push(c);
-                            m->params[id].setValue(value);
+                            d->params[id].setValue(value);
                         };
                         change(Ensemble + t, job);
                         change(trackParamId(t, Rate), rate);
@@ -567,7 +604,7 @@ struct DriftWidget : ModuleWidget {
                         change(Colour + t, 0);
                         APP->history->push(h);
                     },
-                    m->val(extra(t, Protect))));
+                    locked));
             };
             start("Steady bass", 1, 17, 60, 0, 0, 0);
             start("Returning lead", 2, 17, 72, 20, 65, 0);
@@ -577,11 +614,19 @@ struct DriftWidget : ModuleWidget {
             start("Syncopated pulse", 6, 19, 32, 28, 0, 0);
             start("Airy ornaments", 7, 20, 24, 44, 30, 0);
         }));
-        menu->addChild(createSubmenuItem("Ensemble", jobs[m->val(Ensemble + t)], [=](Menu* sub) {
+        menu->addChild(createSubmenuItem("Ensemble", jobs[m->val(Ensemble + t)], [modId, t, pick, slider](Menu* sub) {
+            auto* dm = panel::findDrift(modId);
+            if (!dm)
+                return;
             sub->addChild(createMenuLabel("Role shapes generated notes. Free restores them."));
             pick(sub, Ensemble + t, "Role", {jobs, jobs + 8});
-            sub->addChild(createSubmenuItem("Arp pattern", arpNames[m->val(ArpMode + t)], [=](Menu* arp) {
+            sub->addChild(createSubmenuItem("Arp pattern", arpNames[dm->val(ArpMode + t)], [modId, t](Menu* arp) {
+                auto* d = panel::findDrift(modId);
+                if (!d)
+                    return;
                 arp->addChild(createMenuLabel("Choose Arp as the track role to hear these"));
+                int curArp = d->val(ArpMode + t);
+                int seed = d->val(trackParamId(t, Seed));
                 for (int i = 0; i < 16; i++) {
                     if (i == 0 || i == 5 || i == 10)
                         arp->addChild(createMenuLabel(i == 0   ? "Directions"
@@ -589,10 +634,13 @@ struct DriftWidget : ModuleWidget {
                                                                : "Alternating notes"));
                     std::string path;
                     for (int j = 0; j < 8; j++)
-                        path += char('1' + arpIndex(i, j, 4, m->val(trackParamId(t, Seed))));
+                        path += char('1' + arpIndex(i, j, 4, seed));
                     arp->addChild(
-                        createMenuItem(std::string(m->val(ArpMode + t) == i ? "* " : "") + arpNames[i], path,
-                                       [=]() { panel::setValue(m, ArpMode + t, i); }));
+                        createMenuItem(std::string(curArp == i ? "* " : "") + arpNames[i], path,
+                                       [modId, t, i]() {
+                                           if (auto* x = panel::findDrift(modId))
+                                               panel::setValue(x, ArpMode + t, i);
+                                       }));
                 }
             }));
             slider(sub, ArpSpan + t);
@@ -608,7 +656,7 @@ struct DriftWidget : ModuleWidget {
             pick(sub, trackParamId(t, Follow), "Follow", {"Off", "1", "2", "3", "4", "5", "6", "7", "8"});
             pick(sub, Dialogue + t, "Conversation", {dialogues, dialogues + 6});
         }));
-        menu->addChild(createSubmenuItem("Melody & harmony", "", [=](Menu* sub) {
+        menu->addChild(createSubmenuItem("Melody & harmony", "", [t, pick, slider](Menu* sub) {
             pick(sub, Landing + t, "Land on", {"Off", "Root", "Third", "Rest"});
             pick(sub, PhraseAt + t, "Phrase length", {"2 steps", "4 steps", "8 steps", "16 steps"});
             pick(sub, SpaceFrom + t, "Leave space for",
@@ -627,10 +675,16 @@ struct DriftWidget : ModuleWidget {
             pick(sub, music(t, Relation), "Relate", {relations, relations + 5});
             slider(sub, music(t, Interaction));
         }));
-        menu->addChild(createSubmenuItem("Motif & evolution", "", [=](Menu* sub) {
-            int n = m->motifs[t].length;
+        menu->addChild(createSubmenuItem("Motif & evolution", "", [modId, t, pick, slider](Menu* sub) {
+            auto* dm = panel::findDrift(modId);
+            if (!dm)
+                return;
+            int n = dm->motifs[t].length;
             sub->addChild(createMenuItem(n ? "Replace motif" : "Remember current phrase",
-                                         string::f("%d steps", n), [=]() { m->send(SaveIdea, t); }));
+                                         string::f("%d steps", n), [modId, t]() {
+                                             if (auto* d = panel::findDrift(modId))
+                                                 d->send(SaveIdea, t);
+                                         }));
             pick(sub, music(t, Idea), "Transform", {transformations, transformations + 7});
             slider(sub, music(t, Fragment));
             slider(sub, music(t, TransposeIdea));
@@ -638,80 +692,120 @@ struct DriftWidget : ModuleWidget {
                 slider(sub, music(t, i));
             sub->addChild(createMenuLabel("Store a BANK scene to keep a variation"));
             sub->addChild(createMenuItem(
-                "Pin this version over current steps", "", [=]() { m->send(PrintIdea, t); },
-                m->val(extra(t, Protect))));
-            sub->addChild(createMenuItem("Clear motif", "", [=]() { m->send(EraseIdea, t); }, !n));
+                "Pin this version over current steps", "",
+                [modId, t]() {
+                    if (auto* d = panel::findDrift(modId))
+                        d->send(PrintIdea, t);
+                },
+                dm->val(extra(t, Protect))));
+            sub->addChild(createMenuItem(
+                "Clear motif", "",
+                [modId, t]() {
+                    if (auto* d = panel::findDrift(modId))
+                        d->send(EraseIdea, t);
+                },
+                !n));
         }));
-        menu->addChild(createSubmenuItem("Capture", "", [=](Menu* sub) {
-            auto& a = m->takes[t];
+        menu->addChild(createSubmenuItem("Capture", "", [modId, t, pick, slider](Menu* sub) {
+            auto* dm = panel::findDrift(modId);
+            if (!dm)
+                return;
+            auto& a = dm->takes[t];
             if (a.undo) {
                 sub->addChild(createMenuItem(
-                    "Undo Keep Take", "", [=]() { m->send(TakeAction, t, UndoTake); },
-                    m->val(extra(t, Protect))));
-                sub->addChild(
-                    createMenuItem("Forget undo point", "", [=]() { m->send(TakeAction, t, Discard); }));
+                    "Undo Keep Take", "",
+                    [modId, t]() {
+                        if (auto* d = panel::findDrift(modId))
+                            d->send(TakeAction, t, UndoTake);
+                    },
+                    dm->val(extra(t, Protect))));
+                sub->addChild(createMenuItem("Forget undo point", "", [modId, t]() {
+                    if (auto* d = panel::findDrift(modId))
+                        d->send(TakeAction, t, Discard);
+                }));
             } else if (!a.ready) {
                 sub->addChild(createMenuItem(
                     "Keep Take", "Last 2 bars > EDIT",
-                    [=]() {
-                        panel::setValue(m, Page, 1);
-                        m->send(TakeAction, t, Grab);
+                    [modId, t]() {
+                        if (auto* d = panel::findDrift(modId)) {
+                            panel::setValue(d, Page, 1);
+                            d->send(TakeAction, t, Grab);
+                        }
                     },
-                    m->recordedBars < 2));
+                    dm->recordedBars < 2));
                 for (int i = 0; i < 3; i++) {
-                    int end = m->finds[t][i].end, back = m->barNumber - end;
+                    int end = dm->finds[t][i].end, back = dm->barNumber - end;
                     if (end < 2 || back < 0 || back > 62 || end > 8000000)
                         continue;
                     sub->addChild(createMenuItem(i == 0   ? "Motif return"
                                                  : i == 1 ? "Rhythm change"
                                                           : "Root landing",
-                                                 string::f("Bars %d-%d", end - 1, end), [=]() {
-                                                     panel::setValue(m, Page, 1);
-                                                     m->send(TakeAction, t, 6 + end);
+                                                 string::f("Bars %d-%d", end - 1, end), [modId, t, end]() {
+                                                     if (auto* d = panel::findDrift(modId)) {
+                                                         panel::setValue(d, Page, 1);
+                                                         d->send(TakeAction, t, 6 + end);
+                                                     }
                                                  }));
                 }
             } else
-                sub->addChild(
-                    createMenuItem("Compare take in EDIT", "", [=]() { panel::setValue(m, Page, 1); }));
+                sub->addChild(createMenuItem("Compare take in EDIT", "", [modId]() {
+                    if (auto* d = panel::findDrift(modId))
+                        panel::setValue(d, Page, 1);
+                }));
             sub->addChild(new ui::MenuSeparator);
             pick(sub, RecordExternal, "Record", {"Drift outputs", "CHRD pitch + FILL IN gate"});
-            sub->addChild(createMenuLabel(string::f("%d complete bars / 64", m->recordedBars.load())));
+            sub->addChild(createMenuLabel(string::f("%d complete bars / 64", dm->recordedBars.load())));
             slider(sub, CaptureBack);
             slider(sub, CaptureBars);
             sub->addChild(createMenuLabel("Store a BANK scene first to keep the original"));
             sub->addChild(createMenuItem(
-                "Replace track with captured bars", "", [=]() { m->send(RecallBars, t); },
-                a.ready || m->val(extra(t, Protect))));
+                "Replace track with captured bars", "",
+                [modId, t]() {
+                    if (auto* d = panel::findDrift(modId))
+                        d->send(RecallBars, t);
+                },
+                a.ready || dm->val(extra(t, Protect))));
         }));
-        menu->addChild(createSubmenuItem("Arrangement", "", [=](Menu* sub) {
+        menu->addChild(createSubmenuItem("Arrangement", "", [modId, pick, slider](Menu* sub) {
+            auto* dm = panel::findDrift(modId);
+            if (!dm)
+                return;
             slider(sub, LoopFrom);
             slider(sub, LoopThrough);
             pick(sub, Ending, "End of chain", {"Keep playing", "Stop transport"});
-            sub->addChild(createMenuItem("Exit loop into outro", "", [=]() { m->send(FinishLoop, 0); }));
+            sub->addChild(createMenuItem("Exit loop into outro", "", [modId]() {
+                if (auto* d = panel::findDrift(modId))
+                    d->send(FinishLoop, 0);
+            }));
             for (int i = 0; i < 8; i++) {
                 sub->addChild(createSubmenuItem(
-                    "Part " + std::to_string(i + 1), partNames[m->val(TitleAt + i)], [=](Menu* part) {
+                    "Part " + std::to_string(i + 1), partNames[dm->val(TitleAt + i)],
+                    [modId, i, pick, slider](Menu* part) {
                         pick(part, TitleAt + i, "Part name", {partNames, partNames + 12});
                         pick(part, SceneName + i, "BANK " + std::to_string(i + 1) + " name",
                              {partNames, partNames + 12});
                         slider(part, RepeatsAt + i);
                         slider(part, JumpAt + i);
                         pick(part, TransitionAt + i, "Transition", {transitions, transitions + 4});
-                        part->addChild(createMenuItem("Jump on next bar", "", [=]() {
-                            panel::setValue(m, FormOn, 1);
-                            m->send(QueuePart, i);
+                        part->addChild(createMenuItem("Jump on next bar", "", [modId, i]() {
+                            if (auto* d = panel::findDrift(modId)) {
+                                panel::setValue(d, FormOn, 1);
+                                d->send(QueuePart, i);
+                            }
                         }));
                     }));
             }
         }));
-        menu->addChild(createSubmenuItem("CV & link", "", [=](Menu* sub) {
+        menu->addChild(createSubmenuItem("CV & link", "", [t, pick, slider](Menu* sub) {
             pick(sub, MacroInput, "WT input", {macros, macros + 5});
             slider(sub, music(t, Energy));
             pick(sub, WideSeed, "Seed CV", {"0-999", "0-999999"});
             pick(sub, LinkLeft, "Transport & scenes", {"Independent", "Follow Drift on left"});
         }));
-        menu->addChild(
-            createMenuItem("Clear step edits on this track", "", [=]() { m->send(ClearEdits, t); }));
+        menu->addChild(createMenuItem("Clear step edits on this track", "", [modId, t]() {
+            if (auto* d = panel::findDrift(modId))
+                d->send(ClearEdits, t);
+        }));
         choice(trackParamId(t, Direction), "Direction", {walks, walks + 15});
         choice(trackParamId(t, Follow), "Follow", {"Off", "1", "2", "3", "4", "5", "6", "7", "8"});
         for (int c = drift::Level; c <= Offset; c++) {

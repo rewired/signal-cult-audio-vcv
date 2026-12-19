@@ -48,7 +48,9 @@ public:
     }
 
     static Profile Blend(int x, int y) {
-        return Tables().profiles[y*128+x];
+        x = std::clamp(x, 0, 127);
+        y = std::clamp(y, 0, 127);
+        return Tables().profiles[y * 128 + x];
     }
 
     static Profile CalculateProfile(int x, int y, const std::array<std::array<double,3>,std::size(kVowelXYAnchors)>& logFrequency) {

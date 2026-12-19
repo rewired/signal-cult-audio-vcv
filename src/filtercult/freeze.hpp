@@ -23,6 +23,7 @@ class SpectralFreeze {
     };
     static const Plan& plan(){static const Plan p;return p;}
     C frame[N],prev[H+1],frozen[H+1],rotation[H+1];
+    float frozenMag[H+1]{};
     float input[N],overlap[H],output[H];
     int pos=0,frames=0;
     bool latched=false;
@@ -61,12 +62,13 @@ public:
                 float a=std::abs(delta);
                 rotation[i]=a>1e-9f?delta/a:C(i%2?-1.f:1.f,0);
                 frozen[i]=live;
+                frozenMag[i]=std::abs(live);
             }else if(latched){
-                // Normalize the rotation periodically to avoid long-term gain drift.
+                // Normalize the frozen bin magnitude periodically to avoid long-term gain drift.
                 C next=frozen[i]*rotation[i];
                 if((frames&63)==0){
-                    float mag=std::abs(rotation[i]);
-                    if(mag>0)rotation[i]/=mag;
+                    float mag=std::abs(next);
+                    if(mag>1e-9f&&frozenMag[i]>0.f)next*=frozenMag[i]/mag;
                 }
                 frozen[i]=next;
                 frame[i]=next;

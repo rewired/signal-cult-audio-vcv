@@ -85,10 +85,13 @@ struct Transport {
     bool valid = false, run = false, freeze = false, pulse = false, restart = false;
     int slot = -1;
     double period = .5;
+    uint64_t frame = 0;
 };
 Transport linkBuffers[2];
+uint64_t lastUpstreamFrame = 0;
 bool linked() {
-    return val(LinkLeft) && leftExpander.module && leftExpander.module->model == model;
+    return val(LinkLeft) && leftExpander.module && leftExpander.module->model == model &&
+           !leftExpander.module->isBypassed();
 }
 void sendTransport(const Transport& data) {
     auto neighbor = rightExpander.module;

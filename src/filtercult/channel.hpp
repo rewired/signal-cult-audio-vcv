@@ -16,6 +16,7 @@ struct Channel {
     FilterModel other;
     Exotic exotic;
     int mode = -1;
+    Channel() { prepare(48000); }
     void prepare(double rate) {
         classic.Prepare(rate);
         other.Prepare(rate);

@@ -16,8 +16,10 @@ struct Plate : Module {
     }
     json_t* dataToJson() override {
         std::lock_guard<std::mutex> lock(guard);
-        auto* data = json_pack("{s:s,s:i,s:i}", "name", name.c_str(), "accent", accent,
-                               "size", size);
+        auto* data = json_object();
+        json_object_set_new(data, "name", json_string(name.c_str()));
+        json_object_set_new(data, "accent", json_integer(accent));
+        json_object_set_new(data, "size", json_integer(size));
         auto* screws = json_array();
         for (float a : angles) json_array_append_new(screws, json_real(a));
         json_object_set_new(data, "screws", screws);
@@ -36,6 +38,9 @@ struct Plate : Module {
     }
 };
 inline NVGcolor rgb(int c) { return nvgRGB(c >> 16, c >> 8, c); }
+inline Plate* findPlate(int64_t id) {
+    return id >= 0 ? dynamic_cast<Plate*>(APP->engine->getModule(id)) : nullptr;
+}
 struct Face : widget::TransparentWidget {
     Plate* plate;
     std::shared_ptr<window::Svg> logos[2];
@@ -47,6 +52,17 @@ struct Face : widget::TransparentWidget {
     void draw(const DrawArgs& args) override {
         auto* vg=args.vg;
         bool dark=settings::preferDarkPanels;
+        float screwAngles[4]={0.f, .3f, .6f, .9f};
+        int plateAccent=-1;
+        int plateSize=0;
+        std::string text="FELT PIANO";
+        if(plate) {
+            std::lock_guard<std::mutex> lock(plate->guard);
+            for(int i=0;i<4;i++) screwAngles[i]=plate->angles[i];
+            plateAccent=plate->accent;
+            plateSize=plate->size;
+            text=plate->name;
+        }
         auto fill=[&](float x,float y,float w,float h,float r,int color) {
             nvgBeginPath(vg); nvgRoundedRect(vg,x,y,w,h,r);
             nvgFillColor(vg,rgb(color)); nvgFill(vg);
@@ -65,17 +81,16 @@ struct Face : widget::TransparentWidget {
                 nvgBeginPath(vg); nvgCircle(vg,0,j==0?0:j==1?-.4:.4,j==0?6:j==1?5.3:4.7);
                 nvgFillColor(vg,rgb(j==0?0x101010:j==1?0x969698:0x666669)); nvgFill(vg);
             }
-            nvgRotate(vg,plate?plate->angles[i]:i*.3f);
+            nvgRotate(vg,screwAngles[i]);
             nvgBeginPath(vg); nvgMoveTo(vg,-3.6,0); nvgLineTo(vg,3.6,0);
             nvgMoveTo(vg,0,-3.6); nvgLineTo(vg,0,3.6);
             nvgStrokeWidth(vg,1.3); nvgStrokeColor(vg,rgb(0x1a1a1b)); nvgStroke(vg);
             nvgRestore(vg);
         }
-        int accent=plate && plate->accent>=0 ? plate->accent : (dark?0x007062:0x20e6c1);
+        int accent=plateAccent>=0 ? plateAccent : (dark?0x007062:0x20e6c1);
         const float cx=30;
         const float top=46;
         const float bottom=351;
-        const bool horizontal=bottom-top<120;
         const float inset=16;
         fill(6,top,60-12,bottom-top,5,dark?0xf3f3f0:0x242425);
         for(float y : {top+inset,bottom-inset}) fill(cx-12,y-1.5,24,3,0,accent);
@@ -86,15 +101,14 @@ struct Face : widget::TransparentWidget {
         nvgTextAlign(vg,NVG_ALIGN_CENTER|NVG_ALIGN_MIDDLE);
         nvgFillColor(vg,rgb(dark?0xefefed:0x252525));
         nvgFontSize(vg,10); nvgText(vg,cx,368,"plate",nullptr);
-        std::string text=plate ? plate->name : "FELT PIANO";
         for(char& c:text) if(c>='a' && c<='z') c-=32;
         nvgTranslate(vg,cx,(top+bottom)/2);
-        if(!horizontal) nvgRotate(vg,-1.5707963f);
+        nvgRotate(vg,-1.5707963f);
         nvgFillColor(vg,rgb(dark?0x252525:0xefefed));
-        float size=plate && plate->size ? plate->size : 26;
+        float size=plateSize ? plateSize : 26;
         nvgFontSize(vg,size);
         nvgTextLetterSpacing(vg,size*.045f);
-        float available=horizontal?60-22:bottom-top-2*inset-16;
+        float available=bottom-top-2*inset-16;
         float width=nvgTextBounds(vg,0,0,text.c_str(),nullptr,nullptr);
         if(width>available) nvgScale(vg,available/width,available/width);
         nvgText(vg,0,0,text.c_str(),nullptr);
@@ -102,13 +116,16 @@ struct Face : widget::TransparentWidget {
     }
 };
 struct Field : ui::TextField {
-    Plate* p;
+    int64_t moduleId=-1;
     bool color;
     bool focus;
-    Field(Plate* p,bool color=false,bool focus=false):p(p),color(color),focus(focus) {
+    Field(Plate* p,bool color=false,bool focus=false):moduleId(p?p->id:-1),color(color),focus(focus) {
         box.size.x=205;
         placeholder=color?"Custom #RRGGBB":"Row name";
-        setText(color ? (p->accent<0?"":string::f("#%06X",p->accent)) : p->name);
+        if(p) {
+            std::lock_guard<std::mutex> lock(p->guard);
+            setText(color ? (p->accent<0?"":string::f("#%06X",p->accent)) : p->name);
+        }
         selectAll();
     }
     void step() override {
@@ -117,8 +134,11 @@ struct Field : ui::TextField {
     }
     void onChange(const ChangeEvent& e) override {
         TextField::onChange(e);
+        auto* p=findPlate(moduleId);
+        if(!p) return;
         std::lock_guard<std::mutex> lock(p->guard);
         if(!color) p->name=text;
+        else if(text.empty()) p->accent=-1;
         else {
             auto hex=text.substr(text.size() && text[0]=='#'?1:0);
             if(hex.size()==6 && hex.find_first_not_of("0123456789abcdefABCDEF")==std::string::npos)
@@ -146,41 +166,59 @@ struct Panel : ModuleWidget {
     void appendContextMenu(ui::Menu* menu) override {
         auto* p=face->plate;
         if(!p) return;
+        int64_t id=p->id;
         menu->addChild(new ui::MenuSeparator);
         menu->addChild(createMenuLabel("Row name"));
         menu->addChild(new Field(p));
-        menu->addChild(createSubmenuItem("Font size","",[p](ui::Menu* sub){
+        menu->addChild(createSubmenuItem("Font size","",[id](ui::Menu* sub){
             for(int size:{0,12,16,20,24,28,32})
                 sub->addChild(createCheckMenuItem(size?std::to_string(size):"Auto","",
-                    [=]{return p->size==size;},[=]{std::lock_guard<std::mutex> lock(p->guard); p->size=size;}));
+                    [id,size]{
+                        auto* m=findPlate(id);
+                        if(!m) return false;
+                        std::lock_guard<std::mutex> lock(m->guard);
+                        return m->size==size;
+                    },
+                    [id,size]{
+                        if(auto* m=findPlate(id)){
+                            std::lock_guard<std::mutex> lock(m->guard);
+                            m->size=size;
+                        }
+                    }));
         }));
-        menu->addChild(createMenuItem("Select row","",[this]{
+        menu->addChild(createMenuItem("Select row","",[id]{
             auto* r=APP->scene->rack;
+            auto* self=r->getModule(id);
+            if(!self) return;
             auto modules=r->getModules();
             float end=std::numeric_limits<float>::max();
-            for(auto* w:modules)
-                if(w->box.pos.y==box.pos.y && w->box.pos.x>box.pos.x && w->model->slug=="Plate")
+            for(auto* w:modules) {
+                if(std::abs(w->box.pos.y-self->box.pos.y)<1.f && w->box.pos.x>self->box.pos.x &&
+                   w->model && w->model->slug=="Plate" && w->model->plugin &&
+                   (w->model->plugin->slug=="SignalCultAudio" || w->model->plugin->slug=="SignalCultVideo"))
                     end=std::min(end,w->box.pos.x);
+            }
             r->deselectAll();
             for(auto* w:modules)
-                if(w->box.pos.y==box.pos.y && w->box.pos.x>=box.pos.x && w->box.pos.x<end) r->select(w);
+                if(std::abs(w->box.pos.y-self->box.pos.y)<1.f && w->box.pos.x>=self->box.pos.x && w->box.pos.x<end)
+                    r->select(w);
         }));
         menu->addChild(createSubmenuItem("Jump to","",[](ui::Menu* sub){
             auto modules=APP->scene->rack->getModules();
             std::sort(modules.begin(),modules.end(),[](ModuleWidget* a,ModuleWidget* b){
-                return a->box.pos.y==b->box.pos.y?a->box.pos.x<b->box.pos.x:a->box.pos.y<b->box.pos.y;
+                return std::abs(a->box.pos.y-b->box.pos.y)<1.f?a->box.pos.x<b->box.pos.x:a->box.pos.y<b->box.pos.y;
             });
             for(auto* w:modules) {
-                if(w->model->slug!="Plate") continue;
+                if(!w->module || !w->model || w->model->slug!="Plate" || !w->model->plugin) continue;
                 auto slug=w->model->plugin->slug;
                 if(slug!="SignalCultAudio" && slug!="SignalCultVideo") continue;
                 auto* data=w->module->dataToJson();
                 auto* label=json_string_value(json_object_get(data,"name"));
                 std::string name=label && *label?label:"Untitled";
                 json_decref(data);
-                auto id=w->module->id;
-                sub->addChild(createMenuItem(name,slug=="SignalCultVideo"?"Video":"Audio",[id]{
-                    if(auto* target=APP->scene->rack->getModule(id)){
+                auto targetId=w->module->id;
+                sub->addChild(createMenuItem(name,slug=="SignalCultVideo"?"Video":"Audio",[targetId]{
+                    if(auto* target=APP->scene->rack->getModule(targetId)){
                         auto* scroll=APP->scene->rackScroll;
                         auto view=scroll->box.size.div(scroll->getZoom());
                         scroll->setGridOffset(target->box.pos.minus(app::RACK_OFFSET).minus(Vec(15,(view.y-380)/2)).div(app::RACK_GRID_SIZE));
@@ -188,14 +226,26 @@ struct Panel : ModuleWidget {
                 }));
             }
         }));
-        menu->addChild(createSubmenuItem("Accent","",[p](ui::Menu* sub){
+        menu->addChild(createSubmenuItem("Accent","",[id](ui::Menu* sub){
             const int colors[]={-1,0x20e6c1,0xe5334b,0x6491ff,0xffb18a,0xffd714,0x57d9ef,0xadadaf};
             const char* names[]={"Default","Turquoise","Red","Blue","Peach","Yellow","Cyan","Grey"};
             for(int i=0;i<8;i++){
                 int color=colors[i];
-                sub->addChild(createCheckMenuItem(names[i],"",[=]{return p->accent==color;},[=]{std::lock_guard<std::mutex> lock(p->guard); p->accent=color;}));
+                sub->addChild(createCheckMenuItem(names[i],"",
+                    [id,color]{
+                        auto* m=findPlate(id);
+                        if(!m) return false;
+                        std::lock_guard<std::mutex> lock(m->guard);
+                        return m->accent==color;
+                    },
+                    [id,color]{
+                        if(auto* m=findPlate(id)){
+                            std::lock_guard<std::mutex> lock(m->guard);
+                            m->accent=color;
+                        }
+                    }));
             }
-            sub->addChild(new Field(p,true));
+            if(auto* m=findPlate(id)) sub->addChild(new Field(m,true));
         }));
     }
 };

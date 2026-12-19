@@ -10,8 +10,8 @@ enum NewMode {
 };
 struct Description {const char* title;const char* shape;const char* detail;};
 inline constexpr Description newModes[]={
-    {"K-35 / MS-20 style","LP to HP","Clip"},
-    {"Wasp style","LP to HP","Bias"},
+    {"Soft Clip 2-Pole","LP to HP","Clip"},
+    {"CMOS Buzz","LP to HP","Bias"},
     {"Steiner-Parker style","Mode","Diodes"},
     {"Dispersive Comb","Disperse","Damping"},
     {"Modal Resonator","Material","Decay"},
@@ -81,7 +81,8 @@ struct Exotic {
     }
     void reset(){z={};spectral.reset();}
     double read(double n){
-        n=std::clamp(n,1.,double(delay.size()-2));
+        if(delay.size()<4)return 0;
+        n=std::isfinite(n)?std::clamp(n,1.,double(delay.size()-2)):1.;
         int a=int(n);
         auto at=[&](int lag){
             if(lag>z.valid)return 0.f;
@@ -91,7 +92,8 @@ struct Exotic {
         return std::lerp(double(at(a)),double(at(a+1)),n-a);
     }
     void write(double x){
-        delay[z.write]=x;
+        if(delay.empty())return;
+        delay[z.write]=float(x);
         if(++z.write==int(delay.size()))z.write=0;
         z.valid=std::min(z.valid+1,int(delay.size()));
     }
@@ -101,7 +103,8 @@ struct Exotic {
         return y;
     }
     double tick(double x,double cutoff,const FilterSlotSettings& p,bool held,bool patched){
-        double f=std::min(.43,18*std::exp2(cutoff/12.7)/rate);
+        double safeCut=std::isfinite(cutoff)?std::clamp(cutoff,0.,127.):0.;
+        double f=std::min(.43,18*std::exp2(safeCut/12.7)/rate);
         double r=p.resonance/127.,a=p.shape/127.,b=p.detail/127.;
         x=FilterModel::Drive(x,p.drive);
         switch(p.mode){

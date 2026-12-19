@@ -15,9 +15,11 @@ std::string narrow(const wchar_t* w) {
     return w ? std::string(w,w+std::wcslen(w)) : "";
 }
 std::string modeName(int mode){
+    mode=std::clamp(mode,0,ModeCount-1);
     return mode<kFilterModeCount?narrow(kFilterModeNames[mode]):newModes[mode-kFilterModeCount].title;
 }
 std::string extra(int mode, int i) {
+    mode=std::clamp(mode,0,ModeCount-1);
     if(mode>=kFilterModeCount){
         auto& info=newModes[mode-kFilterModeCount];
         return i==SHAPE?info.shape:info.detail;
@@ -25,6 +27,12 @@ std::string extra(int mode, int i) {
     if(mode==kVowelXY) return i==SHAPE?"Vowel X":"Vowel Y";
     auto e=FilterExtraLabels(mode);
     return narrow(i==SHAPE?e.shape:e.detail);
+}
+inline float finiteOrZero(float x) {
+    return std::isfinite(x)?x:0.f;
+}
+inline float safeClamp(float x,float lo,float hi) {
+    return std::isfinite(x)?std::clamp(x,lo,hi):lo;
 }
 struct ExtraQuantity : ParamQuantity {
     std::string getLabel() override;
@@ -132,7 +140,7 @@ struct FilterCult : Module {
         selected=-1;
         notes=json_is_true(json_object_get(j,"notes"));
         auto a=json_object_get(j,"angles");
-        for(int i=0;i<4;i++)if(auto v=json_array_get(a,i))angles[i]=json_integer_value(v)%90;
+        for(int i=0;i<4;i++)if(auto v=json_array_get(a,i))angles[i]=((int(json_integer_value(v))%90)+90)%90;
     }
     void onSampleRateChange(const SampleRateChangeEvent& e) override {
         for(auto& c:channels)c.prepare(e.sampleRate);
@@ -146,13 +154,13 @@ struct FilterCult : Module {
     }
     static Setting setting(const float* v,bool gate,const Tuning& tuning) {
         Setting s;
-        s.p.mode=std::lround(v[TYPE]);
-        s.cutoff=tuning.knob(s.p.mode,v[CUT]);
-        s.p.resonance=v[RES]*127;
-        s.p.drive=std::lround(v[DRIVE]*127);
-        s.p.shape=std::lround(v[SHAPE]*127);
-        s.p.detail=std::lround(v[DETAIL]*127);
-        s.mix=v[MIX]; s.held=gate;
+        s.p.mode=std::clamp(int(std::lround(safeClamp(v[TYPE],0.f,float(ModeCount-1)))),0,ModeCount-1);
+        s.cutoff=tuning.knob(s.p.mode,safeClamp(v[CUT],0.f,1.f));
+        s.p.resonance=safeClamp(v[RES],0.f,1.f)*127;
+        s.p.drive=std::lround(safeClamp(v[DRIVE],0.f,1.f)*127);
+        s.p.shape=std::lround(safeClamp(v[SHAPE],0.f,1.f)*127);
+        s.p.detail=std::lround(safeClamp(v[DETAIL],0.f,1.f)*127);
+        s.mix=safeClamp(v[MIX],0.f,1.f); s.held=gate;
         return s;
     }
     int voiceCount(){
@@ -179,19 +187,21 @@ struct FilterCult : Module {
         if(++divider==32)divider=0;
         for(int ch=0;ch<n;ch++){
             float v[COUNT];
+            float noteV=pitched?finiteOrZero(inputs[NOTE].getPolyVoltage(ch)):0.f;
             for(int i=0;i<COUNT;i++){
-                float cv=inputs[i].getPolyVoltage(ch)*params[COUNT+i].getValue()*.1f;
+                float cv=finiteOrZero(inputs[i].getPolyVoltage(ch))*params[COUNT+i].getValue()*.1f;
                 v[i]=params[i].getValue()+cv*(i==TYPE?ModeCount-1:1);
                 if(i==CUT&&pitched){
                     constexpr float base=.38614347f; // log2(C4 / 18 Hz) / 10
-                    v[i]+=base-defaults[CUT]+.1f*inputs[NOTE].getPolyVoltage(ch);
+                    v[i]+=base-defaults[CUT]+.1f*noteV;
                 }
-                v[i]=std::clamp(v[i],0.f,i==TYPE?float(ModeCount-1):1.f);
+                v[i]=safeClamp(v[i],0.f,i==TYPE?float(ModeCount-1):1.f);
             }
-            bool gate=inputs[GATE].getNormalPolyVoltage(10,ch)>=1;
+            bool gate=finiteOrZero(inputs[GATE].getNormalPolyVoltage(10,ch))>=1;
             auto s=setting(v,gate,tuning);
             s.patched=patched;
-            float l=inputs[LEFT].getPolyVoltage(ch),r=inputs[RIGHT].getNormalPolyVoltage(l,ch);
+            float l=finiteOrZero(inputs[LEFT].getPolyVoltage(ch));
+            float r=finiteOrZero(inputs[RIGHT].getNormalPolyVoltage(l,ch));
             float dryL=l,dryR=r;
             // Gate the excitation, leaving the resonator free to ring on release.
             if(pitched&&patched&&!IsGateFilter(s.p.mode)&&s.p.mode!=Freeze){
@@ -203,7 +213,8 @@ struct FilterCult : Module {
             s.mix=1;
             auto render=[&](int side,float dry,float excitation){
                 double wet=5*channels[2*ch+side].tick(excitation*.2,s);
-                return std::clamp(float(dry+mix*(wet-dry)),-12.f,12.f);
+                float out=float(dry+mix*(wet-dry));
+                return std::isfinite(out)?std::clamp(out,-12.f,12.f):0.f;
             };
             float a=render(0,dryL,l),b=render(1,dryR,r);
             bool visible;

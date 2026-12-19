@@ -281,7 +281,8 @@ struct Editor : widget::OpaqueWidget {
                         if (!bar.contains(e.pos))
                             continue;
                         auto c = Cell::unpack(m->pattern[t].cell[stepIndex]);
-                        int i = int((e.pos.x - bar.pos.x) * (row == 2 ? 15 : 16) / bar.size.x);
+                        int i = std::clamp(int((e.pos.x - bar.pos.x) * (row == 2 ? 15 : 16) / bar.size.x), 0,
+                                           row == 2 ? 14 : 15);
                         if (row == 0)
                             c.probability = right ? 0 : i;
                         if (row == 1)
@@ -464,6 +465,8 @@ struct Editor : widget::OpaqueWidget {
         }
     }
     void onDragMove(const DragMoveEvent& e) override {
+        if (!m)
+            return;
         Vec delta = e.mouseDelta.div(getAbsoluteZoom());
         if (dragId >= 0) {
             auto q = m->getParamQuantity(dragId);
@@ -480,7 +483,7 @@ struct Editor : widget::OpaqueWidget {
         }
     }
     void onDragEnd(const DragEndEvent&) override {
-        if (dragId >= 0 && m->val(dragId) != original) {
+        if (m && dragId >= 0 && m->val(dragId) != original) {
             auto h = new history::ParamChange;
             h->name = "edit groove";
             h->moduleId = m->id;
@@ -606,7 +609,8 @@ struct Editor : widget::OpaqueWidget {
             }
             if (m->takes[t].playing)
                 n = 32;
-            int start = stepIndex / 16 * 16;
+            int step = std::clamp(stepIndex, 0, std::max(0, n - 1));
+            int start = step / 16 * 16;
             arrows(prevPage, nextPage, string::f("%02d-%02d", start + 1, std::min(start + 16, n)), start > 0,
                    start + 16 < n);
             control(octDown, "OCTAVE -");

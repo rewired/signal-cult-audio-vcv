@@ -171,12 +171,12 @@ void readMap() {
     map.mode = val(Scale);
     map.set(val(Mask));
     map.root = inputs[RootIn].isConnected()
-                   ? wrap(int(std::round(clamp(inputs[RootIn].getVoltage(), -10.f, 10.f) * 12)), 12)
+                   ? wrap(int(std::round(safeVoltage(inputs[RootIn].getVoltage(), -10.f, 10.f) * 12)), 12)
                    : val(Root);
     map.weight = val(MacroInput)
                      ? val(Weight)
                      : std::clamp(val(Weight) +
-                                      int(std::round(clamp(inputs[WeightIn].getVoltage(), -10.f, 10.f) * 10)),
+                                      int(std::round(safeVoltage(inputs[WeightIn].getVoltage(), -10.f, 10.f) * 10)),
                                   0, 100);
     liveRoot = map.root;
     liveWeight = map.weight;

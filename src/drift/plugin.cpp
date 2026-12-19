@@ -217,6 +217,20 @@ struct Drift : Module {
             for (int i = 0; i < 4; i++)
                 angles[i] = json_integer_value(json_array_get(a, i));
     }
+    static inline float safeVoltage(float v, float lo, float hi) {
+        return std::isfinite(v) ? clamp(v, lo, hi) : 0.f;
+    }
+    void processBypass(const ProcessArgs&) override {
+        sendTransport(Transport{});
+    }
+    void onExpanderChange(const ExpanderChangeEvent& e) override {
+        Module::onExpanderChange(e);
+        if (e.side == 0) {
+            linkBuffers[0] = Transport{};
+            linkBuffers[1] = Transport{};
+            lastUpstreamFrame = 0;
+        }
+    }
     void onReset(const ResetEvent& e) override {
         Module::onReset(e);
         resetPerformance();
@@ -231,7 +245,7 @@ struct Drift : Module {
                 auto& in = inputs[5 + c];
                 if (in.isConnected() && (!target || target == t + 1)) {
                     float volts = target ? in.getVoltage() : in.getPolyVoltage(t);
-                    x += int(std::round(clamp(volts, -10.f, 10.f) * val(trackParamId(t, Count + c)) *
+                    x += int(std::round(safeVoltage(volts, -10.f, 10.f) * val(trackParamId(t, Count + c)) *
                                         (spec[c].hi - spec[c].lo) / 1000));
                 }
                 x = std::clamp(x, spec[c].lo, spec[c].hi);
@@ -242,7 +256,7 @@ struct Drift : Module {
         int target = val(Target);
         if (!target || target == t + 1) {
             auto cv = [&](int i) {
-                return clamp(target ? inputs[i].getVoltage() : inputs[i].getPolyVoltage(t), -10.f, 10.f);
+                return safeVoltage(target ? inputs[i].getVoltage() : inputs[i].getPolyVoltage(t), -10.f, 10.f);
             };
             l.p[Octave] = std::clamp(l.p[Octave] + int(std::round(cv(OctaveIn) * .6f)), -3, 3);
             l.p[Humanize] = std::clamp(l.p[Humanize] + int(std::round(cv(HumanizeIn) * 10)), 0, 100);
@@ -272,6 +286,11 @@ struct Drift : Module {
     void process(const ProcessArgs& a) override {
         auto& upstream = *static_cast<Transport*>(leftExpander.consumerMessage);
         bool sync = linked() && upstream.valid;
+        bool freshUpstream = sync && (upstream.frame != lastUpstreamFrame);
+        if (sync)
+            lastUpstreamFrame = upstream.frame;
+        else
+            lastUpstreamFrame = 0;
         bool ext = sync || inputs[0].isConnected(), run = sync ? upstream.run : val(Run);
         bool freeze = val(Hold) || inputs[3].getVoltage() >= 1;
         if (sync)
@@ -287,7 +306,7 @@ struct Drift : Module {
             beat = 0;
             waiting = true;
         }
-        bool pulse = sync ? upstream.pulse : clockTrig.process(inputs[0].getVoltage(), .1f, 1.f);
+        bool pulse = sync ? (freshUpstream && upstream.pulse) : clockTrig.process(inputs[0].getVoltage(), .1f, 1.f);
         if (ext) {
             elapsed += a.sampleTime;
             if (pulse) {
@@ -300,11 +319,17 @@ struct Drift : Module {
             period = 60. / val(Bpm);
         if (sync) {
             period = upstream.period;
-            if (upstream.restart)
+            if (freshUpstream && upstream.restart) {
                 waiting = true;
+                if (!run)
+                    beat = 0;
+            }
         }
-        if (rstTrig.process(inputs[1].getVoltage(), .1f, 1.f) | resetButton.process(val(Reset)))
+        if (rstTrig.process(inputs[1].getVoltage(), .1f, 1.f) | resetButton.process(val(Reset))) {
             waiting = true;
+            if (!run)
+                beat = 0;
+        }
         bool all = rollTrig.process(inputs[2].getVoltage(), .1f, 1.f) | allButton.process(val(All));
         int sel = val(Selected);
         if (oneButton.process(val(Roll)) || all)
@@ -312,7 +337,7 @@ struct Drift : Module {
                 if (all ? !val(extra(t, Protect)) : t == sel)
                     v[t].pending = (val(trackParamId(t, Seed)) + 1 + random::u32() % 999999) % 1000000;
         if (inputs[4].isConnected()) {
-            int s = std::round(clamp(inputs[4].getVoltage(), 0.f, 10.f) * (val(WideSeed) ? 99999.9f : 99.9f));
+            int s = std::round(safeVoltage(inputs[4].getVoltage(), 0.f, 10.f) * (val(WideSeed) ? 99999.9f : 99.9f));
             if (s != seedCV || seedTrack != sel) {
                 seedCV = s;
                 seedTrack = sel;
@@ -357,7 +382,7 @@ struct Drift : Module {
                 if (manual >= 0)
                     slot = manual;
             }
-            if (sync && upstream.slot >= 0)
+            if (freshUpstream && upstream.slot >= 0)
                 slot = upstream.slot;
             if (slot >= 0) {
                 launch(slot);
@@ -370,7 +395,7 @@ struct Drift : Module {
             }
             clockCount = (clockCount + 1) % 4;
         }
-        sendTransport({true, run, freeze, run && !freeze && tick, restart, launchedSlot, period});
+        sendTransport({true, run, freeze, run && !freeze && tick, restart, launchedSlot, period, uint64_t(a.frame) + 1});
         int transition = lastPartBar() ? val(TransitionAt + formPos.load()) : 0;
         if (transition == 1)
             filling = true;

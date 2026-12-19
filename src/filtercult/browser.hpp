@@ -1,11 +1,14 @@
 #pragma once
 
 std::string cutoffText(float hz,bool notes){
+    if(!std::isfinite(hz)||hz<=0.f)hz=18.f;
     if(!notes)return hz>=1000?string::f("%.2f kHz",hz/1000):string::f("%.1f Hz",hz);
     static const char* names[]={"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
     double pitch=69+12*std::log2(hz/440.);
     int midi=std::lround(pitch), cents=std::lround(100*(pitch-midi));
-    return string::f("%s%d  %+d ct",names[midi%12],midi/12-1,cents);
+    int note=((midi%12)+12)%12;
+    int oct=int(std::floor(midi/12.0))-1;
+    return string::f("%s%d  %+d ct",names[note],oct,cents);
 }
 
 struct UnitsButton:widget::OpaqueWidget {
