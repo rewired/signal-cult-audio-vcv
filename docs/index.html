@@ -15,7 +15,7 @@ openLegacyChapter();
 addEventListener('hashchange',openLegacyChapter);
 </script>
 <style>
-@font-face{font-family:Ox;src:url("assets/Oxanium-SemiBold.ttf");font-display:swap}
+@@WEB_STYLES@@
 @@TOKENS_CSS@@
 :root{--accent:var(--sc-audio);--muted:#b6b6bf;--line:#343439}
 *{box-sizing:border-box}
@@ -57,18 +57,18 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 .audio-intro:has(.audio-art){display:grid;grid-template-columns:1fr 1.1fr;gap:3%;align-items:center;margin-bottom:32px}
 .audio-art{position:relative;isolation:isolate;aspect-ratio:3/2;background:url(assets/audio-grey.webp) center/cover}
 .audio-art canvas{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen}
-.audio-art button{position:absolute;bottom:10px;right:10px;cursor:pointer;background:#111b;color:white;border:1px solid #666;width:38px;height:38px;border-radius:50%}
-.audio-art button:before{content:"Ⅱ"}
-.audio-art button.still:before{content:"▶"}
+.audio-art button{display:grid;place-items:center;padding:0;position:absolute;bottom:10px;right:10px;cursor:pointer;background:#111b;color:white;border:1px solid #666;width:38px;height:38px;border-radius:50%}
 @media(max-width:820px){.audio-intro:has(.audio-art){display:block}}
 </style>
+<script>document.fonts.load('32px Ox')</script>
 </head>
 <body>
+@@ICON_SPRITE@@
 <header>
 <div class="brand"><img src="assets/signal-cult-dark.svg" width="26" height="40" alt="">signal cult audio</div>
-<nav><a href="https://rewired.github.io/signal-cult-vcv/">← Signal Cult</a><a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href="https://rewired.github.io/signal-cult-video-vcv/">Video modules ↗</a>
-<a href="https://github.com/rewired/signal-cult-audio-vcv">GitHub ↗</a>
-<a href="https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v@@VERSION@@">Downloads · v@@VERSION@@ ↓</a></nav>
+<nav><a href="https://rewired.github.io/signal-cult-vcv/">@@ICON:arrow_back@@ Signal Cult</a><a href="https://www.youtube.com/@Signal-Cult" target="_blank" rel="noopener noreferrer">YouTube @@ICON:open_in_new@@</a><a href="https://rewired.github.io/signal-cult-video-vcv/">Video modules @@ICON:open_in_new@@</a>
+<a href="https://github.com/rewired/signal-cult-audio-vcv">GitHub @@ICON:open_in_new@@</a>
+<a href="https://github.com/rewired/signal-cult-audio-vcv/releases/tag/v@@VERSION@@">Downloads · v@@VERSION@@ @@ICON:download@@</a></nav>
 </header>
 <main>
 <div class="audio-intro"><div>
@@ -76,7 +76,7 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <h1>Write music and shape your sound.</h1>
 <p>Signal Cult Audio adds three modules to VCV Rack 2, a virtual modular synthesizer. Use Drift to tell an instrument which notes to play and when. Send the sound through Filter Cult to change its tone.</p>
 <p><strong>Try both in your browser.</strong> No installation needed.</p>
-<div class="begin"><a href="plate/">Label a row with Plate →</a><a href="drift/#lab">Make a melody →</a><a href="filtercult/#lab">Compare 71 filters →</a></div>
+<div class="begin"><a href="plate/">Label a row with Plate @@ICON:arrow_forward@@</a><a href="drift/#lab">Make a melody @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Compare 71 filters @@ICON:arrow_forward@@</a></div>
 </div>
 @@AUDIO_ART@@
 </div>
@@ -86,16 +86,16 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 <a class="panel drift" href="drift/#all"><img src="assets/page0.png" alt="Explore the Drift sequencer panel"></a>
 <div class="row"><h2>Drift</h2><small>Sequencer · 50 HP</small></div>
 <p>Start with a short melody, keep your favorite notes and let Drift vary the rest across eight tracks.</p>
-<div class="links"><a href="drift/#all">Open manual →</a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
+<div class="links"><a href="drift/#all">Open manual @@ICON:arrow_forward@@</a><a href="drift/#lab">Melody Lab</a><a href="drift/#patch">First patch</a></div>
 </article>
 <article>
 <a class="panel filter" href="filtercult/#tour"><img src="assets/panel.png" alt="Explore the Filter Cult stereo filter panel"></a>
 <div class="row"><h2>Filter Cult</h2><small>Stereo filter · 30 HP</small></div>
 <p>Turn a bright sound into a soft pulse. In the first patch, listen for a sweep from dark to bright.</p>
-<div class="links"><a href="filtercult/#tour">Open manual →</a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
+<div class="links"><a href="filtercult/#tour">Open manual @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Listening Lab</a><a href="filtercult/#start">First patch</a></div>
 </article>
 </div>
 </main>
-<footer><span>Signal Cult Audio · Windows x64 · Open beta</span><a href="https://github.com/rewired/signal-cult-audio-vcv/blob/main/NOTICES.md">Credits and licenses ↗</a></footer>
+<footer><span>Signal Cult Audio · Windows x64 · Open beta</span><a href="https://github.com/rewired/signal-cult-audio-vcv/blob/main/NOTICES.md">Credits and licenses @@ICON:open_in_new@@</a><a href="assets/Material-Symbols.txt">Icon license</a></footer>
 </body>
 </html>
