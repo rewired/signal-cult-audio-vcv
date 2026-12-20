@@ -50,7 +50,7 @@ const hints=[
 'Try shallow modulation on SHAPE and DETAIL.']
 const extras=[
 'SHAPE sweeps from low-pass to high-pass. DETAIL sets saturation.',
-'Wasp style draws on the filter in the EDP Wasp synthesizer of the late 1970s. It used digital CMOS inverters as analog amplifiers. SHAPE sweeps from low-pass to high-pass. <br><b>Try CMOS Buzz in Rack</b><br>Raise RES and turn DETAIL (Bias) away from center to make the saturation asymmetric. Listen for a raspy edge as you sweep CUTOFF.',
+'CMOS Buzz draws on the filter in the EDP Wasp synthesizer of the late 1970s. It used digital CMOS inverters as analog amplifiers. SHAPE sweeps from low-pass to high-pass. <br><b>Try it in Rack</b><br>Raise RES and turn DETAIL (Bias) away from center to make the saturation asymmetric. Listen for a raspy edge as you sweep CUTOFF.',
 'SHAPE sweeps through band-pass to high-pass. DETAIL adjusts the nonlinearity.',
 'SHAPE adjusts dispersion in the feedback path. DETAIL controls damping.',
 'Material spreads eight partials apart. Decay extends the ringing.',

@@ -20,10 +20,14 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  }
  await p.locator('#results a').last().click()
  await p.waitForURL('**#voices')
- await p.fill('#search','CMOS Buzz')
+ for(const query of ['CMOS Buzz','Wasp']){
+  await p.fill('#search',query)
+  assert.match(await p.innerText('#results a[href="#lab/60"]'),/CMOS Buzz$/)
+ }
  await p.click('#results a[href="#lab/60"]')
- await p.waitForSelector('#description h2:text-is("Wasp style")')
- assert.match(await p.innerText('#description'),/digital CMOS inverters/)
+ await p.waitForSelector('#description h2:text-is("CMOS Buzz")')
+ assert.match(await p.innerText('#models .selected'),/CMOS Buzz$/)
+ assert.match(await p.innerText('#description'),/EDP Wasp .*digital CMOS inverters/)
  assert.match(await p.innerText('#description'),/DETAIL \(Bias\)/)
  await p.fill('input[type=search]','Karplus')
  await p.click('#results a[href^="#lab/"]')
