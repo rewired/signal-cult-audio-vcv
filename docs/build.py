@@ -38,6 +38,9 @@ for key, name in [('drift', 'Drift'), ('filtercult', 'FilterCult'), ('plate', 'P
     subprocess.run(cmd, check=True)
 
 if site:
+    sys.path.insert(0, str(kit / 'docs'))
+    from web_assets import render_overview, write_icon_license
+
     assets = site / 'assets'
     assets.mkdir(exist_ok=True)
     for filename in ['signal-cult-favicon-dark.svg', 'signal-cult-dark.svg', 'Oxanium-SemiBold.ttf', 'Oxanium-OFL.txt', 'Signal-Cult.txt']:
@@ -56,7 +59,8 @@ if site:
         landing = landing.replace('@@AUDIO_ART@@', read(root / 'docs/audio-hero.html'))
     else:
         landing = landing.replace('@@AUDIO_ART@@', '')
-    (site / 'index.html').write_text(landing, encoding='utf-8')
+    write_icon_license(assets)
+    (site / 'index.html').write_text(render_overview(landing), encoding='utf-8')
 
 
 def sha256(path):
