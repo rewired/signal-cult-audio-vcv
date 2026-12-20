@@ -25,7 +25,7 @@ const points=[
  ["Octave","−3 to +3","Transposes generated notes by whole octaves. Patch OCT to change the register with CV.","Try FOLLOW set to TRACK 1 and OCTAVE at −2 for a low accompaniment."],
  ["TIE % and HUMANIZE","0–100%","Tie joins adjacent hits. Humanize pushes the onset back by up to half a step in a repeatable pattern.","The HMNZ (Humanize) jack adds CV to the HUMANIZE setting. Ratchets take priority over Tie."],
  ["Transport","RUN · RST (Reset) · HOLD","RUN starts or pauses playback. HOLD stops the playheads and raises the audible gates. RST (Reset) restarts on the next beat.","Right-click the panel and choose Clock during freeze to decide whether the clock output keeps running during HOLD."],
- ["New seeds","ROLL · ALL","Press ROLL beside SEED to change only the selected track. ALL at the right end of the transport row changes every unlocked track. Drunk, Random, Clusters and Scatter apply the new seed on the next step.","TRACK LOCK protects a track from ALL. You can still use ROLL on it directly."],
+ ["ALL","New seeds for unlocked tracks","Press ALL in the transport row to queue a new seed for each unlocked track. TRACK LOCK protects a track from this change.","Use ROLL beside SEED to change only the selected track, even when it is locked."],
  ["CLK IN · Clock input", "Clock pulse · 1 V threshold", "Each time the signal rises from low to 1 V, Drift counts one beat. The display changes from BPM (beats per minute) to EXT (external clock).", "Connect CLK OUT (Clock output) from another Drift. At Rate ×2, the track plays two steps per incoming beat."],
  ["V/OCT · Volts per octave","Pitch output · 1 V per octave","This voltage tells an oscillator which note to play. A rise of one volt means one octave higher at the default gain.","Connect V/OCT to the oscillator’s pitch input. Use GATE on the same row to start each note."],
  ["DRIFT · Smooth modulation","0–10 V or −5 to +5 V","The voltage glides from one value to another as the pattern advances. Choose its range in the right-click menu.","Connect DRIFT to a filter’s cutoff input. Start with a low modulation depth and listen for a gradual change in brightness."],
@@ -117,10 +117,16 @@ points.push(
  ["Capture and link","Module menu","Capture recent bars as editable notes or record CHRD and FILL IN. CV & link connects adjacent Drift modules.","See Velvet Relay, step 6."],
  ["Contour, gravity and tension","Melody & harmony","Contour shapes pitch. Gravity pulls notes toward chords. Tension introduces an approach to a phrase ending.","Use Relate and Follow to share material between tracks."],
  ["Arrangement and energy","Module menu","Set part names, loop points, transitions and ending behavior. Assign Energy to WT under CV & link.","See Velvet Relay for a live Atomic setup."]);
+// Append controls to preserve existing chapter links, including #all/5.
+const rollId=points.length;
+points.push(["ROLL","New seed for the selected track","Press ROLL beside SEED. The button lights while the new seed waits for the next cycle. Drunk, Random, Clusters and Scatter apply it on the next step.","TRACK LOCK blocks ALL but still lets you use ROLL on this track."]);
 const outputIds=[20,76,21,77,78];
 // Absolute Rack panel coordinates (750 × 380). The editor starts at (207, 47).
 const trackHeader=[26,212,51,117,21],trackLock=[33,336,51,73,21];
-const fields=[[3,449,48,56,36],[4,449,86,86,74],[5,449,162,86,36],[6,449,238,86,36]];
+const fields=[
+ [3,449,48,56,36],[rollId,505,48,30,36],[4,449,86,86,74],
+ [5,449,162,86,36],[15,449,200,86,36],[6,449,238,86,36],[16,449,276,86,74]
+];
 const tour=[
  [[0,207,48,25,36],[1,232,86,165,36],[2,397,54,46,24],...fields],
  [trackHeader,[27,212,78,117,21],[28,333,78,106,21],[29,232,104,208,156],[30,232,262,208,18],[81,212,281,227,13],[31,212,296,227,22],[32,212,322,227,24],trackLock],
@@ -131,7 +137,6 @@ const tour=[
 ];
 const common=[
  ...knobCV.map((_,i)=>[7+i,138,49+38*i,65,34]),
- [15,449,200,86,36],[16,449,276,86,74],
  [79,449,2,42,37],[80,493,2,42,37],
  [17,164,3,149,37],[83,317,2,46,38],[18,389,3,46,37],
  ...jackMap.map(([id,,x,y])=>[id,x-15,y-14,30,39]),

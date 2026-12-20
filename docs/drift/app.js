@@ -27,14 +27,22 @@ function panel(arg){
  <p class="caption">Click any numbered stop, jack or knob. The six buttons along the bottom switch views.</p>
  <template id="tourStart"></template>
  <div class="try"><div class="cap">Try this</div><p>${c[3]}</p>${page===3?'<button style="margin-top:8px" onclick="download(patches[0],\'Drift - Four Scenes\')">↓ Four Scenes.vcv</button>':''}</div>
- <h2>Explore the controls</h2><div class="pills">${[...list,...common].map(a=>shortcut(a[0])).join('')}</div>`;
+ <h2>More controls</h2><div class="pills">${[...(page?fields:[]),...common].map(a=>shortcut(a[0])).join('')}</div>`;
  const intro=document.createElement('section')
  intro.className='exercise'
  const slot=$('#tourStart')
  while(view.firstChild!==slot)intro.append(view.firstChild)
  slot.remove()
  $('#content .tools').before(intro)
- $('#content .detail').classList.add('guide')
+ const guide=$('#content .detail')
+ guide.classList.add('guide')
+ // Let only the Rack capture scroll horizontally. Keep the text in the viewport.
+ const stage=$('#content .tour')
+ stage.classList.add('drift-tour')
+ stage.querySelector('.list').before(guide)
+ if(points[arg])requestAnimationFrame(()=>{
+  if(stage.isConnected)stage.scrollIntoView({block:'start'})
+ })
  if(page===1){
   stepExercise();phraseExercise();
   if(arg==='phrase')requestAnimationFrame(()=>$('#phraseLab')?.scrollIntoView({block:'start'}));
@@ -74,7 +82,7 @@ function panel(arg){
    el.setAttribute('aria-pressed',String(active))
   })
   $('.guide').innerHTML=`<div class="cap">${jack>=0?'Input '+(jack+1)+' / '+inputs.length:pos<0?'Panel · Detail':c[0]+' &nbsp; / &nbsp; Stop '+(pos+1)}</div><h2>${p[0]}</h2><div class="exercise-value">${p[1]}</div><p>${p[2]}</p><div class="tip">${p[3]}</div><div class="row"><button id="prev" aria-label="Previous stop">←</button><span>${jack>=0?'<a href="#cv">CV & outputs</a>':pos<0?'Tour':(pos+1)+' / '+list.length}</span><button id="next">${jack>=0?'Next input':pos<0?'Back to tour':pos===list.length-1?'Start over':'Next'} →</button></div>`;
-  if(id>=87||[19,59,82,83].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#relay">Velvet Relay tutorial →</a>');
+  if((id>=87&&id<=91)||[19,59,82,83].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#relay">Velvet Relay tutorial →</a>');
   if([81,86,32].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/86">Try ratchets, legato and glide →</a>');
   if(id===81||id===78||id===85) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/85">Hear accents, ghost notes and flams →</a>');
   if(id===84||id===81||id===82||id===83) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/84">Try step conditions →</a>');
@@ -85,17 +93,30 @@ function panel(arg){
    $('.guide .tip').insertAdjacentHTML('beforeend',`<div class="jackListen"><button>▶ ${label} 0%</button><button>▶ ${label} 100%</button></div>`);
    $$('.jackListen button').forEach((btn,i)=>btn.onclick=()=>auditionInput(id,i,btn));
   }
-  const move=d=>{if(jack>=0){choose(inputs[(jack+d+inputs.length)%inputs.length]);return}const next=list[pos<0?0:(pos+d+list.length)%list.length][0];choose(next);$('.hotspot.hit, .hot.active')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})};
+  const move=d=>{if(jack>=0){choose(inputs[(jack+d+inputs.length)%inputs.length]);return}const next=list[pos<0?0:(pos+d+list.length)%list.length][0];choose(next);history.replaceState(null,"","#"+pages[page]+"/"+next);$('.hotspot.hit, .hot.active')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})};
   $('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);
-  const v=$('.plate'),hit=$('.hotspot.hit, .hot.active');
-  if(hit&&v.scrollWidth>v.clientWidth)v.scrollLeft=hit.offsetLeft+hit.offsetWidth/2-v.clientWidth/2;
+  const v=stage.querySelector('.plate'),hit=v.querySelector('.hotspot.hit, .hot.active');
+  function reveal(){
+   if(!hit||!hit.isConnected||v.scrollWidth<=v.clientWidth||!hit.getClientRects().length)return
+   const box=hit.getBoundingClientRect(),frame=v.getBoundingClientRect()
+   const marker=v.querySelector('.pin.active')?.getBoundingClientRect()
+   let left=box.left,right=box.right
+   if(marker&&Math.max(right,marker.right)-Math.min(left,marker.left)<frame.width-12){
+    left=Math.min(left,marker.left)
+    right=Math.max(right,marker.right)
+   }
+   v.scrollLeft+=(left+right-frame.left-frame.right)/2
+  }
+  reveal()
+  // The kit positions the external number after the page hook has returned.
+  if(!source)requestAnimationFrame(()=>{if(selected===id)reveal()})
   if(scrollToGuide&&innerWidth<800&&$('.guide').getBoundingClientRect().top>innerHeight-65)$('.guide').scrollIntoView({block:'center'});
  }
  chooseHotspot=choose
  if(page===1){
   $('.pills:last-child').insertAdjacentHTML('beforeend',shortcut(84)+shortcut(85)+shortcut(86));
  }
- if(page===2&&Number(arg)>=87)requestAnimationFrame(()=>$('#relay')?.scrollIntoView({block:'start'}));
+ if(page===2&&Number(arg)>=87&&Number(arg)<=91)requestAnimationFrame(()=>$('#relay')?.scrollIntoView({block:'start'}));
  choose(points[arg]?Number(arg):list[0][0],null,Boolean(points[arg]));
  if(page===1&&arg==='86'){
   $('#phrasing').open=true;requestAnimationFrame(()=>$('#phrasing')?.scrollIntoView({block:'center'}));
@@ -306,8 +327,6 @@ function panelActions(page){
   zones.push([x,y,w,h,tab?chapters[id][0]:points[id][0],tab?'tab':'control',id])
  }
  common.forEach(v=>hot(v));
- hot([18,505,48,30,36]);
- zones.at(-1)[4]="ROLL · New seed for the selected track";
  for(let i=0;i<chapters.length;i++)hot([i,388+i*32,358,32,20],null,true);
  if(page){
   fields.forEach(v=>hot(v));
@@ -348,6 +367,7 @@ for(const [i,p] of chapterPages.entries()){
   if(i===0)p.title='Turn a few notes into a changing melody.'
   p.points=tour[i].map(([id,...rect])=>[...rect,points[id][0],points[id].slice(1).join('<br>')])
   p.pointIds=tour[i].map(([id])=>id)
+  if(i===0)p.markerEdges=['top','top','top','top','top','right','right','right','right','right']
   p.hotspots=panelActions(i)
  }
  SCManual.registerPageHook(p.id,render)

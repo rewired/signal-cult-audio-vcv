@@ -54,6 +54,27 @@ const version = require('../plugin.json').internalVersion
     await page.waitForURL(base)
    }
   }
+  for(const width of [390,1440]){
+   await page.setViewportSize({width,height:960})
+   await page.goto(base+'drift/#all/5')
+   await page.waitForSelector('.guide h2')
+   assert.equal(await page.innerText('.guide h2'),'Direction')
+   const roll=page.locator('article .item').filter({hasText:'ROLL'})
+   await roll.click()
+   assert.equal(await page.innerText('.guide h2'),'ROLL')
+   assert.match(await page.innerText('.guide'),/selected track/)
+   const hash=new URL(page.url()).hash
+   assert.equal(hash,'#all/92')
+   await page.click('article .hotspot[data-value="18"]')
+   assert.equal(await page.innerText('.guide h2'),'ALL')
+   await page.goto(base+'drift/'+hash)
+   await page.waitForSelector('article .hot.active[title="ROLL"]')
+   await page.waitForFunction(()=>{
+    const target=document.querySelector('article .hot.active').getBoundingClientRect()
+    const plate=document.querySelector('article .plate').getBoundingClientRect()
+    return target.left>=plate.left && target.right<=plate.right && target.top>=0 && target.bottom<=innerHeight
+   })
+  }
   // The page can fit the viewport even when a short label wraps letter by letter.
   await page.goto(base+'drift/#lab')
   await page.waitForSelector('#trackSize')

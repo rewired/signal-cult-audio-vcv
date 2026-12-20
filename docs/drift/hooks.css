@@ -1,5 +1,19 @@
-#content .tour {grid-template-columns:minmax(0,1fr) minmax(205px,23%)}
-@media(max-width:1050px){#content .tour {grid-template-columns:minmax(0,1fr)}}
+#content .drift-tour {
+ grid-template-columns:minmax(0,1fr) minmax(360px,46%);gap:16px;
+ margin-top:14px;scroll-margin-top:12px;
+}
+#content .drift-tour .plate {grid-column:1/-1;position:static;padding:6px}
+#content .drift-tour .guide {
+ margin:0;padding:16px 18px;background:var(--sc-plate);border-left:3px solid var(--a);border-radius:8px;
+}
+.drift-tour .guide .cap{color:var(--a-text);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+.drift-tour .list {grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.drift-tour .item{padding:7px;gap:7px;font-size:14px;line-height:1.3}
+@media(max-width:850px){
+ #content .drift-tour{grid-template-columns:minmax(0,1fr);gap:12px}
+ .drift-tour .item{font-size:13px}
+}
+@media(max-width:370px){.drift-tour .list{grid-template-columns:1fr}}
 #content .guide .row {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px}
 #content .guide .tip {margin-block:10px}
 #content .guide h2 {margin-top:8px}
@@ -46,7 +60,7 @@
 #songGrid span{background:#29292f;text-align:center;padding:6px 0;border-radius:4px}
 #songGrid .dim{color:#85858c}#songGrid .now{color:#08211c;background:var(--a)}#songGrid .now.dim{background:#1d5951;color:#fff}
 @media(max-width:980px){.parts.songParts{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:540px){#songGrid{font-size:11px;gap:1px;grid-template-columns:3.4em repeat(8,minmax(0,1fr))}.songParts button{font-size:12px}.card.vesper{padding:14px}}
+@media(max-width:540px){.parts.songParts{grid-template-columns:repeat(2,minmax(0,1fr))}#songGrid{font-size:11px;gap:1px;grid-template-columns:3.4em repeat(8,minmax(0,1fr))}.songParts button{font-size:12px}.card.vesper{padding:14px}}
 #techGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 #techGrid>div{display:grid;grid-template-columns:4em repeat(8,minmax(0,1fr));gap:2px;align-items:center;font:clamp(10px,1vw,14px) var(--mono)}
 #techGrid span{text-align:center;background:#29292f;padding:5px 0;border-radius:3px;letter-spacing:-.05em}

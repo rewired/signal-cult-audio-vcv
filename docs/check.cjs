@@ -40,6 +40,7 @@ try {
    for(const zoomed of [false,true]){
     const misses=await p.evaluate(async zoomed=>{
      const board=document.querySelector('article .figure'),v=board.parentElement;
+     const rollId=SCManual.getState().pages.find(p=>p.id==='all').pointIds[4];
      await board.querySelector('img').decode();
      board.style.width=zoomed?'960px':'750px';
      v.scrollIntoView({block:'center'});
@@ -52,7 +53,7 @@ try {
       if(!hit||Number(hit.dataset.value??SCManual.getState().active.pointIds[hit.dataset.index])!==id)errors.push([x,y,id,hit?.title]);
      }
      // Probe absolute panel positions independently of button geometry.
-     for(const [x,y,id] of [[36,15,82],[187,15,17],[238,15,17],[289,15,17],[340,15,83],[412,15,18],[520,71,18],[466,72,3],[470,26,79],[514,26,80],[560,17,67],[51,198,59],[107,368,22],[360,368,23]])at(x,y,id);
+     for(const [x,y,id] of [[36,15,82],[187,15,17],[238,15,17],[289,15,17],[340,15,83],[412,15,18],[520,71,rollId],[466,72,3],[470,26,79],[514,26,80],[560,17,67],[51,198,59],[107,368,22],[360,368,23]])at(x,y,id);
      for(let i=0;i<8;i++){
       const y=66+38*i;
       at(91,y,68+i);at(122,y,7+i);at(122,y-13,25);
@@ -373,7 +374,7 @@ try {
  }
  await go('walk');for(let b of await p.locator('.pills button').all()){await b.click();assert.equal(await p.locator('.walk span').count(),16)}
  await go('cv');await p.locator('input[type=range]').first().press('ArrowRight');
- await go('ref');assert.equal(await p.locator('details.entry').count(),102);
+ await go('ref');assert.equal(await p.locator('details.entry').count(),103);
  await p.setViewportSize({width:390,height:844});
  for(let key of ['edit','play','bank','key','form','patch','lab',...demos,'vespers','blacker','druckkammer','mercy','relay','silence','saints','beton','ensemble','walk','cv','ref','all']){
   await go(key);
