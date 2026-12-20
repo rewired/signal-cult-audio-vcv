@@ -6,9 +6,11 @@ Copyright © 2026 rewired-vfx and contributors. The Signal Cult Audio source for
 
 ## Music and recordings
 
-Music, arrangements, composed patterns, musical sequences, MIDI performances and sound recordings © 2026 Signal Cult. All rights reserved. These works are excluded from the software license, including musical data in the example patches, scene banks, lab template, transcriptions, FLAC files, bass MIDI, tutorials and both editions of the manual. This covers Four Scenes, Stereo Canon, Call and Response, Black Vespers, Blacker Vespers, Druckkammer, Mercy Circuit, Velvet Relay, The Architecture of Silence, Saints in Static and Betonherz.
+Music, arrangements, composed patterns, musical sequences, MIDI performances and sound recordings © 2026 Signal Cult. These works are excluded from the software license, including musical data in the example patches, scene banks, lab template, transcriptions, FLAC files, bass MIDI, tutorials and both editions of the manual. This covers Four Scenes, Stereo Canon, Call and Response, Black Vespers, Blacker Vespers, Druckkammer, Mercy Circuit, Velvet Relay, The Architecture of Silence, Saints in Static and Betonherz.
 
-You may download, play and study the examples and share the unmodified examples with their notices as part of this collection or its manual. No license to sample, publish or redistribute the music separately is granted here. This reservation concerns the supplied works. It does not claim ownership of music you create with Drift.
+You may download and play the examples free of charge, study them and experiment with the patches. You may share complete, unmodified official example packages free of charge with all copyright and license notices intact. The VCV Library may distribute these packages as part of the official distribution under the same conditions.
+
+This permission does not cover separate publication or redistribution of the supplied music, sampling or commercial exploitation of the music or recordings. All other rights in these works are reserved. These terms apply only to the supplied musical content. They do not limit the GPL rights in the software and technical patch wiring or claim any rights in your own music.
 
 ## Code and assets
 
