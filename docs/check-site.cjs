@@ -75,6 +75,18 @@ const version = require('../plugin.json').internalVersion
     return target.left>=plate.left && target.right<=plate.right && target.top>=0 && target.bottom<=innerHeight
    })
   }
+  // Drift rounds the signed CV delta before adding it, including negative ties.
+  await page.goto(base+'drift/#cv')
+  await page.waitForSelector('article .controls input')
+  for (const [voltage, expected] of [[-1,34],[1,36],[-10,30]]) {
+   await page.locator('article .controls input').evaluateAll((fields, v)=>{
+    fields[0].value=35
+    fields[1].value=5
+    fields[2].value=v
+    fields[2].dispatchEvent(new Event('input'))
+   },voltage)
+   assert.equal(await page.locator('article #dot').evaluate(dot=>dot.style.left),expected+'%')
+  }
   // The page can fit the viewport even when a short label wraps letter by letter.
   await page.goto(base+'drift/#lab')
   await page.waitForSelector('#trackSize')

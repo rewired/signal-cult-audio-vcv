@@ -5,7 +5,7 @@ const spots=[
 [330,50,101,24,'Hz / Note','Click to switch between frequency and the nearest note with its offset in cents.','For a chord, click a voice dot first.','notes'],
 [23,78,404,17,'Status & voices','This row shows the type number, spectrum colors and live values. Colored dots appear when several voices are active.','Double-click a dot for visual solo. Double-click SUM to show all voices again.','voices'],
 [41,251,37,105,'IN L / R','Patch a mono signal into IN L. When IN R is empty, the left signal feeds both sides. For stereo, connect both inputs.','Use polyphonic CV to spread a mono signal across multiple voices.','start'],
-[81,251,43,51,'TYPE','Drag to select one of 71 filters. Click to open the browser.','CV at TYPE can change which filter is active.','lab'],
+[81,251,43,51,'TYPE','Drag to select one of 71 filters. Click to open the browser.','TYPE CV starts at zero depth. Raise Influence to step through models. At +100%, each volt advances seven positions, limited to the last type.','lab'],
 [127,251,43,51,'CUTOFF','Sets the cutoff frequency or tuning. With NOTE connected, use it to transpose incoming notes.','The outer ring starts at 1 V/octave.','notes'],
 [173,251,43,51,'RES','Emphasizes frequencies near the cutoff. On resonators, feedback affects how long the sound rings out.','Try Modern LP 24 and slowly raise RES.','plot'],
 [219,251,43,51,'DRIVE','Pushes the signal harder into the filter. Distortion depends on the model and the input level.','Compare the models in the Feedback drive group.','lab'],
@@ -13,9 +13,9 @@ const spots=[
 [311,251,43,51,'DETAIL','The second model-specific control sets the Y axis on Vowel XY and the decay time on Modal Resonator.','Try two LFOs at different rates on the two axes of Vowel XY.','lab'],
 [357,251,43,51,'MIX','Blends linearly from the original signal at 0% to the filtered signal at 100%.','The response curve includes MIX.','plot'],
 [81,309,319,45,'CV & outer rings','Each jack modulates the control above it. Drag the outer ring to set depth and direction. Aim at a colored voice dot for shortcuts.','Ctrl + right-click or Ctrl + Shift + right-click toggles one voice. Ctrl + Alt + right-click inverts visibility for all voices.','voices'],
-[9,251,31,51,'NOTE','Connect the V/OCT output of MIDI-CV here. NOTE tracks pitch at 1 V/octave.','With CUTOFF at its default, 0 V gives you C4.','notes'],
-[9,309,31,45,'GATE','Controls the gate models and Spectral Freeze. With NOTE connected, GATE articulates each voice.','Karplus-Strong generates its own pluck when the audio inputs are empty.','notes'],
-[406,251,36,103,'OUT L / R','Both outputs remain polyphonic. Voice visibility only affects the display.','Use VCV Sum to combine voices and adjust the level.','voices']]
+[9,251,31,51,'NOTE','Connect the V/OCT output of MIDI-CV here. NOTE tracks pitch at 1 V/octave.','At the default CUTOFF and without extra cutoff CV, 0 V sets a nominal C4 (261.63 Hz).','notes'],
+[9,309,31,45,'GATE','The gate opens at 1 V and closes below 0.1 V. With no cable it stays high. Gate models and Spectral Freeze handle it directly. With NOTE patched, other models gate the filter input, leaving the dry signal and ringing tails audible.','Karplus-Strong generates its own pluck when the audio inputs are empty.','notes'],
+[406,251,36,103,'OUT L / R','Both outputs follow the widest input, including CV, from 1 to 16 voices. Each voice is limited to ±12 V. With IN R empty, both jacks carry the left result. Voice visibility only affects the display.','Use VCV Sum to combine voices and adjust the level.','voices']]
 const pages=SC_MANUAL_CONFIG.pages
 const tour=pages.find(p=>p.id==='tour')
 tour.points=spots.map(([x,y,w,h,title,body,tip,link])=>[
