@@ -75,7 +75,7 @@ function arrangement(i){
    const note=pitch===0?'Auto':pitch===1?'–':(i===0?['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B']:['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'])[midi%12]+(Math.floor(midi/12)-1);
    return `<span><small>${j+1}</small>${note}</span>`;
   }).join('');
-  return `<div class="num">${i===0?'Scene 0'+(s+1)+' · ':''}Length ${ctrl(9)} · Rate ${({8:'/4',13:'×1',17:'×2'})[ctrl(10)]} · Gate ${ctrl(3)}%</div><div class="score">${grid}</div>`;
+  return `<div class="exercise-value">${i===0?'Scene 0'+(s+1)+' · ':''}Length ${ctrl(9)} · Rate ${({8:'/4',13:'×1',17:'×2'})[ctrl(10)]} · Gate ${ctrl(3)}%</div><div class="score">${grid}</div>`;
  }
  function voice(text,t){
   const osc=10+4*t,pad=t===3||t===4;
@@ -84,7 +84,7 @@ function arrangement(i){
   const ms=k=>Math.round(10000**param(osc+1,k));
   const filter=t<5?`<br>VCF · ${Math.round(261.626*2**(10*(param(osc+3,0)-.5)))} Hz · Resonance ${Math.round(100*param(osc+3,2))}% · Cutoff CV +${100*param(osc+3,3)}%`:'';
   return `<details class="voice" ${t===0?'open':''}><summary>0${t+1} · ${['Lead','Answer','Bass','Lower pad','Upper pad','Pulse rhythm','High accents'][t]} <small> / ${pad?'Twin saws':wave} · ${['left','right','center','left','right','left','right'][t]}</small></summary>
-  <p>${text}</p><p class="num">VCO ${hz(osc)}${pad?' + '+hz(60+t):''} Hz · VCA ${Math.round(100*param(osc+2,0))}%${filter}<br>Attack ${ms(0)} ms · Decay ${ms(1)} ms · Sustain ${Math.round(100*param(osc+1,2))}% · Release ${ms(3)} ms</p>
+  <p>${text}</p><p class="exercise-value">VCO ${hz(osc)}${pad?' + '+hz(60+t):''} Hz · VCA ${Math.round(100*param(osc+2,0))}%${filter}<br>Attack ${ms(0)} ms · Decay ${ms(1)} ms · Sustain ${Math.round(100*param(osc+1,2))}% · Release ${ms(3)} ms</p>
   ${(i===0?[0,1,2,3]:[0]).map(s=>score(t,s)).join('')}</details>`;
  }
  view.innerHTML=title(album.intro)+`

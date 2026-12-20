@@ -28,7 +28,7 @@ function vespers(){
   }).join('');
   const time=k=>Math.round(10000**value(osc+1,k))+' ms';
   return `<details class="voice" ${i===0?'open':''}><summary>0${i+1} · ${name} <small> / ${wave}</small></summary>
-  <p>${text}</p><div class="num">Length ${n} · Rate ${i<3?'/4':'×1'} · Gate ${value(1,base+3)}% · VCA ${Math.round(value(osc+2,0)*100)}%<br>
+  <p>${text}</p><div class="exercise-value">Length ${n} · Rate ${i<3?'/4':'×1'} · Gate ${value(1,base+3)}% · VCA ${Math.round(value(osc+2,0)*100)}%<br>
   Attack ${time(0)} · Decay ${time(1)} · Sustain ${Math.round(value(osc+1,2)*100)}% · Release ${time(3)}</div>
   <div class="score">${cells}</div></details>`;
  }

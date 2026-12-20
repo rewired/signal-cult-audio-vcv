@@ -109,7 +109,7 @@ function lab(){
  view.innerHTML=title('Build a two-voice arrangement. Listen to the melody and bass, then give each track a different reply to its opening phrase.')+`
  <div class="darkbox lab">
  <div class="row"><div class="group"><button class="action" id="listen">▶ Listen</button><button id="restart">↶ Start over</button><button id="chain">Chain on</button><button id="loop">Loop</button></div>
- <div class="group"><select id="labScale" aria-label="Scale">${options(['C minor pent.','C major pent.','C major','C minor','C Dorian'])}</select><a href="#form" class="num">FORM ↗</a></div></div>
+ <div class="group"><select id="labScale" aria-label="Scale">${options(['C minor pent.','C major pent.','C major','C minor','C Dorian'])}</select><a href="#form" class="exercise-value">FORM ↗</a></div></div>
  <div class="formRead"><b id="chord"></b><span id="tones"></span><span id="progress"></span></div>
  <div id="parts"></div>
  <div class="caption">Read each column from top to bottom. A dash keeps the current scene or leaves the harmony free. Empty parts are skipped.</div>
@@ -121,7 +121,7 @@ function lab(){
  <div class="row"><span id="locks" class="caption"></span><div class="group"><button id="roll">↻ New seed</button><button id="release">Unpin all</button></div></div>
  <div class="controls">${ranges.map(([key,name,min,max])=>`<label>${name}<output></output><input id="lab-${key}" type="range" min="${min}" max="${max}"></label>`).join('')}</div>
  </div>
- <div class="row" style="margin-top:16px"><div id="trackSize" class="num">2 tracks · 16 steps · ×2</div><button id="save" class="action">↓ Save Rack patch</button></div>
+ <div class="row" style="margin-top:16px"><div id="trackSize" class="exercise-value">2 tracks · 16 steps · ×2</div><button id="save" class="action">↓ Save Rack patch</button></div>
  <div class="try"><div class="cap">Try this</div><p>Press Listen. On Melody, switch Role to Free and compare Rise, Mirror and Reverse. Then choose Triad and listen for the bass to mark each chord change. Set Bars to 1 for faster changes.</p></div>
  <h2>From the lab to Rack</h2><p class="dim">Choose a scene to audition it on its own. This switches the chain off. Seed, Chance, Euclid and pins belong to that scene and track. Role, Steps, Reply and mute follow the track across scenes. Scale and tempo apply to all scenes. The bass starts one octave lower. Selecting 16 steps gives that track 32 steps for a full call and reply. Your changes stay in this tab until you reload.</p>
  <p class="dim">The patch includes both voices, eight editable scenes and your FORM settings. Install the linked modules, choose an audio device and press RUN on PatchMaster. The browser uses soft synth tones. Rack uses two oscillators, envelopes and VCAs, so the timbre differs.</p>`;

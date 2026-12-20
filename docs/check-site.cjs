@@ -54,6 +54,29 @@ const version = require('../plugin.json').internalVersion
     await page.waitForURL(base)
    }
   }
+  // The page can fit the viewport even when a short label wraps letter by letter.
+  await page.goto(base+'drift/#lab')
+  await page.waitForSelector('#trackSize')
+  await page.evaluate(()=>document.fonts.ready)
+  for(const width of [320,390,761,1051,1440]){
+   await page.setViewportSize({width,height:960})
+   const issues=await page.evaluate(()=>{
+    const problems=[]
+    for(const selector of ['.lab a[href="#form"]','#trackSize','#role','#span','#reply']){
+     const el=document.querySelector(selector)
+     const label=el.closest('label') || el
+     const range=document.createRange()
+     range.selectNodeContents(label.firstChild)
+     const text=range.getBoundingClientRect()
+     const field=el.getBoundingClientRect()
+     if(range.getClientRects().length!==1 || label.scrollWidth>label.clientWidth+1 ||
+        (el!==label && text.right>field.left+1 && text.bottom>field.top+1)) problems.push(selector)
+    }
+    if(document.documentElement.scrollWidth>innerWidth) problems.push('horizontal overflow')
+    return problems
+   })
+   assert.deepEqual(issues,[], 'Melody Lab at '+width+'px: '+issues.join(', '))
+  }
   for(const hash of ['all','lab','edit/phrase','mercy/leading']){
    await page.goto(base+'#'+hash)
    await page.waitForURL(base+'drift/#'+hash)
