@@ -9,8 +9,8 @@
     {
       "id": 1,
       "model": "Drift",
-      "plugin": "SignalCultAudio",
-      "version": "2.0.0.6",
+      "plugin": "SignalCultRack",
+      "version": "2.1.0",
       "pos": [
         0,
         0
@@ -13583,8 +13583,8 @@
     {
       "id": 2,
       "model": "Drift",
-      "plugin": "SignalCultAudio",
-      "version": "2.0.0.6",
+      "plugin": "SignalCultRack",
+      "version": "2.1.0",
       "pos": [
         0,
         2

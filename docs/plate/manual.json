@@ -1,4 +1,5 @@
 {
+  "releasesUrl": "https://rewired.github.io/signal-cult-vcv/",
   "product": "audio",
   "title": "Plate · Signal Cult Audio · Visual manual",
   "description": "Give each instrument a name at the left edge of its row in VCV Rack 2.",

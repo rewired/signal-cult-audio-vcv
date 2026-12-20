@@ -39,7 +39,7 @@ const base = 'https://rewired.github.io/signal-cult-audio-vcv/'
    }
    assert.equal(await page.locator('article').count(),2)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-   assert((await page.locator('nav a').last().getAttribute('href')).endsWith('/releases/latest'))
+   assert((await page.locator('nav a').last().getAttribute('href')).endsWith('/signal-cult-vcv/'))
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
    await page.click('a[href="plate/"]')
    await page.waitForSelector('article .figure img')

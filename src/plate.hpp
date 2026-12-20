@@ -1,7 +1,7 @@
 #pragma once
 #include <sc/plate.hpp>
 
-namespace plates {
+namespace audioPlates {
 
 using Plate = sc::PlateModule;
 
@@ -11,6 +11,10 @@ struct Panel : sc::ui::PlateWidget {
     static sc::ui::PlateConfig makeConfig() {
         sc::ui::PlateConfig cfg;
         cfg.plugin = pluginInstance;
+#ifdef SC_COMBINED
+        cfg.lightSvg = "res/AudioPlate.svg";
+        cfg.darkSvg = "res/AudioPlate-dark.svg";
+#endif
         cfg.product = sc::ProductId::Audio;
         cfg.hp = 4;
         cfg.showVerticalTitle = true;
@@ -21,4 +25,4 @@ struct Panel : sc::ui::PlateWidget {
     }
 };
 
-} // namespace plates
+} // namespace audioPlates

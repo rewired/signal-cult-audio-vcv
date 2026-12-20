@@ -3,9 +3,9 @@
   "modules": [
     {
       "id": 1,
-      "plugin": "SignalCultAudio",
+      "plugin": "SignalCultRack",
       "model": "FilterCult",
-      "version": "2.0.0.7",
+      "version": "2.1.0",
       "pos": [
         0,
         0
