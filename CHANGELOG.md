@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.13
+
+Drift, Filter Cult and Plate now use the shared Signal Cult branding. The manual shows fresh Rack captures for every panel and all six Drift pages in both themes. Existing patches need no migration.
+
 ## v0.0.12 · Plate
 
 Label instrument rows with the new 4 HP Plate. Double-click to name a row. Right-click to select its modules, change the accent or jump to another Audio or Video Plate. Existing patches need no migration.
