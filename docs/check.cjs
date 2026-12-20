@@ -45,9 +45,9 @@ try {
      v.scrollIntoView({block:'center'});
      const errors=[];
      function at(x,y,id){
-      let r=board.getBoundingClientRect();
+      let r=board.querySelector('.panel-area').getBoundingClientRect();
       v.scrollLeft=x*r.width/750-v.clientWidth/2;
-      r=board.getBoundingClientRect();
+      r=board.querySelector('.panel-area').getBoundingClientRect();
       const hit=document.elementFromPoint(r.left+x*r.width/750,r.top+y*r.height/380)?.closest('.hot,.hotspot');
       if(!hit||Number(hit.dataset.value??SCManual.getState().active.pointIds[hit.dataset.index])!==id)errors.push([x,y,id,hit?.title]);
      }
@@ -59,7 +59,7 @@ try {
       for(const [j,id] of [20,76,21,77,78].entries())at(595+32*j,y,id);
      }
      for(const button of board.querySelectorAll('.hot,.hotspot')){
-      let r=board.getBoundingClientRect(),box=button.getBoundingClientRect();
+      let r=board.querySelector('.panel-area').getBoundingClientRect(),box=button.getBoundingClientRect();
       v.scrollLeft+=box.left+box.width/2-v.getBoundingClientRect().left-v.clientWidth/2;
       box=button.getBoundingClientRect();
       const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height*(Number(button.dataset.value??SCManual.getState().active.pointIds[button.dataset.index])===25?.1:.5))?.closest('.hot,.hotspot');
