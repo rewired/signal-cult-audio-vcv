@@ -10,7 +10,7 @@ from build_manual import write_site_asset
 
 
 def prepare(config, *, site, project_root):
-    config['version'] = json.loads((project_root / 'plugin.json').read_bytes())['internalVersion']
+    config['version'] = json.loads((project_root / 'plugin.json').read_bytes())['version']
     cwd = Path.cwd()
     try:
         if site:

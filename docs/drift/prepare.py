@@ -26,7 +26,7 @@ def prepare(config, *, site, project_root):
 
 
     manifest = json.loads(read(root / 'plugin.json'))
-    config['version'] = manifest['internalVersion']
+    config['version'] = manifest['version']
     song = 'Drift - Blacker Vespers'
     tech = 'Drift - Druckkammer'
     records = ['Drift - ' + t for t in ['The Architecture of Silence', 'Saints in Static', 'Betonherz']]
@@ -45,7 +45,7 @@ def prepare(config, *, site, project_root):
         'SONGIMAGE': uri(media / f'{song}.svg', 'image/svg+xml'),
         'SONGMIDI': uri(media / f'{song} - Bass.mid', 'audio/midi'),
         'SONGPATCH': js(json.loads(read(examples / f'{song}.vcv'))),
-        'VERSION': manifest['internalVersion'],
+        'VERSION': manifest['version'],
         'ABI': manifest['version'],
         'PALETTE': uri(kit / 'docs' / 'signal cult.vcvm', 'application/json'),
         'VESPERIMAGE': uri(media / 'Drift - Black Vespers.png'),
@@ -54,6 +54,5 @@ def prepare(config, *, site, project_root):
         'LABPATCH': js(json.loads(read(docs / 'lab-template.vcv'))),
         'PATCHES': js([json.loads(read(examples / f'Drift - {name}.vcv')) for name in ['Four Scenes', 'Stereo Canon', 'Call and Response', 'Black Vespers']]),
     }
-    assert manifest['version'] == '2.' + manifest['internalVersion']
     assets['INSTALL'] = read(root / 'docs/install.html')
     return assets

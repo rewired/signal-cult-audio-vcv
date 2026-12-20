@@ -46,7 +46,7 @@ if site:
     shutil.copyfile(docs / 'captures/page0.png', assets / 'page0.png')
     shutil.copyfile(root / 'docs/filtercult/media/panel.png', assets / 'panel.png')
     landing = with_intro(read(root / 'docs/index.html'))
-    landing = landing.replace('@@VERSION@@', manifest['internalVersion'])
+    landing = landing.replace('@@VERSION@@', manifest['version'])
     landing = landing.replace('@@TOKENS_CSS@@', read(kit / 'docs/tokens.css'))
     # Older pinned kits still build the plain overview until the shared update lands.
     if (kit / 'docs/motion.js').exists():
@@ -68,7 +68,7 @@ def sha256(path):
 
 
 if not site and not args.manuals_only:
-    version = manifest['internalVersion']
+    version = manifest['version']
     release = root / 'release' / f'v{version}'
     release.mkdir(parents=True, exist_ok=True)
     prefix = f'SignalCultAudio-{version}'

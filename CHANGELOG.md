@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 · VCV Library candidate
+
+The Rack manifest, package and manual now share one version. Routine updates increment the final number, starting with 2.1.1 and 2.1.2. A larger version change requires an explicit milestone. Existing module IDs and patch connections stay unchanged.
+
+The credits document the Filter Cult models and clarify permission to share complete official example packages free of charge.
+
 ## v0.0.14
 
 The visual manual keeps the selected port or parameter description directly below the control list on desktop and below the panel on phones. Drift now has a separate ROLL explanation and unobstructed panel captures. Existing patches need no migration.
