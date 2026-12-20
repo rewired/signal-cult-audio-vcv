@@ -31,10 +31,21 @@ const version = require('../plugin.json').internalVersion
     await document.fonts.ready
     await Promise.all([...document.images].map(img=>img.decode()))
    })
+   for (const image of await page.locator('.panel img').all()) {
+    assert(await image.evaluate(img=>{
+     const frame=img.parentElement.getBoundingClientRect(), box=img.getBoundingClientRect()
+     return frame.width>0 && frame.height>0 && box.left<=frame.left+1 && box.right>=frame.right-1 &&
+       box.top<=frame.top+1 && box.bottom>=frame.bottom-1
+    }), 'Incomplete panel crop at '+width)
+   }
    assert.equal(await page.locator('article').count(),2)
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    assert((await page.locator('nav a').last().getAttribute('href')).endsWith('/v'+version))
    await page.screenshot({path:'build/home-'+width+'.png',fullPage:true})
+   await page.click('a[href="plate/"]')
+   await page.waitForSelector('article .figure img')
+   await page.click('header a[href="../"]')
+   await page.waitForURL(base)
    for (const [module,chapter] of [['drift','all'],['filtercult','tour']]) {
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)
