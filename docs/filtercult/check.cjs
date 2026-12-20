@@ -20,9 +20,14 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  }
  await p.locator('#results a').last().click()
  await p.waitForURL('**#voices')
+ await p.fill('#search','CMOS Buzz')
+ await p.click('#results a[href="#lab/60"]')
+ await p.waitForSelector('#description h2:text-is("Wasp style")')
+ assert.match(await p.innerText('#description'),/digital CMOS inverters/)
+ assert.match(await p.innerText('#description'),/DETAIL \(Bias\)/)
  await p.fill('input[type=search]','Karplus')
  await p.click('#results a[href^="#lab/"]')
- assert.equal(await p.textContent('#description h2'),'Karplus-Strong')
+ await p.waitForSelector('#description h2:text-is("Karplus-Strong")')
  await p.click('#dry');await p.click('#wet')
  await p.evaluate(async()=>{
   for(let i=0;i<71;i++){
