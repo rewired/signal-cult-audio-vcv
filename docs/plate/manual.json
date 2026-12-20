@@ -7,7 +7,7 @@
   "productLabel": "Plate",
   "titleSuffix": "Signal Cult Audio",
   "searchEmptyHint": "Try “accent” or “jump”.",
-  "notices": ["NOTICES.md", "licenses/Oxanium-OFL.txt", "licenses/Signal-Cult.txt", "LICENSE"],
+  "notices": ["NOTICES.md", "licenses/Oxanium-OFL.txt", "Signal-Cult.txt", "LICENSE"],
   "crossLinks": {
     "home": { "site": "../", "offline": "https://rewired.github.io/signal-cult-audio-vcv/", "versioned": "https://rewired.github.io/signal-cult-audio-vcv/" },
     "drift": { "site": "../drift/#all", "offline": "Drift.html#all", "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all" },

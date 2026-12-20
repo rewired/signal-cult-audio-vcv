@@ -40,8 +40,9 @@ for key, name in [('drift', 'Drift'), ('filtercult', 'FilterCult'), ('plate', 'P
 if site:
     assets = site / 'assets'
     assets.mkdir(exist_ok=True)
-    for filename in ['signal-cult-favicon-dark.svg', 'signal-cult-dark.svg', 'Oxanium-SemiBold.ttf']:
+    for filename in ['signal-cult-favicon-dark.svg', 'signal-cult-dark.svg', 'Oxanium-SemiBold.ttf', 'Oxanium-OFL.txt', 'Signal-Cult.txt']:
         shutil.copyfile(kit / 'assets/brand' / filename, assets / filename)
+    shutil.copyfile(root / 'LICENSE', assets / 'GPL-3.0.txt')
     shutil.copyfile(docs / 'captures/page0.png', assets / 'page0.png')
     shutil.copyfile(root / 'docs/filtercult/media/panel.png', assets / 'panel.png')
     landing = with_intro(read(root / 'docs/index.html'))
@@ -81,12 +82,14 @@ if not site and not args.manuals_only:
                 z.write(path, path.relative_to(examples))
             for path in [root / 'LICENSE', root / 'NOTICES.md', *sorted((root / 'licenses').glob('*.txt'))]:
                 z.write(path, path.relative_to(root))
+            z.write(kit / 'assets/brand/Signal-Cult.txt', 'licenses/Signal-Cult.txt')
             z.write(root / 'docs' / 'START HERE.txt', 'START HERE.txt')
             z.write(kit / 'docs' / 'signal cult.vcvm', 'signal cult.vcvm')
             z.write(kit / 'docs' / 'migration.html', 'Signal Cult Migration.html')
             for name in manuals:
                 z.write(root / f'{name}.html', f'{name}.html')
 
+        subprocess.run([sys.executable, str(kit / "check_licenses.py"), str(archive)], cwd=root, check=True)
         # Standalone downloads use versioned names. Inside the ZIP the links stay relative.
         for name, filename in manuals.items():
             page = (root / f'{name}.html').read_bytes()

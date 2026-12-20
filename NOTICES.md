@@ -2,7 +2,7 @@
 
 ## Software
 
-Copyright © 2026 rewired-vfx and contributors. The Drift plugin source, manual code, original written documentation and technical patch wiring are licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE). The software comes without warranty. For published builds, use the matching tag in the [source repository](https://github.com/rewired/signal-cult-audio-vcv/tags).
+Copyright © 2026 rewired-vfx and contributors. The Signal Cult Audio source for Drift, Filter Cult and Plate, manual code, original written documentation and technical patch wiring are licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE). The software comes without warranty. For published builds, use the matching tag in the [source repository](https://github.com/rewired/signal-cult-audio-vcv/tags).
 
 ## Music and recordings
 
@@ -14,11 +14,11 @@ You may download, play and study the examples and share the unmodified examples 
 
 | Material | Origin and terms |
 | --- | --- |
-| Filter Cult | Filter models in src/filtercult/oxo come from Oxo Synth2+ EngineCore under the [MIT license](licenses/OxoSynth2.txt). The additional DSP, Rack integration and manual are covered by the project GPL. |
+| Filter Cult | Filter models in src/filtercult/oxo come from Oxo Synth2+ EngineCore under the [MIT license](licenses/OxoSynth2.txt). The EngineCore models include Synth1 response measurements and generated tables (Filter.hpp and MeasuredTables.hpp), and a model of Haible’s 1998 four-pole VCF (Jh2040.hpp). These references identify the measured instrument and circuit. The additional DSP, Rack integration and manual are covered by the project GPL. |
 | Sequencer and editor | Drift implements seeded scale selection, mutation, rhythmic distribution, pitch mapping, editing and scene playback in src/. The browser demonstrator is in docs/drift/lab.js. |
 | Integer mixer | The shifts and multipliers in the mix function in src/drift/line.hpp and its JavaScript counterpart match lowbias32 from Chris Wellons’ [hash-prospector](https://github.com/skeeto/hash-prospector). [Unlicense](licenses/hash-prospector.txt). |
 | Panels and diagrams | Signal Cult Audio panel templates in res/Drift*.svg and original signal-flow diagrams in docs/drift/media are covered by the project GPL. |
-| Shared marks | The two res/brand/signal-cult-*.svg files match the [Signal Cult Video marks](https://github.com/rewired/signal-cult-video-vcv/tree/v0.6.1/res/brand). Copyright © 2026 rewired-vfx and contributors. [BSD 3-Clause with Commons Clause 1.0](licenses/Signal-Cult.txt) applies to those separate assets. It does not restrict the GPL code. |
+| Shared marks | The Signal Cult logo and both favicon variants are original work by rewired-vfx. The four light and dark brand SVGs are also available under [GPL-3.0-or-later](LICENSE). Earlier permissions remain valid. |
 | Oxanium SemiBold | Copyright 2019 [The Oxanium Project Authors](https://github.com/sevmeyer/oxanium). [SIL Open Font License 1.1](licenses/Oxanium-OFL.txt). The font is included in res/brand and in the manual. Rack supplies its UI font, Share Tech Mono, DSEG7 and Nunito at runtime. |
 | Host and SDK | [VCV Rack Free 2.6.6](https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE.md), copyright © 2016–2023 VCV, GPL-3.0-or-later with the VCV Rack Non-Commercial Plugin License Exception. The SDK supplies API headers, including the controls, DSP utilities and drawing interfaces. Rack supplies the engine, GUI and library services. No SDK or host binary is included. See [Rack dependency notices](https://github.com/VCVRack/Rack/blob/v2.6.6/LICENSE-dist.md). |
 | Compiler runtime | MinGW-w64 GCC and libstdc++ with the [GCC Runtime Library Exception 3.1](licenses/GCC-Runtime-Exception.txt). |
@@ -26,7 +26,9 @@ You may download, play and study the examples and share the unmodified examples 
 
 ## Patch dependencies
 
-The files in examples/ contain Rack configuration, wiring and musical data. Install the referenced plugins separately. Their binaries, presets and asset libraries are not bundled.
+The files in examples/ contain Rack configuration, wiring and musical data. Install the referenced plugins separately. The referenced plugin binaries are installed separately. Patches can include saved module state.
+
+- [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey), [Stoermelder PackOne](https://library.vcvrack.com/Stoermelder-P1) and [MindMeld](https://library.vcvrack.com/MindMeldModular) are used where indicated by the patch.
 
 - [VCV Free](https://library.vcvrack.com/Fundamental) 2.6.4, GPL-3.0-or-later source, and Rack Core 2.6.6.
 - [Valley](https://github.com/ValleyAudio/ValleyRackFree) 2.4.5, Plateau by Dale Johnson / Valley Audio Soft, GPL-3.0-or-later.
