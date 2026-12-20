@@ -33,14 +33,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build Audio Hub, Drift, Plate and Filter Cult manuals
+      - name: Build Audio Hub, Drift and Filter Cult manuals
         run: python3 docs/build.py --site _site
-      - name: Verify the Audio hub and all three manuals
+      - name: Verify the Audio hub and both manuals
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node docs/check-site.cjs
-          for manual in drift filtercult plate; do
+          for manual in drift filtercult; do
             node shared/kit/docs/check_manual.cjs --site "_site/$manual"
           done
       - uses: actions/upload-pages-artifact@v4

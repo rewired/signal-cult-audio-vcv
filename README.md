@@ -1,7 +1,5 @@
 # Signal Cult Audio for VCV Rack
 
-[Plate](https://rewired.github.io/signal-cult-audio-vcv/plate/) · Label instrument rows with the new 4 HP Plate. Double-click to name a row. Right-click to select its modules, change the accent or jump to another Audio or Video Plate.
-
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
 **Combined beta** · Audio, Video and Link now ship together as **Signal Cult** (`SignalCultRack`). Install the combined package once. This repository maintains the Audio source and manual. Standalone builds are for development only.
@@ -32,7 +30,7 @@ Follow eight notes from left to right. The second voice enters two beats later, 
 
 1. Choose the combined `SignalCultRack` build matching your Rack platform and architecture.
 2. In Rack, choose **Help → Open user folder** and quit Rack. Copy the packed `.vcvplugin` to the matching `plugins-<platform>-<architecture>` folder, restart Rack and search for **Signal Cult**.
-3. Right-click a module and choose **Manual**. For offline use, save all three Audio HTML files in the same folder.
+3. Right-click a module and choose **Manual**. For offline use, save both Audio HTML files in the same folder.
 
 All examples use [Inklen Cable Colour Key](https://library.vcvrack.com/Inklen-CableColourKey/CableColourKey). The [Filter Cult patches](examples/filtercult) also need VCV Free and MindMeld Modular. Check the dependencies in each Drift tutorial. Select your audio device and start at low volume before pressing **RUN**.
 
@@ -59,11 +57,11 @@ make dist
 python -X utf8 docs/build.py --site _site
 ```
 
-Find the plugin in `dist/`. Run `make manual` or `python -X utf8 docs/build.py` to build all three offline manuals and the release ZIP.
+Find the plugin in `dist/`. Run `make manual` or `python -X utf8 docs/build.py` to build both offline manuals and the release ZIP.
 
-Drift, Filter Cult and Plate each use a `manual.json` in their own directory under `docs/`. Follow the [shared template guide](shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) to add chapters or interactive exercises. Run `python -X utf8 docs/build.py --manuals-only` for offline HTML. With Playwright installed, run `node docs/check.cjs` for Drift and `node docs/filtercult/check.cjs` for Filter Cult. Check the hub with `node docs/check-site.cjs` after building the site.
+Drift and Filter Cult each use a `manual.json` in their own directory under `docs/`. Follow the [shared template guide](shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) to add chapters or interactive exercises. Run `python -X utf8 docs/build.py --manuals-only` for offline HTML. With Playwright installed, run `node docs/check.cjs` for Drift and `node docs/filtercult/check.cjs` for Filter Cult. Check the hub with `node docs/check-site.cjs` after building the site.
 
-The offline build writes the patches ZIP with all three Audio manuals and `signal cult.vcvm` to `release/v<version>/`. It also writes the standalone HTML downloads and `SHA256SUMS.txt` there. Place the built plugin in that folder first to include its checksum. `--site` builds only the web edition. [Tests](tests/README.md) · [Changelog](CHANGELOG.md)
+The offline build writes the patches ZIP with both Audio manuals and `signal cult.vcvm` to `release/v<version>/`. It also writes the standalone HTML downloads and `SHA256SUMS.txt` there. Place the built plugin in that folder first to include its checksum. `--site` builds only the web edition. [Tests](tests/README.md) · [Changelog](CHANGELOG.md)
 
 ## License and credits
 

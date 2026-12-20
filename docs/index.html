@@ -9,7 +9,7 @@
 <script>
 // Drift originally owned every fragment on the site root.
 function openLegacyChapter(){
-  if(location.hash) location.replace('drift/'+location.hash);
+  if(location.hash && location.hash!=='#plate') location.replace('drift/'+location.hash);
 }
 openLegacyChapter();
 addEventListener('hashchange',openLegacyChapter);
@@ -72,11 +72,12 @@ footer{padding:22px 0 36px;color:var(--muted);border-top:1px solid var(--line)}
 </header>
 <main>
 <div class="audio-intro"><div>
-<div class="tag">VCV Rack 2 &nbsp; / &nbsp; Audio plugins</div>
+<div class="tag">VCV Rack 2 &nbsp; / &nbsp; Audio modules</div>
 <h1>Write music and shape your sound.</h1>
 <p>Signal Cult Audio adds three modules to VCV Rack 2, a virtual modular synthesizer. Use Drift to tell an instrument which notes to play and when. Send the sound through Filter Cult to change its tone.</p>
+<p id="plate"><strong>Plate 4P</strong> labels a row. Double-click to name it. Right-click to change its accent, select modules up to the next divider or jump to another Plate.</p>
 <p><strong>Try both in your browser.</strong> No installation needed.</p>
-<div class="begin"><a href="plate/">Label a row with Plate @@ICON:arrow_forward@@</a><a href="drift/#lab">Make a melody @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Compare 71 filters @@ICON:arrow_forward@@</a></div>
+<div class="begin"><a href="drift/#lab">Make a melody @@ICON:arrow_forward@@</a><a href="filtercult/#lab">Compare 71 filters @@ICON:arrow_forward@@</a></div>
 </div>
 @@AUDIO_ART@@
 </div>

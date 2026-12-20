@@ -1,4 +1,4 @@
-Extract the ZIP before opening Drift.html, FilterCult.html or Plate.html in a browser. Keep the HTML files together.
+Extract the ZIP before opening Drift.html or FilterCult.html in a browser. Keep the HTML files together.
 
 Use the combined Signal Cult plugin (SignalCultRack). Keep the previous beta plugins and originals for older projects. This package contains examples for the new plugin only.
 

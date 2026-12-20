@@ -1,4 +1,4 @@
-"""Build the portable Drift, Plate, and Filter Cult manuals from local Rack captures and shared/kit."""
+"""Build the portable Drift and Filter Cult manuals from local Rack captures and shared/kit."""
 from pathlib import Path
 import argparse, hashlib, json, shutil, subprocess, sys, tempfile, zipfile
 
@@ -28,7 +28,7 @@ def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html'))
 
 
-for key, name in [('drift', 'Drift'), ('filtercult', 'FilterCult'), ('plate', 'Plate')]:
+for key, name in [('drift', 'Drift'), ('filtercult', 'FilterCult')]:
     cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
            '--config', str(root / 'docs' / key / 'manual.json'), '--project-root', str(root)]
     if site:
@@ -59,6 +59,11 @@ if site:
         landing = landing.replace('@@AUDIO_ART@@', read(root / 'docs/audio-hero.html'))
     else:
         landing = landing.replace('@@AUDIO_ART@@', '')
+    # Preserve bookmarks to the retired standalone manual.
+    (site / 'plate').mkdir(exist_ok=True)
+    (site / 'plate/index.html').write_text(
+        '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../#plate">'
+        '<a href="../#plate">Plate 4P</a>', encoding='utf-8')
     write_icon_license(assets)
     (site / 'index.html').write_text(render_overview(landing), encoding='utf-8')
 
@@ -76,7 +81,7 @@ if not site and not args.manuals_only:
     release = root / 'release' / f'v{version}'
     release.mkdir(parents=True, exist_ok=True)
     prefix = f'SignalCultAudio-{version}'
-    manuals = {name: f'{prefix}-{name}-Manual.html' for name in ('Drift', 'FilterCult', 'Plate')}
+    manuals = {name: f'{prefix}-{name}-Manual.html' for name in ('Drift', 'FilterCult')}
     patches = sorted(examples.rglob('*.vcv'))
     with tempfile.TemporaryDirectory(dir=release) as folder:
         stage = Path(folder)

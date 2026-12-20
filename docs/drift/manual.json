@@ -8,11 +8,6 @@
   "title": "Drift · Signal Cult Audio",
   "titleSuffix": "Drift · Signal Cult Audio",
   "crossLinks": {
-    "plate": {
-      "site": "../plate/#tour",
-      "offline": "Plate.html#tour",
-      "versioned": "SignalCultAudio-{version}-Plate-Manual.html#tour"
-    },
     "filtercult": {
       "site": "../filtercult/#tour",
       "offline": "FilterCult.html#tour",
@@ -28,10 +23,6 @@
     {
       "label": "All audio modules ↗",
       "href": "@@LINK:home@@"
-    },
-    {
-      "label": "Plate",
-      "href": "@@LINK:plate@@"
     },
     {
       "label": "Filter Cult",

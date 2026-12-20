@@ -3,7 +3,7 @@
 #include "plate.hpp"
 void registerAudio(rack::Plugin* plugin) {
 #ifdef SC_COMBINED
-    constexpr const char* plateSlug = "AudioPlate";
+    constexpr const char* plateSlug = "Plate4P";
 #else
     constexpr const char* plateSlug = "Plate";
 #endif
