@@ -4,9 +4,11 @@
 
 [← Signal Cult · All manuals and downloads](https://rewired.github.io/signal-cult-vcv/)
 
+**Test builds** · Open a successful [Rack plugin workflow](https://github.com/rewired/signal-cult-audio-vcv/actions/workflows/plugin.yml) while signed in to GitHub. Under Artifacts, choose Windows x64, Linux x64, macOS Intel (`mac-x64`) or Apple Silicon (`mac-arm64`). Extract the ZIP and use the enclosed `.vcvplugin` with the matching Rack architecture. Artifacts expire after 14 days. The macOS binaries are ad hoc signed and have no Apple notarization.
+
 **Upgrading older patches?** Audio 0.0.9 and Video 0.9.1 change the plugin IDs. Back up your files, install both new plugins for mixed patches and use [the offline migration tool](docs/Signal%20Cult%20Migration.html) from the extracted Patches ZIP. [Migration steps](CHANGELOG.md).
 
-> **Open beta · Windows x64 only for now** · **Transparency** — This plugin was coded with AI assistance.
+> **Open beta · Windows x64 release** · **Transparency** — This plugin was coded with AI assistance.
 
 **[Download](https://github.com/rewired/signal-cult-audio-vcv/releases/latest)** · [Manuals](https://rewired.github.io/signal-cult-audio-vcv/) · [Deutsch](README.de.md)
 
