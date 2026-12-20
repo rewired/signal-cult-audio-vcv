@@ -5,13 +5,14 @@ import argparse, hashlib, json, shutil, subprocess, sys, tempfile, zipfile
 args = argparse.ArgumentParser()
 args.add_argument('--site', type=Path, help='Build the online manual here, with separate media')
 args.add_argument('--manuals-only', action='store_true', help='Skip release packaging')
+args.add_argument('--kit', type=Path, help='Use a local shared kit for preview builds')
 args = args.parse_args()
 site = args.site
 if site:
     site.mkdir(exist_ok=True, parents=True)
 
 root = Path(__file__).resolve().parents[1]
-kit = root / 'shared' / 'kit'
+kit = args.kit.resolve() if args.kit else root / 'shared' / 'kit'
 docs = root / 'docs' / 'drift'
 examples = root / 'examples'
 
@@ -46,6 +47,14 @@ if site:
     landing = with_intro(read(root / 'docs/index.html'))
     landing = landing.replace('@@VERSION@@', manifest['internalVersion'])
     landing = landing.replace('@@TOKENS_CSS@@', read(kit / 'docs/tokens.css'))
+    # Older pinned kits still build the plain overview until the shared update lands.
+    if (kit / 'docs/motion.js').exists():
+        for script in ('illustrations.js', 'motion.js'):
+            shutil.copyfile(kit / 'docs' / script, assets / script)
+        shutil.copyfile(kit / 'assets/brand/audio-grey.webp', assets / 'audio-grey.webp')
+        landing = landing.replace('@@AUDIO_ART@@', read(root / 'docs/audio-hero.html'))
+    else:
+        landing = landing.replace('@@AUDIO_ART@@', '')
     (site / 'index.html').write_text(landing, encoding='utf-8')
 
 
