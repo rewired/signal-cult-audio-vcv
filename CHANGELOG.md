@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.0.14
+
+The visual manual keeps the selected port or parameter description directly below the control list on desktop and below the panel on phones. Drift now has a separate ROLL explanation and unobstructed panel captures. Existing patches need no migration.
+
 ## v0.0.13
 
 Drift, Filter Cult and Plate now use the shared Signal Cult branding. The manual shows fresh Rack captures for every panel and all six Drift pages in both themes. Existing patches need no migration.

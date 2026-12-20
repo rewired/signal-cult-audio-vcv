@@ -39,7 +39,6 @@ function panel(arg){
  // Let only the Rack capture scroll horizontally. Keep the text in the viewport.
  const stage=$('#content .tour')
  stage.classList.add('drift-tour')
- stage.querySelector('.list').before(guide)
  if(points[arg])requestAnimationFrame(()=>{
   if(stage.isConnected)stage.scrollIntoView({block:'start'})
  })
