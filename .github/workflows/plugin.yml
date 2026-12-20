@@ -1,4 +1,4 @@
-name: Windows Rack plugin
+name: Rack plugin
 
 on:
   push:
@@ -38,3 +38,12 @@ jobs:
           g++ -std=gnu++20 -fno-char8_t -O2 tests/filtercult/check.cpp -o build/check-filter.exe
           ./build/check-filter.exe
           g++ -std=c++17 -D_USE_MATH_DEFINES -Ishared/kit/cpp/include -I"$RACK_DIR/include" -I"$RACK_DIR/dep/include" tests/check.cpp -L"$RACK_DIR" -lRack -o build/check-drift.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rack-win-x64
+          path: dist/*.vcvplugin
+          if-no-files-found: error
+          retention-days: 14
+
+  native:
+    uses: rewired/signal-cult-vcv/.github/workflows/native.yml@83ce23da1999e5c484657779d3836aa5f402f41e

@@ -13,3 +13,9 @@ manual:
 	python -X utf8 docs/build.py
 site:
 	python -X utf8 docs/build.py --site _site
+
+.PHONY: test-native
+test-native:
+	$(CXX) -std=gnu++20 -fno-char8_t -O2 tests/filtercult/check.cpp -o build/check-filter
+	./build/check-filter
+	$(CXX) -std=c++17 $(FLAGS) -c tests/check.cpp -o build/check-drift.o
