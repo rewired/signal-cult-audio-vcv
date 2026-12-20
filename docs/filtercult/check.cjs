@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),assert=require('node:assert')
 ;(async()=>{
- const b=await chromium.launch()
+ const b=await chromium.launch({executablePath:process.env.BROWSER_EXE})
  try{
  const p=await b.newPage({viewport:{width:1366,height:900}})
  p.setDefaultTimeout(4000)
@@ -9,19 +9,19 @@ const {chromium}=require('playwright'),assert=require('node:assert')
  await p.goto(process.env.FILTER_MANUAL_URL||require('node:url').pathToFileURL(process.cwd()+'/FilterCult.html').href)
  await p.evaluate(()=>document.fonts.ready)
  await p.screenshot({path:'build/manual.png'})
- await p.click('#light');await p.click('#next')
- assert.equal(await p.textContent('#info h2'),'Change Type')
+ await p.click('[data-action=light]');await p.click('#next')
+ assert.match(await p.textContent('.item.active'),/Change Type$/)
  assert.equal(await p.getAttribute('html','lang'),'en')
- await p.click('.hot[aria-label="CV & outer rings"]')
- assert.match(await p.textContent('#info'),/Ctrl \+ Shift \+ right-click/)
+ await p.click('.hot[title="CV & outer rings"]')
+ assert.match(await p.textContent('.detail'),/Ctrl \+ Shift \+ right-click/)
  for(const phrase of ['Ctrl+right-click','Ctrl + Shift + right-click','Ctrl+Alt+right click']){
   await p.fill('input[type=search]',phrase)
-  assert.equal(await p.locator('.results button').count(),3)
+  assert.equal(await p.locator('#results a').count(),3)
  }
- await p.locator('.results button').last().click()
- await p.waitForSelector('#voices:visible')
+ await p.locator('#results a').last().click()
+ await p.waitForURL('**#voices')
  await p.fill('input[type=search]','Karplus')
- await p.click('.results button')
+ await p.click('#results a[href^="#lab/"]')
  assert.equal(await p.textContent('#description h2'),'Karplus-Strong')
  await p.click('#dry');await p.click('#wet')
  await p.evaluate(async()=>{
@@ -38,16 +38,30 @@ const {chromium}=require('playwright'),assert=require('node:assert')
   document.querySelector('#forward').click()
   if(lp===document.querySelector('#trace').getAttribute('d'))throw Error('next')
   choose(7)
-  for(const src of [...clips,document.querySelector('#notes audio').src]){
+  for(const src of [...clips,new DOMParser().parseFromString(SCManual.getState().pages.find(p=>p.id==='notes').body,'text/html').querySelector('audio').getAttribute('src')]){
     const a=new Audio(src)
     await new Promise((ok,no)=>{a.oncanplay=ok;a.onerror=no})
   }
  })
  await p.screenshot({path:'build/lab.png'})
+ const fs=require('node:fs')
+ for (const [chapter,file,folder] of [
+   ['start','FilterCult.vcv','examples/filtercult/'],
+   ['start','signal cult.vcvm','shared/kit/docs/'],
+   ['notes','Chord.vcv','examples/filtercult/']
+ ]) {
+   await p.evaluate(id=>{location.hash=id},chapter)
+   const [download]=await Promise.all([
+     p.waitForEvent('download'),p.click('a[download="'+file+'"]')
+   ])
+   assert.equal(download.suggestedFilename(),file)
+   assert.ok(fs.readFileSync(await download.path()).equals(fs.readFileSync(folder+file)),file)
+ }
  for(const w of [1366,390]){
   await p.setViewportSize({width:w,height:844})
-  for(const id of await p.locator('section').evaluateAll(xs=>xs.map(x=>x.id))){
-   await p.evaluate(id=>{location.hash=id;route()},id)
+  for(const id of await p.evaluate(()=>SCManual.getState().pages.map(x=>x.id))){
+   await p.evaluate(id=>{location.hash=id},id)
+   await p.waitForFunction(id=>SCManual.getState().active.id===id,id)
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id+w)
    if(w===390&&id==='tour')await p.screenshot({path:'build/mobile.png'})
   }

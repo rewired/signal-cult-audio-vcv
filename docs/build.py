@@ -1,8 +1,6 @@
 """Build the portable Drift, Plate, and Filter Cult manuals from local Rack captures and shared/kit."""
 from pathlib import Path
-from html import escape
-import argparse, base64, hashlib, json, re, shutil, subprocess, sys, tempfile, zipfile
-from urllib.parse import quote
+import argparse, hashlib, json, shutil, subprocess, sys, tempfile, zipfile
 
 args = argparse.ArgumentParser()
 args.add_argument('--site', type=Path, help='Build the online manual here, with separate media')
@@ -15,110 +13,40 @@ if site:
 root = Path(__file__).resolve().parents[1]
 kit = root / 'shared' / 'kit'
 docs = root / 'docs' / 'drift'
-media = docs / 'media'
 examples = root / 'examples'
 
 
-def uri(path, mime='image/png'):
-    if site:
-        dest = site / 'assets' / path.name
-        dest.parent.mkdir(exist_ok=True)
-        shutil.copyfile(path, dest)
-        return '../assets/' + quote(path.name)
-    data = base64.b64encode(path.read_bytes()).decode('ascii')
-    return f'data:{mime};base64,{data}'
-
-
 def read(path):
-    return path.read_text(encoding='utf-8')
-
-
-def js(value):
-    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    return path.read_text(encoding='utf8')
 
 
 manifest = json.loads(read(root / 'plugin.json'))
-song = 'Drift - Blacker Vespers'
-tech = 'Drift - Druckkammer'
-records = ['Drift - ' + t for t in ['The Architecture of Silence', 'Saints in Static', 'Betonherz']]
-assets = {
-    'NEWPATCHES': js([json.loads(read(examples / (name + '.vcv'))) for name in records]),
-    'NEWAUDIO': js([uri(media / (name + '.flac'), 'audio/flac') for name in records]),
-    'RELAYPATCH': js(json.loads(read(examples / 'Drift - Velvet Relay.vcv'))),
-    'RELAYAUDIO': uri(media / 'Drift - Velvet Relay.flac', 'audio/flac'),
-    'MERCYAUDIO': uri(media / 'Drift - Mercy Circuit.flac', 'audio/flac'),
-    'MERCYPATCH': js(json.loads(read(examples / 'Drift - Mercy Circuit.vcv'))),
-    'TECHAUDIO': uri(media / f'{tech}.flac', 'audio/flac'),
-    'TECHCUT': uri(media / f'{tech} - 16 Bars.flac', 'audio/flac'),
-    'TECHIMAGE': uri(media / f'{tech}.svg', 'image/svg+xml'),
-    'TECHPATCH': js(json.loads(read(examples / f'{tech}.vcv'))),
-    'SONGAUDIO': uri(media / f'{song}.flac', 'audio/flac'),
-    'SONGIMAGE': uri(media / f'{song}.svg', 'image/svg+xml'),
-    'SONGMIDI': uri(media / f'{song} - Bass.mid', 'audio/midi'),
-    'SONGPATCH': js(json.loads(read(examples / f'{song}.vcv'))),
-    'VERSION': manifest['internalVersion'],
-    'ABI': manifest['version'],
-    'PALETTE': uri(kit / 'docs' / 'signal cult.vcvm', 'application/json'),
-    'FONT': uri(kit / 'assets/brand/Oxanium-SemiBold.ttf', 'font/ttf'),
-    'MARK': uri(kit / 'assets/brand/signal-cult-dark.svg', 'image/svg+xml'),
-    'FAVICON': uri(kit / 'assets/brand/signal-cult-favicon-dark.svg', 'image/svg+xml'),
-    'OFL': escape(read(kit / 'assets/brand/Oxanium-OFL.txt')),
-    'NOTICES': escape('\n\n'.join(read(p) for p in [root / 'NOTICES.md', kit / 'assets/brand/Signal-Cult.txt', root / 'licenses/hash-prospector.txt', root / 'LICENSE'])),
-    'IMAGES': js([uri(docs / 'captures' / f'page{i}.png') for i in range(12)]),
-    'VESPERIMAGE': uri(media / 'Drift - Black Vespers.png'),
-    'ALBUM': js([uri(media / f'Drift - {name}.flac', 'audio/flac') for name in ['Four Scenes', 'Stereo Canon', 'Call and Response', 'Black Vespers']]),
-    'RACKS': js([uri(media / f'{slug}.png') for slug in ['four-scenes', 'stereo-canon', 'call-and-response']]),
-    'LABPATCH': js(json.loads(read(docs / 'lab-template.vcv'))),
-    'PATCHES': js([json.loads(read(examples / f'Drift - {name}.vcv')) for name in ['Four Scenes', 'Stereo Canon', 'Call and Response', 'Black Vespers']]),
-    'CONTENT': read(docs / 'content.js'),
-    'LAB': read(docs / 'examples.js') + '\n' + read(docs / 'vespers.js') + '\n' + read(docs / 'blacker.js') + '\n' + read(docs / 'druckkammer.js') + '\n' + read(docs / 'mercy.js') + '\n' + read(docs / 'lab.js') + '\n' + read(docs / 'relay.js') + '\n' + read(docs / 'phrase.js') + '\n' + read(docs / 'ensemble.js') + '\n' + read(docs / 'app.js'),
-}
-assert manifest['version'] == '2.' + manifest['internalVersion']
 
 
 def with_intro(page):
     return page.replace('@@ENTRY_CSS@@', read(root / 'docs/entry.css')).replace('@@INSTALL@@', read(root / 'docs/install.html'))
 
 
-html = read(docs / 'guide.in.html').replace('@@HOME@@', '../' if site else 'https://rewired.github.io/signal-cult-audio-vcv/')
-html = html.replace('@@PLATE_LINK@@', '../plate/#tour' if site else 'Plate.html#tour')
-html = html.replace('@@FILTER_LINK@@', '../filtercult/#tour' if site else 'FilterCult.html#tour')
-for key, value in reversed(assets.items()):
-    html = html.replace('@@' + key + '@@', value)
-html = with_intro(html)
-assert not re.search('@@[A-Z_]+@@', html)
+for key, name in [('drift', 'Drift'), ('filtercult', 'FilterCult'), ('plate', 'Plate')]:
+    cmd = [sys.executable, '-X', 'utf8', str(kit / 'docs/build_manual.py'),
+           '--config', str(root / 'docs' / key / 'manual.json'), '--project-root', str(root)]
+    if site:
+        cmd.extend(['--site', str(site.resolve() / key)])
+    else:
+        cmd.extend(['--offline', str(root / f'{name}.html')])
+    subprocess.run(cmd, check=True)
 
 if site:
-    html = html.replace('preload="metadata"', 'preload="none"')
-    (site / 'drift').mkdir(exist_ok=True)
-    (site / 'drift/index.html').write_text(html, encoding='utf-8')
+    assets = site / 'assets'
+    assets.mkdir(exist_ok=True)
+    for filename in ['signal-cult-favicon-dark.svg', 'signal-cult-dark.svg', 'Oxanium-SemiBold.ttf']:
+        shutil.copyfile(kit / 'assets/brand' / filename, assets / filename)
+    shutil.copyfile(docs / 'captures/page0.png', assets / 'page0.png')
+    shutil.copyfile(root / 'docs/filtercult/media/panel.png', assets / 'panel.png')
     landing = with_intro(read(root / 'docs/index.html'))
     landing = landing.replace('@@VERSION@@', manifest['internalVersion'])
     landing = landing.replace('@@TOKENS_CSS@@', read(kit / 'docs/tokens.css'))
     (site / 'index.html').write_text(landing, encoding='utf-8')
-else:
-    (root / 'Drift.html').write_text(html, encoding='utf-8')
-print(f'Manual · {len(html):,} characters')
-
-# Build Plate via the shared Signal Cult manual template engine.
-plate_cmd = [
-    sys.executable, '-X', 'utf8',
-    str(kit / 'docs/build_manual.py'),
-    '--config', str(root / 'docs/plate/manual.json'),
-    '--project-root', str(root),
-]
-if site:
-    plate_cmd.extend(['--site', str(site.resolve() / 'plate')])
-else:
-    plate_cmd.extend(['--offline', str(root / 'Plate.html')])
-subprocess.run(plate_cmd, check=True)
-
-# Build Filter Cult under the same Pages deployment. Keep Drift's existing URLs.
-cmd = [sys.executable, '-X', 'utf8', str(root / 'docs/filtercult/build.py')]
-if site:
-    cmd.extend(['--site', str(site.resolve() / 'filtercult')])
-del html, assets
-subprocess.run(cmd, check=True)
 
 
 def sha256(path):

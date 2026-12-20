@@ -109,7 +109,7 @@ function lab(){
  view.innerHTML=title('Build a two-voice arrangement. Listen to the melody and bass, then give each track a different reply to its opening phrase.')+`
  <div class="darkbox lab">
  <div class="row"><div class="group"><button class="action" id="listen">▶ Listen</button><button id="restart">↶ Start over</button><button id="chain">Chain on</button><button id="loop">Loop</button></div>
- <div class="group"><select id="scale" aria-label="Scale">${options(['C minor pent.','C major pent.','C major','C minor','C Dorian'])}</select><a href="#form" class="num">FORM ↗</a></div></div>
+ <div class="group"><select id="labScale" aria-label="Scale">${options(['C minor pent.','C major pent.','C major','C minor','C Dorian'])}</select><a href="#form" class="num">FORM ↗</a></div></div>
  <div class="formRead"><b id="chord"></b><span id="tones"></span><span id="progress"></span></div>
  <div id="parts"></div>
  <div class="caption">Read each column from top to bottom. A dash keeps the current scene or leaves the harmony free. Empty parts are skipped.</div>
@@ -142,7 +142,7 @@ function lab(){
    el.classList.toggle('currentPart',i===part);
    el.classList.toggle('unused',!p.scene&&!p.degree)
   });
-  $('#scale').value=state.mode;$('#scene').value=scene;$('#role').value=v.role;
+  $('#labScale').value=state.mode;$('#scene').value=scene;$('#role').value=v.role;
   $('#span').value=blockSizes.indexOf(v.span);$('#reply').value=v.reply;
   $('#phrase').textContent=state.voices.every(x=>x.mute)?'Both tracks muted':v.reply?`${v.span} + ${v.span} steps · ${replyNames[v.reply]}`:'Reply off';
   $('#trackSize').textContent=`2 tracks · ${count} steps · ×2`;
@@ -226,7 +226,7 @@ function lab(){
   preview()
  };
  $('#scene').onchange=e=>{state.enabled=false;state.start=+e.target.value;reset()};
- $('#scale').onchange=e=>{state.mode=+e.target.value;preview()};
+ $('#labScale').onchange=e=>{state.mode=+e.target.value;preview()};
  $('#lead').onclick=()=>{track=0;preview()};
  $('#bass').onclick=()=>{track=1;preview()};
  $('#mute').onclick=()=>{settings().mute=!settings().mute;preview()};

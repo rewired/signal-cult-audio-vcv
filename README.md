@@ -57,7 +57,9 @@ make dist
 python -X utf8 docs/build.py --site _site
 ```
 
-Find the plugin in `dist/`. Run `make manual` or `python -X utf8 docs/build.py` to build both offline manuals and the release ZIP.
+Find the plugin in `dist/`. Run `make manual` or `python -X utf8 docs/build.py` to build all three offline manuals and the release ZIP.
+
+Drift, Filter Cult and Plate each use a `manual.json` in their own directory under `docs/`. Follow the [shared template guide](shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) to add chapters or interactive exercises. Run `python -X utf8 docs/build.py --manuals-only` for offline HTML. With Playwright installed, run `node docs/check.cjs` for Drift and `node docs/filtercult/check.cjs` for Filter Cult. Check the hub with `node docs/check-site.cjs` after building the site.
 
 The offline build writes the patches ZIP with both manuals and `signal cult.vcvm` to `release/v<version>/`. It also writes the standalone HTML downloads and `SHA256SUMS.txt` there. Place the built plugin in that folder first to include its checksum. `--site` builds only the web edition. [Tests](tests/README.md) · [Changelog](CHANGELOG.md)
 

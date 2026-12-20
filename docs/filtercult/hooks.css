@@ -1,0 +1,8 @@
+.exercise {
+.shot{display:block;width:100%;margin:24px 0;border-radius:8px}.screen,.browser{position:relative;overflow:hidden;border-radius:9px}.screen{aspect-ratio:742/347;max-width:870px}.screen img{width:168.46%;position:absolute;left:-34.23%;top:-52.45%}.browser{aspect-ratio:874/774;max-width:640px;margin:auto}.browser img{width:143.02%;position:absolute;left:-41.4%;top:-1.6%}.download{display:inline-block;background:var(--a);font-weight:600;color:#08211c;border-radius:6px;padding:10px 16px}.lab{display:grid;grid-template-columns:minmax(260px,2fr) minmax(300px,3fr);gap:14px}#models button,select{width:100%;text-align:left;margin-top:8px;font-size:14px}#models button:not(.selected){background:none;border-color:transparent}#models button:hover{border-color:var(--a)}#sound{width:100%;margin:18px 0}audio{max-width:100%}#description h2{margin-top:14px}li{margin:10px 0}
+@media(max-width:940px){.lab{grid-template-columns:minmax(0,1fr)}}
+section{scroll-margin-top:120px}
+#response{display:block;width:100%;margin:0 0 16px}#description .tip{margin-bottom:6px}
+.guide{row-gap:12px}
+#family + #models{margin-top:12px}
+}

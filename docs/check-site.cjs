@@ -38,15 +38,15 @@ const version = require('../plugin.json').internalVersion
    for (const [module,chapter] of [['drift','all'],['filtercult','tour']]) {
     await page.click('.panel[href^="'+module+'/"]')
     await page.waitForURL(base+module+'/#'+chapter)
-    await page.waitForSelector('.board .hot')
-    await page.click('header a.home')
+    await page.waitForSelector('article .hot')
+    await page.click('header a[href="../"]')
     await page.waitForURL(base)
    }
   }
   for(const hash of ['all','lab','edit/phrase','mercy/leading']){
    await page.goto(base+'#'+hash)
    await page.waitForURL(base+'drift/#'+hash)
-   await page.waitForSelector('#view h1')
+   await page.waitForSelector('article h1')
   }
   assert.deepEqual(errors,[])
   console.log('Site links, screenshots, layouts and legacy bookmarks passed')

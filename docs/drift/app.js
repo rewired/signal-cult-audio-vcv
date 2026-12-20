@@ -1,20 +1,11 @@
-const pages=['all','edit','play','bank','key','form','patch','lab','scenes','canon','response','vespers','relay','blacker','druckkammer','mercy','silence','saints','beton','ensemble','walk','cv','ref'];
+const pages=SC_MANUAL_CONFIG.pages.map(p=>p.id);
 const titles=[...chapters.map(c=>c[1]),'First patch','Melody lab',...exampleNames,'Velvet Relay','Blacker Vespers','Druckkammer','Mercy Circuit',...records.map(r=>r.title),'Ensemble & arp','Playback directions','CV & outputs','Reference'];
-const view=$('#view');
-let page=0,light=false,plain=false,zoom=false,selected=0;
-// PackOne reads real-valued fields with json_real_value. JSON.stringify
-// otherwise turns 15.0 into an integer token and GLUE restores a zero size.
-function rackJSON(patch){
- return JSON.stringify(patch,null,2).replace(/("(?:x|y|width|size|angle|skew|opacity|zoom)"\s*:\s*-?\d+)(?=\s*[,}])/g,'$1.0')
-}
-function download(p,name){
- const link=document.createElement('a'),url=URL.createObjectURL(new Blob([rackJSON(p)],{type:'application/json'}));
- link.href=url;link.download=name+'.vcv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)
-}
-function go(hash){if(location.hash==='#'+hash)render();else location.hash=hash}
-function links(){
- $('#nav').innerHTML=pages.map((key,i)=>`${i===0?'<h4>Explore the panel</h4>':i===6?'<h4>Hands-on</h4>':i===8?'<h4>Example patches</h4>':i===13?'<h4>Full tracks</h4>':i===19?'<h4>Musical tools</h4>':i===20?'<h4>Reference</h4>':''}<a class="${page===i?'current':''}" href="#${key}" ${page===i?'aria-current="page"':''}><span>${String(i+1).padStart(2,'0')}</span>${titles[i]}</a>`).join('')
-}
+const view=document.createElement('div')
+view.id='view'
+view.className='exercise'
+let page=0, selected=0, chooseHotspot=null
+function download(p,name){SCManual.download(name+'.vcv',p)}
+function go(hash){if(location.hash==='#'+hash)SCManual.go();else location.hash=hash}
 function section(id){
  if(id>=87&&id<=91)return "play/"+id;
  if(id===86)return "edit/86";
@@ -22,38 +13,28 @@ function section(id){
  if(id===84)return "edit/84";
  const i=tour.findIndex(a=>a.some(x=>x[0]===id));return pages[i<0?0:i]+'/'+id
 }
-function hideNav(){$('#side').classList.remove('open');$('#search').value='';$('#results').innerHTML='';$('#nav').hidden=false}
-$('#menu').onclick=()=>$('#side').classList.add('open');$('.close').onclick=hideNav;
-$('#side').addEventListener('click',e=>{if(e.target.closest('a'))hideNav()});
-addEventListener('keydown',e=>{if(e.key==='Escape')hideNav();if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();$('#side').classList.add('open');$('#search').focus()}});
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-$('#search').oninput=e=>{
- const q=norm(e.target.value.trim());$('#nav').hidden=!!q;
- let rows=[...titles.map((x,i)=>[x,pages[i],'Chapter',x]),...points.map((a,i)=>[a[0],section(i),a[1],a.join(' ')]),...walks.map((w,i)=>[w[0],'walk/'+i,'Direction',w.join(' ')]),...extras.map((w,i)=>[w[0],'ref/f'+i,'Help',w.join(' ')])];
- rows.push(...['Arpeggiator','Arp patterns','Breath','Memory','Conversation','Journey','Borrow','Start from','Suggested takes'].map(name=>[name,'ensemble','Ensemble',name]));
- rows.push(...['Keep Take','Land on','Leave Space','Why silent?'].map(name=>[name,'edit/phrase','Phrase exercise',name]));
- let hits=rows.filter(x=>norm(x[3]).includes(q)).sort((a,b)=>Number(norm(b[0]).includes(q))-Number(norm(a[0]).includes(q)));
- $('#results').innerHTML=q?hits.map(x=>`<button data-go="${x[1]}">${x[0]}<small>${x[2]}</small></button>`).join('')||'<p class="caption">No results. Try “Seed” or “Clock”.</p>':'';
- $$('#results button').forEach(b=>b.onclick=()=>{hideNav();go(b.dataset.go)})
-}
-function title(lead){
- return `<div class="cap">${String(page+1).padStart(2,'0')} &nbsp; / &nbsp; ${page<chapters.length?'Drift &nbsp; · &nbsp; '+chapters[page][0]:'Drift &nbsp; · &nbsp; Hands-on'}</div><h1>${titles[page]}</h1><p class="lead">${lead}</p>`
-}
+function title(lead){return `<p class="lead">${lead}</p>`}
 const shortcut=(i)=>`<button onclick="go('${section(i)}')">${points[i][0]}</button>`;
 function panel(arg){
  const c=chapters[page],list=tour[page];
- view.innerHTML=(page===0?`<div class="cap">Drift · Eight-track sequencer for VCV Rack 2</div>
- <h1>Turn a few notes into a changing melody.</h1>
+ view.innerHTML=(page===0?`
  <p class="lead">Drift tells other modules which notes to play and when. Keep the notes you like, vary the rest and add a bass line on another track. In Rack, connect Drift to an instrument to hear it.</p>
  <p>Try it in your browser without installing anything. Press <b>Listen</b> in the Melody Lab, then change the scale from C major to C minor.</p>
  <div class="begin"><a href="#lab">Try the Melody Lab →</a><a href="#patch">First Rack patch →</a></div>
  @@INSTALL@@
- <h2>Tracks &amp; melodies</h2><p>${c[2]}</p>`:title(c[2]))+`<div class="tools"><div class="group">${chapters.map((a,i)=>`<button class="${i===page?'selected':''}" onclick="go('${pages[i]}')">${a[0]}</button>`).join('')}</div>
- <div class="group"><button id="theme"></button><button id="pins"></button><button id="size"></button></div></div>
- <div class="tour"><div style="min-width:0"><div class="viewport"><div class="board"><img alt="Drift in VCV Rack, view ${c[0]}" draggable="false"></div></div><div class="caption">The left input bank is interactive. Click a number, jack or knob to explore it. Use the six buttons along the bottom to switch views.</div></div>
- <section class="guide" aria-live="polite"></section></div>
+ <h2>Tracks &amp; melodies</h2><p>${c[2]}</p>`:title(c[2]))+`
+ <div class="group">${chapters.map((a,i)=>`<button class="${i===page?'selected':''}" onclick="go('${pages[i]}')">${a[0]}</button>`).join('')}</div>
+ <p class="caption">Click any numbered stop, jack or knob. The six buttons along the bottom switch views.</p>
+ <template id="tourStart"></template>
  <div class="try"><div class="cap">Try this</div><p>${c[3]}</p>${page===3?'<button style="margin-top:8px" onclick="download(patches[0],\'Drift - Four Scenes\')">↓ Four Scenes.vcv</button>':''}</div>
  <h2>Explore the controls</h2><div class="pills">${[...list,...common].map(a=>shortcut(a[0])).join('')}</div>`;
+ const intro=document.createElement('section')
+ intro.className='exercise'
+ const slot=$('#tourStart')
+ while(view.firstChild!==slot)intro.append(view.firstChild)
+ slot.remove()
+ $('#content .tools').before(intro)
+ $('#content .detail').classList.add('guide')
  if(page===1){
   stepExercise();phraseExercise();
   if(arg==='phrase')requestAnimationFrame(()=>$('#phraseLab')?.scrollIntoView({block:'start'}));
@@ -78,51 +59,20 @@ function panel(arg){
   $('#openFormLab').onclick=()=>go('lab');
   $('#openAtomic').onclick=()=>go('mercy');
  }
- const b=$('.board');
- function hot([id,x,y,w,h],pin,tab=false){
-  const button=document.createElement('button');button.className='hot';let name=tab?chapters[id][0]:points[id][0];
-  button.title=name;button.setAttribute('aria-label',name);
-  button.style.cssText=`left:${x/7.5}%;top:${y/3.8}%;width:${w/7.5}%;height:${h/3.8}%`;
-  if(pin)button.innerHTML=`<span class="pin">${pin}</span>`;
-  if(!tab)button.dataset.id=id;
-  if(id===25)button.classList.add('ring');
-  button.onclick=()=>tab?go(pages[id]):choose(id,button);
-  b.append(button)
- }
- list.forEach((v,i)=>hot(v,i+1));
- common.forEach(v=>hot(v));
- hot([18,505,48,30,36]);
- b.lastChild.title="ROLL · New seed for the selected track";
- b.lastChild.setAttribute("aria-label",b.lastChild.title);
- for(let i=0;i<chapters.length;i++)hot([i,388+i*32,358,32,20],null,true);
- if(page){
-  fields.forEach(v=>hot(v));
-  if(page!==1)hot(trackHeader);
-  if(page===4)hot(trackLock);
-  hot([0,416,51,23,21],null,true);
-  b.lastChild.title='Back to overview';
-  b.lastChild.setAttribute('aria-label',b.lastChild.title);
- }
- for(let i=0;i<8;i++){
-  const y=66+i*38;
-  // The center above each bipolar ring edits the parameter itself.
-  if(i)hot([25,106,y-16,32,32]);
-  hot([7+i,112,y-10,20,20]);
-  b.lastChild.classList.add('dial');
-  if(page===0){
-   if(i!==0)hot([0,207,y-18,25,36]);
-   if(i!==1)hot([1,232,y-18,165,36]);
-   if(i!==0)hot([2,397,y-12,46,24]);
-  }
-  if(i)outputIds.forEach((id,j)=>hot([id,579+32*j,y-17,32,34]));
- }
  function choose(id,source,scrollToGuide=true){
   stopAudio();
   const inputs=[...jackMap.map(([key])=>key),...knobCV.map((_,i)=>68+i)];
   const jack=inputs.indexOf(id);
 
   selected=id;let pos=list.findIndex(a=>a[0]===id),p=points[id];
-  $$('.hot[data-id]').forEach(x=>x.classList.toggle('hit',Number(x.dataset.id)===id&&x===(source||$('.hot[data-id="'+id+'"]'))));
+  if(pos>=0)SCManual.getState().point=pos
+  const target=source || $('.figure [data-value="'+id+'"][data-action="control"]')
+  $$('.hotspot').forEach(el=>el.classList.toggle('hit',el===target))
+  $$('#content [data-index]').forEach(el=>{
+   const active=+el.dataset.index===pos
+   el.classList.toggle('active',active)
+   el.setAttribute('aria-pressed',String(active))
+  })
   $('.guide').innerHTML=`<div class="cap">${jack>=0?'Input '+(jack+1)+' / '+inputs.length:pos<0?'Panel · Detail':c[0]+' &nbsp; / &nbsp; Stop '+(pos+1)}</div><h2>${p[0]}</h2><div class="num">${p[1]}</div><p>${p[2]}</p><div class="tip">${p[3]}</div><div class="row"><button id="prev" aria-label="Previous stop">←</button><span>${jack>=0?'<a href="#cv">CV & outputs</a>':pos<0?'Tour':(pos+1)+' / '+list.length}</span><button id="next">${jack>=0?'Next input':pos<0?'Back to tour':pos===list.length-1?'Start over':'Next'} →</button></div>`;
   if(id>=87||[19,59,82,83].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#relay">Velvet Relay tutorial →</a>');
   if([81,86,32].includes(id)) $('.guide .tip').insertAdjacentHTML('beforeend','<br><a href="#edit/86">Try ratchets, legato and glide →</a>');
@@ -135,25 +85,18 @@ function panel(arg){
    $('.guide .tip').insertAdjacentHTML('beforeend',`<div class="jackListen"><button>▶ ${label} 0%</button><button>▶ ${label} 100%</button></div>`);
    $$('.jackListen button').forEach((btn,i)=>btn.onclick=()=>auditionInput(id,i,btn));
   }
-  const move=d=>{if(jack>=0){choose(inputs[(jack+d+inputs.length)%inputs.length]);return}const next=list[pos<0?0:(pos+d+list.length)%list.length][0];choose(next);$('.hot.hit')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})};
+  const move=d=>{if(jack>=0){choose(inputs[(jack+d+inputs.length)%inputs.length]);return}const next=list[pos<0?0:(pos+d+list.length)%list.length][0];choose(next);$('.hotspot.hit, .hot.active')?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})};
   $('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);
-  const v=$('.viewport'),hit=$('.hot.hit');
+  const v=$('.plate'),hit=$('.hotspot.hit, .hot.active');
   if(hit&&v.scrollWidth>v.clientWidth)v.scrollLeft=hit.offsetLeft+hit.offsetWidth/2-v.clientWidth/2;
   if(scrollToGuide&&innerWidth<800&&$('.guide').getBoundingClientRect().top>innerHeight-65)$('.guide').scrollIntoView({block:'center'});
  }
- function update(){
-  const source=images[page+(light?chapters.length:0)];
-  $('.board img').src=source;
-  b.classList.toggle('plain',plain);$('.viewport').classList.toggle('zoom',zoom);
-  $('#theme').textContent=light?'Dark':'Light';$('#pins').textContent=plain?'Show pins':'Hide pins';$('#size').textContent=zoom?'1:1':'Zoom +';
- }
- $('#theme').onclick=()=>{light=!light;update()};$('#pins').onclick=()=>{plain=!plain;update()};
- $('#size').onclick=()=>{zoom=!zoom;update();$('.hot.hit')?.scrollIntoView({block:'nearest',inline:'nearest'})};
+ chooseHotspot=choose
  if(page===1){
   $('.pills:last-child').insertAdjacentHTML('beforeend',shortcut(84)+shortcut(85)+shortcut(86));
  }
  if(page===2&&Number(arg)>=87)requestAnimationFrame(()=>$('#relay')?.scrollIntoView({block:'start'}));
- update();choose(points[arg]?Number(arg):list[0][0],null,Boolean(points[arg]));
+ choose(points[arg]?Number(arg):list[0][0],null,Boolean(points[arg]));
  if(page===1&&arg==='86'){
   $('#phrasing').open=true;requestAnimationFrame(()=>$('#phrasing')?.scrollIntoView({block:'center'}));
  }
@@ -337,8 +280,11 @@ function stepExercise(){
  }
  $('#straight').onclick=()=>play(false);$('#changed').onclick=()=>play(true);$('#feelStop').onclick=stopAudio;
 }
-function render(){
- view.querySelectorAll("audio").forEach(a=>a.pause());stopAudio();const hash=location.hash.slice(1);const [key,arg]=(hash==='range'?'mercy/range':hash).split('/');page=Math.max(0,pages.indexOf(key));hideNav();links();scrollTo(0,0);
+function render({page:chapter,path}){
+ const key=chapter.id==='range'?'mercy':chapter.id
+ const arg=chapter.id==='range'?'range':path[0]
+ page=pages.indexOf(key)
+ $('#content').append(view)
  if(page<chapters.length)panel(arg);else [patch,lab,()=>arrangement(0),()=>arrangement(1),()=>arrangement(2),vespers,relayChapter,blacker,druckkammer,mercy,()=>recordChapter(0),()=>recordChapter(1),()=>recordChapter(2),ensembleLab,walk,cv,reference][page-chapters.length](arg);
  const recordIndex=records.findIndex(r=>r.slug===key);
  if(recordIndex>=0||['patch','scenes','canon','response','vespers','blacker','druckkammer','mercy','relay','lab'].includes(key)){
@@ -348,6 +294,72 @@ function render(){
   if(key==='lab')['MindMeldModular/PatchMaster','Stoermelder-P1/Glue','Stoermelder-P1/Goto','Inklen-CableColourKey/CableColourKey','Core/AudioInterface2','Fundamental/VCO','Fundamental/VCA-1','Fundamental/ADSR'].forEach(id=>required.add(id));
   view.insertAdjacentHTML('beforeend',`<section class="library card"><div class="cap">Rack modules · VCV Library</div><p>Select a device in Audio 2. Press Shift+1 to find PatchMaster, then RUN once to start from the first beat. RST restarts playback on the next beat. Peach labels mark the voices and mixers. Yellow labels mark timing and modulation. ${required.has('Fundamental/Pulses')?'Shift+2 jumps to Drums, Shift+3 to the drum voices and Shift+4 to the drum bus. ':''}Audio 2 comes with Rack. Install Drift and the other modules used in this example${key==='patch'?' collection':''}.</p>${links.filter(([p,m])=>required.has(p+'/'+m)).map(([p,m,n])=>`<a href="https://library.vcvrack.com/${p}/${m}">${n} ↗</a>`).join(' · ')}</section>`);
  }
- view.insertAdjacentHTML('beforeend',`<footer class="next"><a href="#${pages[(page+pages.length-1)%pages.length]}">← ${titles[(page+pages.length-1)%pages.length]}</a><a href="#${pages[(page+1)%pages.length]}">${titles[(page+1)%pages.length]} →</a></footer>`)
+
+ return ()=>{chooseHotspot=null;stopAudio()}
 }
-window.onhashchange=render;render()
+
+// Ordinary tour stops use the kit's numbered rectangular markers. The
+// additional hit areas preserve the direct interaction with every jack.
+function panelActions(page){
+ const zones=[]
+ function hot([id,x,y,w,h],pin,tab=false){
+  zones.push([x,y,w,h,tab?chapters[id][0]:points[id][0],tab?'tab':'control',id])
+ }
+ common.forEach(v=>hot(v));
+ hot([18,505,48,30,36]);
+ zones.at(-1)[4]="ROLL · New seed for the selected track";
+ for(let i=0;i<chapters.length;i++)hot([i,388+i*32,358,32,20],null,true);
+ if(page){
+  fields.forEach(v=>hot(v));
+  if(page!==1)hot(trackHeader);
+  if(page===4)hot(trackLock);
+  hot([0,416,51,23,21],null,true);
+  zones.at(-1)[4]='Back to overview';
+ }
+ for(let i=0;i<8;i++){
+  const y=66+i*38;
+  // The center above each bipolar ring edits the parameter itself.
+  if(i)hot([25,106,y-16,32,32]);
+  hot([7+i,112,y-10,20,20]);
+
+  if(page===0){
+   if(i!==0)hot([0,207,y-18,25,36]);
+   if(i!==1)hot([1,232,y-18,165,36]);
+   if(i!==0)hot([2,397,y-12,46,24]);
+  }
+  if(i)outputIds.forEach((id,j)=>hot([id,579+32*j,y-17,32,34]));
+ }
+ return zones
+}
+SCManual.registerAction('tab',b=>go(pages[Number(b.dataset.value)]))
+SCManual.registerAction('control',b=>{
+ const id=Number(b.dataset.value)
+ chooseHotspot(id,b)
+ history.replaceState(null,'','#'+pages[page]+'/'+id)
+})
+SCManual.registerStateHook(({reason,state,page:chapter})=>{
+ if(reason==='select'&&chooseHotspot&&chapter.pointIds)chooseHotspot(chapter.pointIds[state.point])
+})
+const chapterPages=SC_MANUAL_CONFIG.pages
+for(const [i,p] of chapterPages.entries()){
+ p.name=titles[i]
+ p.searchItems=[]
+ if(i<6){
+  if(i===0)p.title='Turn a few notes into a changing melody.'
+  p.points=tour[i].map(([id,...rect])=>[...rect,points[id][0],points[id].slice(1).join('<br>')])
+  p.pointIds=tour[i].map(([id])=>id)
+  p.hotspots=panelActions(i)
+ }
+ SCManual.registerPageHook(p.id,render)
+}
+function indexTerm(route,label,keywords){
+ const [id,path]=route.split('/')
+ chapterPages.find(p=>p.id===id).searchItems.push({path,label,keywords})
+}
+points.forEach((p,i)=>indexTerm(section(i),p[0],p.join(' ')))
+walks.forEach((w,i)=>indexTerm('walk/'+i,w[0],w.join(' ')))
+extras.forEach((w,i)=>indexTerm('ref/f'+i,w[0],w.join(' ')))
+for(const term of ['Arpeggiator','Arp patterns','Breath','Memory','Conversation','Journey','Borrow','Start from','Suggested takes'])indexTerm('ensemble',term,'Ensemble')
+for(const term of ['Keep Take','Land on','Leave Space','Why silent?'])indexTerm('edit/phrase',term,'Phrase exercise')
+chapterPages.push({id:'range',name:titles[pages.indexOf('mercy')],hiddenInNav:true})
+SCManual.registerPageHook('range',render)

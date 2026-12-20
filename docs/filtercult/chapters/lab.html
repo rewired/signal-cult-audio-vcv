@@ -1,0 +1,16 @@
+<section class="exercise" id="lab">
+<p class="lead">Choose a group and a type. Start playback and switch between Original and Filter. Turn on Loop to keep the phrase playing while you try different models.</p>
+<div class="lab"><div class="card"><label class="cap" for="family">Group</label><select id="family"></select><div id="models"></div></div>
+<div class="card"><div id="description" aria-live="polite"></div>
+<svg id="response" viewBox="0 0 450 163" role="img">
+<rect x="20" y="4" width="410" height="132" rx="4" fill="#10100e"/>
+<g stroke="#313132"><path d="M20 37H430 M20 70H430 M20 103H430 M20 4V136 M115.52 4V136 M252.19 4V136 M388.86 4V136 M430 4V136"/></g>
+<g text-anchor="middle" fill="#b5b5bb" font-family="Consolas,monospace" font-size="12">
+<text x="20" y="153">20</text><text x="115.52" y="153">100</text><text x="252.19" y="153">1k</text><text x="388.86" y="153">10k</text><text x="430" y="153">20k</text></g>
+<path id="trace" fill="none" stroke="var(--a)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
+<div class="group"><button id="dry">Original</button><button id="wet" class="selected">Filter</button><label><input id="repeat" type="checkbox" checked> Loop</label></div>
+<audio id="sound" controls loop></audio>
+<div class="row"><button id="back">← Type</button><button id="forward">Type →</button></div></div></div>
+<p class="caption">The curve shows the selected filter’s impulse response from 20 Hz to 20 kHz. It stays visible while you listen to the original. For time-dependent effects and distortion, use the curve as a guide.</p><p class="caption">Each clip uses four short notes made from a saw wave and noise, processed at 48 kHz. RES, SHAPE and DETAIL are about 50%, DRIVE is 0% and MIX is 100%. The clips have equal peak levels. In Rack, loudness depends on the model and the input.</p>
+</section>

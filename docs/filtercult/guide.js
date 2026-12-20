@@ -16,36 +16,20 @@ const spots=[
 [9,251,31,51,'NOTE','Connect the V/OCT output of MIDI-CV here. NOTE tracks pitch at 1 V/octave.','With CUTOFF at its default, 0 V gives you C4.','notes'],
 [9,309,31,45,'GATE','Controls the gate models and Spectral Freeze. With NOTE connected, GATE articulates each voice.','Karplus-Strong generates its own pluck when the audio inputs are empty.','notes'],
 [406,251,36,103,'OUT L / R','Both outputs remain polyphonic. Voice visibility only affects the display.','Use VCV Sum to combine voices and adjust the level.','voices']]
-let index=0
-function show(i){
- index=(i+spots.length)%spots.length
- const [x,y,w,h,title,body,tip,link]=spots[index]
- all('.hot').forEach((el,j)=>el.classList.toggle('hit',index===j))
- $('#info').innerHTML='<div class="cap">Panel tour / '+num(index)+'</div><h2>'+title+'</h2><p>'+body+'</p><div class="tip">'+tip+'</div><p><a href="#'+link+'">'+$('#'+link).dataset.name+' →</a></p>'
- $('#count').textContent=num(index)+' / '+spots.length
-}
-spots.forEach(([x,y,w,h,title],i)=>{
- const b=document.createElement('button')
- b.className='hot'; b.title=title; b.setAttribute('aria-label',title)
- b.style.cssText='left:'+x/4.5+'%;top:'+y/3.8+'%;width:'+w/4.5+'%;height:'+h/3.8+'%'
- b.innerHTML='<span class="pin">'+(i+1)+'</span>'
- b.onclick=()=>show(i)
- $('.board').append(b)
+const pages=SC_MANUAL_CONFIG.pages
+const tour=pages.find(p=>p.id==='tour')
+tour.points=spots.map(([x,y,w,h,title,body,tip,link])=>[
+ x,y,w,h,title,body+'<br><br>'+tip+' <a href="#'+link+'">'+pages.find(p=>p.id===link).name+' →</a>'
+])
+SCManual.registerPageHook('tour',()=>{
+ const controls=document.createElement('div')
+ controls.className='group'
+ controls.innerHTML='<button id="prev">← Back</button><button id="next">Next →</button>'
+ $('.plate').append(controls)
+ const step=delta=>$('.item[data-index="'+((SCManual.getState().point+delta+spots.length)%spots.length)+'"]').click()
+ $('#prev').onclick=()=>step(-1)
+ $('#next').onclick=()=>step(1)
 })
-show(0)
-$('#prev').onclick=()=>show(index-1)
-$('#next').onclick=()=>show(index+1)
-const panel=$('.board img'), dark=panel.src
-for(const theme of ['dark','light'])$('#'+theme).onclick=()=>{
- panel.src=theme==='dark'?dark:panel.dataset.light
- for(const t of ['dark','light'])$('#'+t).classList.toggle('selected',t===theme)
-}
-$('#pins').onclick=e=>{
- let on=!$('.board').classList.toggle('plain')
- e.target.textContent='Markers '+(on?'✓':'–')
- e.target.setAttribute('aria-pressed',on)
-}
-$('#zoom').onclick=e=>e.target.textContent=$('.viewport').classList.toggle('zoom')?'Zoom −':'Zoom +'
 const hints=[
 'LP rolls off highs, HP removes lows and BP passes a band. Compare LP12 and LP24 with the same cutoff sweep.',
 'Higher numbers give steeper slopes. Listen for the highs that remain above the cutoff.',
@@ -77,9 +61,10 @@ const extras=[
 'Chaos sets modulation depth and Speed sets the rate.',
 'Spread controls resonance spacing. Balance weights the branches.',
 'SHAPE blends between lower and upper sidebands. Shift sets the frequency offset.']
-const groups=[...new Set(rows.map(r=>r[1]))], sound=$('#sound')
+const groups=[...new Set(rows.map(r=>r[1]))]
+let sound
 let mode=7, dryMode=false
-sound.volume=.45
+
 function playClip(){
  const playing=!sound.paused
  sound.src=clips[dryMode?71:mode]
@@ -87,10 +72,6 @@ function playClip(){
  $('#dry').classList.toggle('selected',dryMode)
  $('#wet').classList.toggle('selected',!dryMode)
 }
-$('#dry').onclick=()=>{dryMode=true;playClip()}
-$('#wet').onclick=()=>{dryMode=false;playClip()}
-$('#repeat').onchange=e=>sound.loop=e.target.checked
-groups.forEach(g=>$('#family').add(new Option(g,g)))
 function choose(i){
  mode=(Number(i)+71)%71
  const [,g,title,a,b]=rows.find(r=>+r[0]===mode)
@@ -108,45 +89,21 @@ function choose(i){
  $('#description').innerHTML='<div class="cap">Type '+num(mode)+' / '+g+'</div><h2>'+title+'</h2><p>'+hints[groups.indexOf(g)]+' '+(extras[mode-59]||'')+'</p><div class="tip">SHAPE &nbsp; <b>'+(a||'–')+'</b><br>DETAIL &nbsp; <b>'+(b||'–')+'</b></div>'
  dryMode=false;playClip()
 }
-$('#family').onchange=e=>choose(rows.find(r=>r[1]===e.target.value)[0])
-$('#back').onclick=()=>choose(mode-1)
-$('#forward').onclick=()=>choose(mode+1)
-choose(7)
-const pages=all('section'),search=$('input[type=search]'),results=$('.results')
-const link=p=>'<a href="#'+p.id+'">'+p.dataset.name+'</a>'
-pages.forEach((p,i)=>{
- if(p.dataset.group)$('nav').insertAdjacentHTML('beforeend','<h4>'+p.dataset.group+'</h4>')
- $('nav').insertAdjacentHTML('beforeend',link(p).replace('>', '><span>'+num(i)+'</span>'))
- p.insertAdjacentHTML('afterbegin','<div class="cap">'+num(i)+' &nbsp; / &nbsp; '+p.dataset.name+'</div>')
+
+pages.find(p=>p.id==='lab').searchItems=rows.map(([m,g,title,a,b])=>({
+ label:num(+m)+' '+title,keywords:[g,a,b,extras[m-59]].join(' '),path:m
+}))
+SCManual.registerPageHook('lab',({path})=>{
+ sound=$('#sound')
+ sound.volume=.45
+ $('#dry').onclick=()=>{dryMode=true;playClip()}
+ $('#wet').onclick=()=>{dryMode=false;playClip()}
+ $('#repeat').onchange=e=>sound.loop=e.target.checked
+ groups.forEach(g=>$('#family').add(new Option(g,g)))
+ $('#family').onchange=e=>choose(rows.find(r=>r[1]===e.target.value)[0])
+ $('#back').onclick=()=>choose(mode-1)
+ $('#forward').onclick=()=>choose(mode+1)
+
+ const requested=Number(path[0])
+ choose(Number.isInteger(requested)&&requested>=0&&requested<rows.length?requested:mode)
 })
-function route(){
- let i=Math.max(0,pages.findIndex(p=>p.id===location.hash.slice(1)))
- pages.forEach((p,j)=>{p.hidden=i!==j;all('nav a')[j].classList.toggle('current',i===j)})
- $('.next').innerHTML='<span>'+(i?'← '+link(pages[i-1]):'')+'</span><span>'+link(pages[(i+1)%pages.length])+' →</span>'
- all('audio').forEach(a=>a.pause())
- $('aside').classList.remove('open')
- window.scrollTo(0,0)
-}
-window.onhashchange=route
-$('nav').onclick=()=>$('aside').classList.remove('open')
-$('#menu').onclick=()=>$('aside').classList.add('open')
-$('.close').onclick=()=>$('aside').classList.remove('open')
-document.onkeydown=e=>{if(e.key==='Escape')$('aside').classList.remove('open')}
-const normalizeSearch=text=>text.toLowerCase().replace(/\s*\+\s*/g,'+').replace(/right[ -]?click/g,'rightclick')
-search.oninput=()=>{
- const q=normalizeSearch(search.value.trim())
- results.replaceChildren();$('nav').hidden=!!q
- if(!q)return
- function add(title,text,id,fn){
-  if(!normalizeSearch(title+' '+text).includes(q))return
-  const b=document.createElement('button')
-  b.innerHTML='<small>'+$('#'+id).dataset.name+'</small>'+title
-  b.onclick=()=>{search.value='';search.oninput();location.hash=id;route();if(fn)fn()}
-  results.append(b)
- }
- rows.forEach(([m,g,title,a,b])=>add(num(+m)+' '+title,[g,a,b,extras[m-59]].join(' '),'lab',()=>choose(m)))
- spots.forEach((s,i)=>add(s[4],s.slice(5,7).join(' '),'tour',()=>show(i)))
- pages.forEach(p=>add(p.dataset.name,p.id==='tour'?p.querySelector('.lead').textContent:p.textContent,p.id))
- if(!results.children.length)results.textContent='No matches'
-}
-route()

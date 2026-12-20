@@ -1,0 +1,140 @@
+{
+  "product": "audio",
+  "productLabel": "Filter Cult",
+  "brandTitle": "filter cult",
+  "brandSubtitle": "Signal Cult Audio",
+  "title": "Filter Cult · Signal Cult Audio",
+  "titleSuffix": "Filter Cult · Signal Cult Audio",
+  "crossLinks": {
+    "plate": {
+      "site": "../plate/#tour",
+      "offline": "Plate.html#tour",
+      "versioned": "SignalCultAudio-{version}-Plate-Manual.html#tour"
+    },
+    "drift": {
+      "site": "../drift/#all",
+      "offline": "Drift.html#all",
+      "versioned": "SignalCultAudio-{version}-Drift-Manual.html#all"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://rewired.github.io/signal-cult-audio-vcv/",
+      "versioned": "https://rewired.github.io/signal-cult-audio-vcv/"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Plate",
+      "href": "@@LINK:plate@@"
+    },
+    {
+      "label": "Drift",
+      "href": "@@LINK:drift@@"
+    },
+    {
+      "label": "Listening Lab",
+      "href": "#lab"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "YouTube ↗",
+      "href": "https://www.youtube.com/@Signal-Cult"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "hooksCss": [
+    "../entry.css",
+    "../exercises.css",
+    "hooks.css"
+  ],
+  "pages": [
+    {
+      "id": "tour",
+      "name": "Panel tour",
+      "title": "Hear how 71 filters change the same sound.",
+      "bodyFile": "chapters/tour.html",
+      "group": "Getting started",
+      "image": "filter",
+      "w": 450,
+      "h": 380,
+      "pinMode": "rect",
+      "lead": "Filter Cult is a stereo filter for VCV Rack 2. Soften a bright melody, thin out a bass line or make a sound pulse by moving the filter over time.",
+      "crop": [
+        237,
+        103,
+        776,
+        655,
+        1250,
+        800
+      ],
+      "minPanelWidth": 345
+    },
+    {
+      "id": "start",
+      "name": "First sound",
+      "title": "Noise in motion",
+      "bodyFile": "chapters/start.html"
+    },
+    {
+      "id": "plot",
+      "name": "Display & CV",
+      "title": "Reading the response curve",
+      "bodyFile": "chapters/plot.html",
+      "group": "Controls"
+    },
+    {
+      "id": "browser",
+      "name": "Filter browser",
+      "title": "Comparing filters",
+      "bodyFile": "chapters/browser.html"
+    },
+    {
+      "id": "voices",
+      "name": "Voices & SUM",
+      "title": "Viewing individual voices",
+      "bodyFile": "chapters/voices.html"
+    },
+    {
+      "id": "notes",
+      "name": "NOTE & GATE",
+      "title": "Playing the filter",
+      "bodyFile": "chapters/notes.html"
+    },
+    {
+      "id": "lab",
+      "name": "Listening Lab",
+      "title": "Compare 71 filters",
+      "bodyFile": "chapters/lab.html",
+      "group": "Reference"
+    },
+    {
+      "id": "help",
+      "name": "Troubleshooting",
+      "title": "Troubleshooting",
+      "bodyFile": "chapters/help.html"
+    }
+  ],
+  "hooksJs": [
+    "hooks.js",
+    "guide.js"
+  ],
+  "assets": {
+    "filter-dark": "media/panel.png",
+    "filter-light": "media/day.png"
+  },
+  "projectRoot": "../..",
+  "prepareContent": "prepare.py"
+}

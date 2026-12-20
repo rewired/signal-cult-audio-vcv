@@ -1,0 +1,248 @@
+{
+  "product": "audio",
+  "productLabel": "Drift",
+  "brandTitle": "drift",
+  "brandSubtitle": "Signal Cult Audio",
+  "title": "Drift · Signal Cult Audio",
+  "titleSuffix": "Drift · Signal Cult Audio",
+  "crossLinks": {
+    "plate": {
+      "site": "../plate/#tour",
+      "offline": "Plate.html#tour",
+      "versioned": "SignalCultAudio-{version}-Plate-Manual.html#tour"
+    },
+    "filtercult": {
+      "site": "../filtercult/#tour",
+      "offline": "FilterCult.html#tour",
+      "versioned": "SignalCultAudio-{version}-FilterCult-Manual.html#tour"
+    },
+    "home": {
+      "site": "../",
+      "offline": "https://rewired.github.io/signal-cult-audio-vcv/",
+      "versioned": "https://rewired.github.io/signal-cult-audio-vcv/"
+    }
+  },
+  "headerLinks": [
+    {
+      "label": "All audio modules ↗",
+      "href": "@@LINK:home@@"
+    },
+    {
+      "label": "Plate",
+      "href": "@@LINK:plate@@"
+    },
+    {
+      "label": "Filter Cult",
+      "href": "@@LINK:filtercult@@"
+    },
+    {
+      "label": "Melody Lab",
+      "href": "#lab"
+    }
+  ],
+  "siblingLinks": [
+    {
+      "label": "YouTube ↗",
+      "href": "https://www.youtube.com/@Signal-Cult"
+    }
+  ],
+  "notices": [
+    "NOTICES.md",
+    "LICENSE",
+    "Oxanium-OFL.txt",
+    "Signal-Cult.txt",
+    "licenses/GCC-Runtime-Exception.txt",
+    "licenses/hash-prospector.txt",
+    "licenses/OxoSynth2.txt"
+  ],
+  "hooksCss": [
+    "../entry.css",
+    "../exercises.css",
+    "hooks.css"
+  ],
+  "pages": [
+    {
+      "id": "all",
+      "group": "Explore the panel",
+      "image": "all",
+      "w": 750,
+      "h": 380,
+      "pinMode": "rect",
+      "crop": [
+        38.48,
+        133.805,
+        1174.81,
+        595.24,
+        1250,
+        800
+      ],
+      "minPanelWidth": 565
+    },
+    {
+      "id": "edit",
+      "image": "edit",
+      "w": 750,
+      "h": 380,
+      "pinMode": "rect",
+      "crop": [
+        38.48,
+        133.805,
+        1174.81,
+        595.24,
+        1250,
+        800
+      ],
+      "minPanelWidth": 565
+    },
+    {
+      "id": "play",
+      "image": "play",
+      "w": 750,
+      "h": 380,
+      "pinMode": "rect",
+      "crop": [
+        38.48,
+        133.805,
+        1174.81,
+        595.24,
+        1250,
+        800
+      ],
+      "minPanelWidth": 565
+    },
+    {
+      "id": "bank",
+      "image": "bank",
+      "w": 750,
+      "h": 380,
+      "pinMode": "rect",
+      "crop": [
+        38.48,
+        133.805,
+        1174.81,
+        595.24,
+        1250,
+        800
+      ],
+      "minPanelWidth": 565
+    },
+    {
+      "id": "key",
+      "image": "key",
+      "w": 750,
+      "h": 380,
+      "pinMode": "rect",
+      "crop": [
+        38.48,
+        133.805,
+        1174.81,
+        595.24,
+        1250,
+        800
+      ],
+      "minPanelWidth": 565
+    },
+    {
+      "id": "form",
+      "image": "form",
+      "w": 750,
+      "h": 380,
+      "pinMode": "rect",
+      "crop": [
+        38.48,
+        133.805,
+        1174.81,
+        595.24,
+        1250,
+        800
+      ],
+      "minPanelWidth": 565
+    },
+    {
+      "id": "patch",
+      "group": "Hands-on"
+    },
+    {
+      "id": "lab"
+    },
+    {
+      "id": "scenes",
+      "group": "Example patches"
+    },
+    {
+      "id": "canon"
+    },
+    {
+      "id": "response"
+    },
+    {
+      "id": "vespers"
+    },
+    {
+      "id": "relay"
+    },
+    {
+      "id": "blacker",
+      "group": "Full tracks"
+    },
+    {
+      "id": "druckkammer"
+    },
+    {
+      "id": "mercy"
+    },
+    {
+      "id": "silence"
+    },
+    {
+      "id": "saints"
+    },
+    {
+      "id": "beton"
+    },
+    {
+      "id": "ensemble",
+      "group": "Musical tools"
+    },
+    {
+      "id": "walk",
+      "group": "Reference"
+    },
+    {
+      "id": "cv"
+    },
+    {
+      "id": "ref"
+    }
+  ],
+  "hooksJs": [
+    "hooks.js",
+    "content.js",
+    "examples.js",
+    "vespers.js",
+    "blacker.js",
+    "druckkammer.js",
+    "mercy.js",
+    "lab.js",
+    "relay.js",
+    "phrase.js",
+    "ensemble.js",
+    "app.js"
+  ],
+  "assets": {
+    "all-dark": "captures/page0.png",
+    "all-light": "captures/page6.png",
+    "edit-dark": "captures/page1.png",
+    "edit-light": "captures/page7.png",
+    "play-dark": "captures/page2.png",
+    "play-light": "captures/page8.png",
+    "bank-dark": "captures/page3.png",
+    "bank-light": "captures/page9.png",
+    "key-dark": "captures/page4.png",
+    "key-light": "captures/page10.png",
+    "form-dark": "captures/page5.png",
+    "form-light": "captures/page11.png"
+  },
+  "projectRoot": "../..",
+  "prepareContent": "prepare.py"
+}

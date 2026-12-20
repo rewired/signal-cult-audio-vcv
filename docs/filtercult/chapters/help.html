@@ -1,0 +1,8 @@
+<section class="exercise" id="help">
+<details class="entry" open><summary>Scope shows a signal, but I hear nothing.</summary><p>Check RUN on PatchMaster, select your output device in Audio 2 and check its level. The two example patches route both channels through a VCA.</p></details>
+<details class="entry"><summary>Why do I hear only one note?</summary><p>Check the polyphony setting in MIDI-CV. Use VCV Sum to combine voices before a mono input. SUM in the display only changes what you see.</p></details>
+<details class="entry"><summary>The response curve is flat.</summary><p>Turn MIX all the way up and check Default in the browser. A closed gate can block the signal. Double-click SUM to bring back hidden voices.</p></details>
+<details class="entry"><summary>A filter or control behaves unexpectedly.</summary><p>Compare TYPE with LIVE. Check the outer ring and the incoming CV. A dash under SHAPE or DETAIL means the model leaves that control unused. LPDL and Vowel XY also show their native control values.</p></details>
+<details class="entry"><summary>Why does Freeze change the timing?</summary><p>Spectral Freeze analyzes 512-sample windows in steps of 256 samples. The wet signal arrives 512 samples after the dry signal. A high GATE holds the spectrum. A low GATE lets it follow the input again.</p></details>
+<h2>Specifications</h2><p>30 HP · Stereo · Up to 16 voices per side · 5 V peak corresponds to internal full scale · Output limited to ±12 V · Nominal cutoff from 18 Hz to 18.43 kHz, subject to model and sample rate limits.</p>
+</section>

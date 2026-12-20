@@ -57,7 +57,9 @@ make dist
 python -X utf8 docs/build.py --site _site
 ```
 
-Das Plugin liegt in `dist/`. Mit `make manual` oder `python -X utf8 docs/build.py` erstellst du beide Offline-Handbücher und das Release-ZIP.
+Das Plugin liegt in `dist/`. Mit `make manual` oder `python -X utf8 docs/build.py` erstellst du alle drei Offline-Handbücher und das Release-ZIP.
+
+Drift, Filter Cult und Plate verwenden jeweils eine `manual.json` im eigenen Verzeichnis unter `docs/`. Der [gemeinsame Leitfaden](shared/kit/guidelines/DOCS-TEMPLATE-GUIDE.md) beschreibt, wie du Kapitel und interaktive Übungen ergänzt. Mit `python -X utf8 docs/build.py --manuals-only` erzeugst du die Offline-Handbücher. Mit installiertem Playwright prüfst du Drift über `node docs/check.cjs` und Filter Cult über `node docs/filtercult/check.cjs`. Prüfe nach dem Web-Build die Übersichtsseite mit `node docs/check-site.cjs`.
 
 Der Offline-Build legt das ZIP mit den Beispielpatches, beiden Handbüchern und `signal cult.vcvm` unter `release/v<Version>/` ab. Dort entstehen auch die separaten HTML-Downloads und `SHA256SUMS.txt`. Lege das fertige Plugin vor dem Build in diesen Ordner, damit seine Prüfsumme enthalten ist. `--site` erzeugt nur die Webfassung. [Tests](tests/README.md) · [Änderungen](CHANGELOG.md)
 

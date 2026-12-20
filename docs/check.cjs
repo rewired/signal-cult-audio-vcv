@@ -11,6 +11,7 @@ try {
  assert.equal(await p.locator('html').getAttribute('lang'),'en');
  assert.equal(await p.evaluate(()=>titles[7]),'Melody lab');
  const captures=await p.evaluate(async()=>{
+  const images=['dark','light'].flatMap(theme=>pages.slice(0,6).map(id=>SC_MANUAL_ASSETS[id+'-'+theme]));
   const results=[];
   for(const [i,src] of images.entries()){
    const img=new Image();img.src=src;await img.decode();
@@ -29,24 +30,26 @@ try {
  await p.screenshot({path:'build/book.png'});
  for(let page of ['all','edit','play','bank','key','form']){
   await go(page);
-  await p.click('#next');await p.click('#prev');await p.click('#theme');await p.click('#pins');await p.click('#size');await p.click('#size');
-  assert(await p.locator('.board img').evaluate(i=>i.naturalWidth===1250));
+  await p.click('#next');await p.click('#prev');await p.click('[data-action=light]');
+  await p.click('[data-action=pins]');await p.click('[data-action=pins]');
+  await p.click('[data-action=zoom]');await p.click('#scale');await p.click('#dismiss');
+  assert(await p.locator('article .figure img').evaluate(i=>i.naturalWidth===1250));
   const n=await p.locator('.pin').count();console.log(page,n);
   for(const size of [1440,390]){
    await p.setViewportSize({width:size,height:940});
    for(const zoomed of [false,true]){
     const misses=await p.evaluate(async zoomed=>{
-     const board=document.querySelector('.board'),v=board.parentElement;
+     const board=document.querySelector('article .figure'),v=board.parentElement;
      await board.querySelector('img').decode();
-     v.classList.toggle('zoom',zoomed);
+     board.style.width=zoomed?'960px':'750px';
      v.scrollIntoView({block:'center'});
      const errors=[];
      function at(x,y,id){
       let r=board.getBoundingClientRect();
       v.scrollLeft=x*r.width/750-v.clientWidth/2;
       r=board.getBoundingClientRect();
-      const hit=document.elementFromPoint(r.left+x*r.width/750,r.top+y*r.height/380)?.closest('.hot');
-      if(!hit||Number(hit.dataset.id)!==id)errors.push([x,y,id,hit?.title]);
+      const hit=document.elementFromPoint(r.left+x*r.width/750,r.top+y*r.height/380)?.closest('.hot,.hotspot');
+      if(!hit||Number(hit.dataset.value??SCManual.getState().active.pointIds[hit.dataset.index])!==id)errors.push([x,y,id,hit?.title]);
      }
      // Probe absolute panel positions independently of button geometry.
      for(const [x,y,id] of [[36,15,82],[187,15,17],[238,15,17],[289,15,17],[340,15,83],[412,15,18],[520,71,18],[466,72,3],[470,26,79],[514,26,80],[560,17,67],[51,198,59],[107,368,22],[360,368,23]])at(x,y,id);
@@ -55,33 +58,33 @@ try {
       at(91,y,68+i);at(122,y,7+i);at(122,y-13,25);
       for(const [j,id] of [20,76,21,77,78].entries())at(595+32*j,y,id);
      }
-     for(const button of board.querySelectorAll('.hot')){
+     for(const button of board.querySelectorAll('.hot,.hotspot')){
       let r=board.getBoundingClientRect(),box=button.getBoundingClientRect();
       v.scrollLeft+=box.left+box.width/2-v.getBoundingClientRect().left-v.clientWidth/2;
       box=button.getBoundingClientRect();
-      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height*(button.classList.contains('ring')?.1:.5))?.closest('.hot');
+      const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height*(Number(button.dataset.value??SCManual.getState().active.pointIds[button.dataset.index])===25?.1:.5))?.closest('.hot,.hotspot');
       if(hit!==button)errors.push([button.title,hit?.title]);
      }
      v.scrollLeft=0;
-     v.classList.remove('zoom');
+     board.style.width='';
      return errors;
     },zoomed);
     assert.deepEqual(misses,[],page+' / '+size+' / '+zoomed+' '+JSON.stringify(misses));
    }
   }
   await p.setViewportSize({width:1440,height:940});
-  await p.evaluate(()=>document.querySelectorAll('.hot[data-id]').forEach(x=>x.click()));
+  await p.evaluate(()=>document.querySelectorAll('.hotspot[data-action=control],article .hot').forEach(x=>x.click()));
  }
  for(const query of ['chord progression','motif reply','chain','hmnz','humanize','cyc chance','cycle chance','mutate','mutation','chance','follow','variation','degrees','rotate','length','direction','morph','ratchet','swing','velocity','spread','octave jump','phase shift','zigzag','rebound','clusters','scatter','return']){
   await p.fill('#search',query);
-  assert(await p.locator('#results button').count()>0,query);
+  assert(await p.locator('#results a').count()>0,query);
  }
- await p.fill('#search','motif reply');await p.locator('#results button').first().click();
+ await p.fill('#search','motif reply');await p.locator('#results a').first().click();
  await p.waitForURL('**#form/58');
  const formDownload=p.waitForEvent('download');await p.locator('.try button').first().click();
  assert.equal((await formDownload).suggestedFilename(),'Drift - Call and Response.vcv');
  await p.getByRole('button',{name:/Try FORM in the lab/}).click();await p.waitForURL('**#lab');await p.waitForSelector('#listen');
- await p.fill('#search','morph');await p.locator('#results button').first().click();await p.waitForSelector('.guide');
+ await p.fill('#search','morph');await p.locator('#results a').first().click();await p.waitForSelector('.guide');
  await go('lab');await p.click('#listen');await p.waitForTimeout(330);assert(await p.evaluate(()=>seq>=2));await p.click('#listen');
  await p.locator('.step').nth(3).click();await p.click('#roll');
  await p.screenshot({path:'build/lab.png'});
@@ -260,9 +263,13 @@ try {
   if(sel==='#mercyPatch')assert.deepEqual(JSON.parse(got),JSON.parse(original));
   else assert(got.equals(original));
  }
+ const control=async id=>p.locator(await p.evaluate(id=>{
+  const i=SCManual.getState().active.pointIds.indexOf(id);
+  return 'article '+(i<0?'.hotspot[data-action=control][data-value="'+id+'"]':'.hot[data-index="'+i+'"]')
+ },id)).first();
  await go('all/59');assert.equal(await p.innerText('.guide h2'),'CHORD IN');
  for(const id of [19,60,61,62,63,59,24,64,65,66,82,68,69,70,71,72,73,74,75]){
-  await p.click('.hot[data-id="'+id+'"]');
+  await (await control(id)).click();
   assert.equal(await p.innerText('.guide h2'),await p.evaluate(k=>points[k][0],id));
   if(id===64||id===66){
    assert((await p.innerText('.guide h2')).includes(id===64?'Weight':'Humanize'));
@@ -273,10 +280,10 @@ try {
   }
  }
  for(const [id,title] of [[19,'Clock input'],[60,'Reset'],[67,'Clock output'],[20,'Volts per octave'],[77,'End of sequence'],[78,'Velocity']]){
-  await p.locator('.hot[data-id="'+id+'"]').first().click();
+  await (await control(id)).click();
   assert((await p.innerText('.guide h2')).includes(title));
  }
- await p.click('.hot[data-id="79"]');
+ await (await control(79)).click();
  await p.click('.guide a[href="#range"]');
  await p.waitForSelector('#rangeGrid');
  await p.waitForFunction(()=>{const r=document.getElementById('range').getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight});
@@ -331,9 +338,9 @@ try {
  await p.click('#hearB');await p.waitForFunction(()=>ctx&&ctx.state==='running');await p.click('#phraseStop');
  await p.locator('#phraseLab').screenshot({path:'build/phrase-lab.png'});
  await go('play/87');await p.waitForSelector('#relayPatch');
- await p.click('#nav a[href="#relay"]');await p.waitForSelector('h1:text-is("Velvet Relay")');
+ await p.click('nav a[href="#relay"]');await p.waitForSelector('h1:text-is("Velvet Relay")');
  assert.equal(await p.innerText('h1'),'Velvet Relay');
- await p.fill('#search','velvet');await p.click('#results [data-go="relay"]');
+ await p.fill('#search','velvet');await p.click('#results a[href="#relay"]');
  await p.waitForSelector('#relayFile');await p.click('#openGroove');
  await p.waitForFunction(()=>{const a=document.querySelector('#relay audio');return a.currentTime>6.7&&!a.paused});
  for(const sel of ['#relayPatch','#relayFile']){
