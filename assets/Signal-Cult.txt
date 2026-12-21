@@ -1,0 +1,13 @@
+Signal Cult artwork · Copyright © 2026 rewired-vfx and contributors
+
+The creator of the Signal Cult logo authorizes distribution of the following
+artwork under GNU GPL version 3 or any later version (GPL-3.0-or-later).
+
+signal-cult-dark.svg
+signal-cult-light.svg
+signal-cult-favicon-dark.svg
+signal-cult-favicon-light.svg
+
+This is an additional grant. Earlier permissions remain valid. No additional
+sales restriction applies to the GPL grant. See the accompanying GPL text.
+Oxanium remains under the SIL Open Font License 1.1.

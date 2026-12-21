@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="336" viewBox="0 0 1060 336">
+<rect width="1060" height="336" rx="14" fill="#19191d"/>
+<g font-family="Segoe UI, sans-serif" fill="#eee" font-size="17">
+<text x="30" y="35" font-size="20" font-weight="bold">Blacker Vespers</text>
+<text x="1030" y="35" text-anchor="end" fill="#babac1">8 scenes × 8 bars · 64 BPM</text>
+<g fill="#28282d" stroke="#424248">
+<rect x="30" y="62" width="196" height="78" rx="8"/><rect x="30" y="231" width="196" height="78" rx="8"/>
+<rect x="316" y="62" width="385" height="78" rx="8"/><rect x="316" y="231" width="385" height="78" rx="8"/>
+<rect x="805" y="136" width="225" height="99" rx="8"/></g>
+<g fill="none" stroke-width="3"><path stroke="#20e6c1" d="M226 101H314m-12-8 12 8-12 8M701 101H754V165H803m-12-8 12 8-12 8"/>
+<path stroke="#e797ff" d="M226 270H314m-12-8 12 8-12 8M701 270H754V206H803m-12-8 12 8-12 8"/>
+<path stroke="#eee" d="M130 140V229m-8-10 8 10 8-10"/></g>
+<g fill="#20e6c1"><text x="48" y="91">DRIFT 01 · MUSIC</text><text x="335" y="91">V/OCT + GATE → VOICES</text></g>
+<text x="48" y="120">Internal clock</text><text x="335" y="120">Bass · Pads · Pulse · Lead · Glass</text>
+<text x="148" y="190">CLK OUT → CLK IN</text><text x="382" y="190" fill="#c6c6d0">Pulses 1 → both reset inputs</text>
+<g fill="#e797ff"><text x="48" y="260">DRIFT 02 · KIT</text><text x="335" y="260">GATE → TRUMMOR FAMILY</text></g>
+<text x="48" y="289">External clock</text><text x="335" y="289">Kick · Snare · Hat · Metal · Tom</text>
+<text x="825" y="175" font-weight="bold">Stereo mix</text><text x="825" y="206">Dry + FX → Audio 2</text>
+</g></svg>
