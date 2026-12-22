@@ -1,3 +1,11 @@
+# Signal Cult has moved
+
+[Signal Cult for VCV Rack](https://rewired.github.io/signal-cult-rack/) · [Documentation](https://rewired.github.io/signal-cult-rack/audio/) · [Source and issues](https://github.com/rewired/signal-cult-rack) · [Current releases](https://github.com/rewired/signal-cult-rack/releases)
+
+This repository preserves earlier releases, downloads and links. The original README follows for historical reference.
+
+---
+
 # Signal Cult Audio for VCV Rack
 
 [Plate](https://rewired.github.io/signal-cult-audio-vcv/plate/) · Label instrument rows with the new 4 HP Plate. Double-click to name a row. Right-click to select its modules, change the accent or jump to another Audio or Video Plate.
